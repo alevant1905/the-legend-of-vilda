@@ -20,6 +20,28 @@ Everything (3D art, sound, music) is generated in code with a custom WebGL engin
 ## How to play
 Open `index.html` in any web browser (double-click it).
 
+### On an iPhone or iPad
+iPhones and iPads only run a page like this from a web address, not from a downloaded file. The simplest
+address is GitHub Pages: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then
+`main` and `/ (root)`. The game is then at `https://<your-name>.github.io/the-legend-of-vilda/`.
+
+Open that in Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an icon and the whole screen.
+
+| Touch | Action |
+|---|---|
+| Left side of the screen | A stick appears under your thumb. Push it far out to run |
+| Drag on the right side | Look around. Pinch with two fingers to zoom |
+| Sword | Strike; hold to charge a spin |
+| Round arrow / shield | Dodge / hold to block, raise it just in time to parry |
+| Bow | Hold to draw, drag to aim, let go to loose |
+| Sign at the bottom | Use, gather, talk |
+| Small ring / eye / bowl / star / arrows | Lock on / creep / eat / starlight / change weapon |
+| Tap the map | Make it large |
+| Bag / pause | Inventory and journal / pause, sound, challenge, photo mode |
+
+On-screen controls appear with the first touch and step aside when a keyboard or mouse is used.
+A phone can also be played upright: choose **Play upright instead** when it asks to be turned.
+
 ## Create your hero
 Press **ENTER** on the title screen to open the character creator: a slow 3D orbit around your
 hero with live wardrobe controls — skin tone, hair colour, hair style (long wavy / straight /
@@ -75,6 +97,10 @@ as the hero's face patch, or switch to the painted face. Your look is saved on t
   N begins a new journey.
 
 ## Technical notes
+- **Phones and tablets**: the same wood is built with fewer blades and leaves, distant land uses a coarser index,
+  shadows refresh every other frame, and the 3D resolution follows the measured frame rate. `?lite=1` / `?lite=0` forces either build.
+- **Compact world**: land geometry is indexed and packed tile by tile while it is generated. Loading used to hold close to
+  3 GB in memory and 462 MB on the graphics card; now it is about 70 MB and 174 MB (72 MB on phones), with the same picture.
 - **Time of day and weather** (`ENV`): one solver drives sun and moon direction, key and ambient colour, sky tint,
   fog, wetness and lightning, and every pass reads from it.
 - **Real point lights**: the eight most important lamps, fires and glowing things near the hero light the world.
