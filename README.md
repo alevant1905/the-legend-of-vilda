@@ -28,39 +28,59 @@ dark-chocolate wavy hair and her mint hoodie. You can also **upload a photo** to
 as the hero's face patch, or switch to the painted face. Your look is saved on this device
 (localStorage) and re-used next time.
 
-## Inventory
-Press **I** (or **Tab**) in game to open the inventory: quest progress (rupees, hearts, key,
-Balo) plus the same wardrobe controls as the creator — changing a swatch rebuilds the hero's
-mesh instantly, live behind the panel.
-
 ## Controls
 | Key | Action |
 |---|---|
-| WASD / Arrow keys | Move (camera-relative, like BOTW) |
-| Z / J / Space | Sword attack |
-| **C** | Toggle first-person — see the world *through Vilda's eyes* |
-| **I / Tab** | Open inventory (change wardrobe live) |
-| Mouse drag / scroll wheel | Orbit / zoom the camera |
-| P / Esc | Pause |
-| M | Mute sound |
-| Enter | Start / retry |
+| WASD / Arrow keys | Walk (camera-relative) |
+| Shift | Run (uses stamina) |
+| V | Creep: harder to see and hear, and sneak strikes do 2.5× damage |
+| Mouse / scroll wheel | Look around / zoom. Click once to capture the mouse, Esc to let go; dragging works too |
+| Left click / Z / J / Space | Strike. Three in a row make a combo; **hold** to charge a spin |
+| X / L | Dodge. A dodge at the last moment slows time for a flurry |
+| Right mouse / K | Raise the shield. Raise it just as a blow lands to **parry** |
+| R (hold, release) | Draw and loose the bow, once found |
+| F | Lock on to the nearest foe |
+| E / Enter | Gather, light, rest, cook, trade |
+| G | Eat the most sensible thing in the satchel |
+| Q | Starlight, once found |
+| 1 – 6 | Change weapon |
+| I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
+| C | First person, *through Vilda's eyes* |
+| H / M / P | Photo mode / mute / pause (with all keys, challenge level, and save-and-quit) |
 
 ## The quest
-1. Follow the **lantern trail** — a winding dirt path from the spawn glade to the north, lined with
-   glowing lantern posts, a stone arch, a standing-stone circle and a **fairy ring** that mends a heart
-   when you step into it.
-2. **Find and collect weapons** hidden along the way: the Hunter's Spear (long reach), the Boulder
-   Smasher (double damage) and the Sea-Breeze Sabre (fast). Equip them from the inventory (**I / Tab**).
-3. Find the **Key** hidden in the chest glade in the western woods.
-4. Unlock the ancient gate in the north ruins.
-5. Face **Balo, Lord of the Dark Woods** — a giant monster (charges, ground-stomps, summoned
-   octoroks, enrage phase).
-6. Claim the **Triforce of Courage**!
+1. Follow the **lantern trail** from the spawn glade into the wood.
+2. Drive the **moblin camp** from the chest glade in the west; the chest with the **key** will not open
+   while they are at your back.
+3. Unlock the ancient gate in the north ruins.
+4. Face **Balo, Lord of the Dark Woods**. He is close to invulnerable head-on: make him charge a wall and
+   strike while he is dazed. Below half health he charges twice and rains embers.
+5. Claim the **Triforce of Courage**, then keep wandering if you like.
 
-Foes drop rupees and hearts; two heart containers are hidden in the world to boost your maximum health.
-The woods keep a light touch on monsters — the adventure is the trail, the landmarks and the weapons hunt.
+## Around the main road
+- **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the wood at dawn, storms roll through,
+  and rain hides your footsteps. After dark, wolves hunt; they will not come near a fire or a lit lantern.
+- **Foes with senses.** They see in a cone, hear running feet, call each other, search when they lose you and
+  take turns attacking. Every attack has a readable wind-up. A second camp, a sleeping **Stone Sentinel** by
+  the watchtower (its back is its weak side) and night wolves join the octoroks, moblins and bats.
+- **Campfires.** Rest until a chosen hour, cook, and save. If Vilda falls she wakes at the last fire with a
+  fifth of her rupees gone.
+- **Foraging and cooking.** Apples, mushrooms, duskberries and night-blooming moonbloom become four dishes
+  that heal and lend Might or Swiftness.
+- **Tolla the Peddler** sells arrows, tonics, a whetstone, a stamina vessel, a quilted lining and a map.
+- **Side quests** in the journal: companions, camps, the Sentinel, riddles, the lamplighter's round, wolves,
+  cooking, buried treasure and perfect dodges, each with a lasting reward.
+- **Three challenge levels** (Gentle, Hero, Legend), changeable from the pause screen.
+- **The game saves itself** to this browser (localStorage) every 45 seconds and at each fire. ENTER on the title continues;
+  N begins a new journey.
 
 ## Technical notes
+- **Time of day and weather** (`ENV`): one solver drives sun and moon direction, key and ambient colour, sky tint,
+  fog, wetness and lightning, and every pass reads from it.
+- **Real point lights**: the eight most important lamps, fires and glowing things near the hero light the world.
+- **GPU-side creatures**: meshes are uploaded once and drawn with a matrix instead of being rebuilt on the CPU
+  every frame, so assembling a frame takes about 2 ms instead of 17 and uploads 0.3 MB instead of about 21.
+- **Jointed bodies**: moblins, bats, wolves, the Sentinel, Balo and Vilda move their limbs from their own state.
 - Single self-contained `index.html` — custom WebGL renderer: rolling-hill terrain, low-poly trees/rocks/ruins,
   animated water shader, directional + hemisphere lighting, distance fog.
 - Organic character geometry: smooth ellipsoids, tapered Catmull-Rom tube hair, per-vertex painted face colors.
@@ -113,8 +133,8 @@ The woods keep a light touch on monsters — the adventure is the trail, the lan
   `kloofendal_48d_partly_cloudy_puresky`, tone-mapped to equirectangular) replaces the procedural sky:
   clouds, horizon and sun are photographic; the same texture drives **image-based ambient light**
   (sky above, ground bounce below), the **water's reflection**, and the **distance fog colour**, which is
-  sampled per-frame from the real horizon at the camera's yaw. The game's sun vector is derived from the
-  HDRI's own brightest pixel, so cast shadows agree with the visible sun. Textures fade in over ~1 s
+  sampled per-frame from the real horizon at the camera's yaw. The sky photograph turns with the game's sun,
+  so cast shadows agree with the bright side of the clouds at every hour. Textures fade in over ~1 s
   (`uPHMix`) so the world transitions stylized → photographic without a pop.
 - Honest ceiling: materials, lighting and sky are photographic now; tree *silhouettes* are still stylized
   low-poly blobs/cones. Replacing them with alpha-tested leaf-card geometry is the next realism step.
