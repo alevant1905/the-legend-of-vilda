@@ -40,6 +40,7 @@ Open that in Safari and turn the phone sideways. **Share → Add to Home Screen*
 | Bag / pause | Inventory and journal / pause, sound, challenge, photo mode |
 
 On-screen controls appear with the first touch and step aside when a keyboard or mouse is used.
+A phone can also be played upright: choose **Play upright instead** when it asks to be turned.
 
 ## Create your hero
 Press **ENTER** on the title screen to open the character creator: a slow 3D orbit around your
