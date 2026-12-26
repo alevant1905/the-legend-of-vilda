@@ -20,12 +20,15 @@ Everything (3D art, sound, music) is generated in code with a custom WebGL engin
 ## How to play
 Open `index.html` in any web browser (double-click it).
 
-### On an iPhone or iPad
-iPhones and iPads only run a page like this from a web address, not from a downloaded file. The simplest
-address is GitHub Pages: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then
-`main` and `/ (root)`. The game is then at `https://<your-name>.github.io/the-legend-of-vilda/`.
+### Sharing it by link, and playing on an iPhone or iPad
+`docs/` holds a copy of the game made for sharing: the same game with the painted face, without the photograph.
+GitHub Pages can serve it: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then the
+branch and the `/docs` folder. The game is then at <https://alevant1905.github.io/the-legend-of-vilda/>.
 
-Open that in Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an icon and the whole screen.
+After changing `index.html`, run `python3 tools/make_shared_page.py` to bring that copy up to date.
+
+iPhones and iPads need a web address like this one, because they do not run a downloaded game file. Open it in
+Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an icon and the whole screen.
 
 | Touch | Action |
 |---|---|
