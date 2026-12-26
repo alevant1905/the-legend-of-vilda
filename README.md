@@ -13,7 +13,7 @@ see her and the world stretching to a foggy horizon.
 
 Each hoodie carries the first letter of her name. Their faces are drawn in code on a canvas and laid over a sculpted
 head, so they need no photographs. They blink, beam when something good happens, turn their heads to things they
-notice, and wave together from the dock on the title screen. All three play the same way; the story uses the name of
+notice, and wave together from the dock on the title screen, each in her own way. All three play the same way; the story uses the name of
 the one you chose. The builder is one function (`buildHero`) and everything that sets a girl apart is in `HEROES`.
 
 Everything (3D art, sound, music) is generated in code with a custom WebGL engine — no external assets, works fully offline.
@@ -68,7 +68,7 @@ blocking never wait for the network. The code is in the section `TOGETHER`.
 Open `index.html` in any web browser (double-click it).
 
 ### Sharing it by link, and playing on an iPhone or iPad
-`docs/` holds a copy of the game made for sharing: the same game and the same drawn heroes, without the photograph the original still offers as a second face.
+`docs/` holds a copy of the game made for sharing: the same game, with a description and a picture for the link.
 GitHub Pages can serve it: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then the
 branch and the `/docs` folder. The game is then at <https://alevant1905.github.io/the-legend-of-vilda/>.
 

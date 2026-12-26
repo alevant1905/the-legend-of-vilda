@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build docs/index.html, the copy of the game that is safe to share by link.
 
-It is the same game as index.html, with the same drawn heroes, but without the photograph that the original
-offers as a second face, and without any notes in the code about a real person. Run it after changing index.html:
+It is the same game as index.html, with a description and a picture for the link, and without some working notes in
+the code. Run it after changing index.html:
 
     python3 tools/make_shared_page.py
 """
@@ -17,12 +17,8 @@ def rep(old, new):
     if src.count(old) != 1: sys.exit(f'expected once, found {src.count(old)}: {old[:80]!r}')
     src = src.replace(old, new)
 
-# ---- no photograph ----
-face = re.search(r'const VILDA_FACE_SRC = "(data:image/jpeg;base64,[^"]+)";', src)
-if not face: sys.exit('the face image was not found')
-src = src.replace(face.group(0), 'const VILDA_FACE_SRC = "";')
-rep('  img.src = VILDA_FACE_SRC;\n', '  if (VILDA_FACE_SRC) img.src = VILDA_FACE_SRC;\n')
-rep("const FACE_SRC = [['painted', 'Her smile'], ['photo', 'Photo']];", "const FACE_SRC = [['painted', 'Her smile']];")
+# ---- no photograph: the game has none, and none may slip back in ----
+if 'FACE_SRC = "data:image' in src: sys.exit('there is a photograph in index.html')
 
 # ---- no notes about the real person ----
 ABOUT = re.compile(r"IMG_\d|year-old|\b(her|the user's|real|from the|on the|off the|in the) photo(?!graph(ic|s))|\bher (real|actual) |her face in|her portrait|photo's tones|swim cap|photo face patch|the portrait|photo pixels|photo melts|photoX|child leg|child's feet|child skull", re.I)
@@ -60,7 +56,6 @@ src = src[:i] + f'''<title>The Legend of E.V.A.</title>
 <meta property="og:image" content="{URL}preview.jpg">
 <meta name="twitter:card" content="summary_large_image">''' + src[j:]
 
-if face.group(1)[200:400] in src: sys.exit('the face image is still there')
 docs = os.path.join(ROOT, 'docs'); os.makedirs(docs, exist_ok=True)
 open(os.path.join(docs, 'index.html'), 'w', encoding='utf-8').write(src)
 open(os.path.join(docs, '.nojekyll'), 'w').close()

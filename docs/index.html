@@ -1002,7 +1002,7 @@ const SKINS = [[192, 118, 86], [198, 126, 94], [184, 108, 74], [222, 172, 138], 
 const HAIRS = [[48, 32, 24], [31, 21, 17], [58, 36, 22], [150, 108, 62], [104, 42, 24], [20, 15, 14]];
 const HOODS = [[66, 158, 156], [80, 88, 68], [134, 104, 152], [196, 104, 134], [186, 148, 62], [122, 38, 42]];
 const STYLES = [['wavy', 'Long wavy'], ['straight', 'Straight'], ['short', 'Short']];
-const FACE_SRC = [['painted', 'Her smile']];
+const FACE_SRC = [['painted', 'Her smile'], ['photo', 'Photo']];
 let invOpen = false;
 let rebuildVildaMesh = null;
 var FACE_PX = null;               // an uploaded photograph's pixels, if there is one
@@ -6962,6 +6962,32 @@ for (let i = 0; i < (LITE ? 5 : 10); i++) wisp(FL + (0.05 + 0.9 * hsh(i * 2.3)) 
       CUR_MAT = 0;
     });
 
+    // ---------------- the arm she waves with: an upper sleeve that ends in a soft elbow, and a forearm with an open hand ----------------
+    // each is built round its own joint, the upper one hanging from the shoulder, the lower one standing up from the elbow with the palm to the front
+    for (const s of [-1, 1]){
+      const D = s < 0 ? 'l' : 'r', sleeve = (a, y0, y1, rad, fold, rib) => sheet(a, n(24), n(26), (u, v) => { const th = u * 6.28319, y = lerp(y0, y1, v), r = rad(v) + fold(v) * (0.62 * Math.sin(v * 21 + th * 1.3 + Math.sin(th * 2)) + 0.38 * Math.sin(v * 37 - th * 2.1)); return [Math.sin(th) * r, y, Math.cos(th) * r]; }, (u, v) => { const w = 1 + fold(v) * 22 * Math.sin(v * 21 + u * 8.2 + Math.sin(u * 12.6)); return mul(HOOD, (0.98 - 0.08 * v) * clamp(w, 0.82, 1.14) * (rib && v > 0.86 ? (Math.round(u * 24) % 2 ? 0.80 : 0.95) : 1)); }, p => [p[0], 0, p[2]], true);
+      bakeH('wave_u' + D, a => {
+        CUR_MAT = M_CLOTH; sphere(a, 0, -0.004, 0, 0.0565, mul(HOOD, 0.97), n(18), n(12), 0, [1, 1.02, 0.98], { clean: true });
+        sleeve(a, 0.004, -0.176, v => lerp(0.0555, 0.0500, sm(v)) + 0.0030 * Math.sin(v * 3.1), v => 0.0042 * sm((v - 0.45) / 0.35), false);
+        sphere(a, 0, -0.176, 0, 0.0515, mul(HOOD, 0.92), n(18), n(12), 0, [1, 1, 1], { clean: true }); CUR_MAT = 0;
+      });
+      bakeH('wave_f' + D, a => {
+        CUR_MAT = M_CLOTH; sphere(a, 0, 0, 0, 0.0505, mul(HOOD, 0.93), n(18), n(12), 0, null, { clean: true });
+        // the sleeve has slid down a little and gathers below the cuff
+        sleeve(a, -0.004, 0.116, v => lerp(0.0500, 0.0455, sm(v * 1.1)) + 0.0050 * bump((v - 0.62) ** 2, 0.30) - 0.0085 * sm((v - 0.84) / 0.05), v => 0.0052 * sm((v - 0.18) / 0.2) * (1 - sm((v - 0.80) / 0.06)), true);
+        sheet(a, n(20), 2, (u, v) => { const th = u * 6.28319, r = 0.0370 * (1 - 0.6 * v); return [Math.sin(th) * r, 0.1155 - 0.006 * v, Math.cos(th) * r]; }, () => mul(HOOD_D, 0.50), () => [0, 1, 0.3], true);
+        CUR_MAT = M_SKIN; const HAND = mul(SKIN_T, 0.98, 0.90, 0.85), TIP = mul(SKIN_T, 1.0, 0.84, 0.79), PALM = mul(SKIN_T, 1.03, 0.89, 0.83), t = -s;      // t: the side her thumb is on, towards her head
+        line3(a, [0.0245, 0.0235, 0.0200, 0.0190, 0.0205], HAND, [[0, 0.092, 0], [0, 0.118, 0], [0, 0.146, 0], [0, 0.164, 0.001], [0, 0.178, 0.001]], n(14), 4);
+        sphere(a, 0, 0.199, 0.001, 0.0335, HAND, n(18), n(12), 0, [0.96, 1.02, 0.46], { clean: true });
+        sphere(a, t * 0.017, 0.190, 0.008, 0.0165, PALM, 10, 8, 0, [0.9, 1.25, 0.7], { clean: true }); sphere(a, -t * 0.015, 0.192, 0.008, 0.0145, PALM, 10, 8, 0, [0.8, 1.35, 0.62], { clean: true });
+        // four fingers, a little apart and a little curled, no two the same length
+        for (let f = 0; f < 4; f++){ const k = f - 1.4, bx = -t * k * 0.0142, an = -t * (k * 0.115 + 0.02), l = [0.046, 0.052, 0.048, 0.037][f], y0 = 0.219 - 0.0022 * k * k, q = d => [bx + Math.sin(an) * d, y0 + Math.cos(an) * d, 0.002 + 0.10 * d + 1.6 * d * d]; line3(a, [0.0094, 0.0088, 0.0084, 0.0076, 0.0050], [HAND, TIP], [q(-0.006), q(l * 0.32), q(l * 0.62), q(l * 0.88), q(l)], n(9), 3); sphere(a, ...q(l * 0.96), 0.0060, TIP, 8, 6, 0, null, { clean: true }); }
+        line3(a, [0.0120, 0.0104, 0.0092, 0.0058], [HAND, TIP], [[t * 0.018, 0.186, 0.006], [t * 0.034, 0.203, 0.011], [t * 0.043, 0.220, 0.013], [t * 0.047, 0.234, 0.013]], n(9), 4); sphere(a, t * 0.0465, 0.2325, 0.013, 0.0066, TIP, 8, 6, 0, null, { clean: true });
+        if (O.wrist && s < 0){ CUR_MAT = M_CLOTH; O.wrist.forEach((w, k) => { for (let i = 0; i < 20; i++){ const th = i / 20 * 6.28319; sphere(a, Math.sin(th) * 0.0208, 0.150 - k * 0.0095 + Math.cos(th) * 0.003, Math.cos(th) * 0.0208, 0.0039, mul(col3(w), i % 2 ? 1.12 : 0.88), 5, 4, 0, null, { clean: true }); } }); }
+        CUR_MAT = 0;
+      });
+    }
+
     // ---------------- legs, sandals, and the anklet she never takes off ----------------
     for (const s of [-1, 1]) bakeH(s < 0 ? 'leg_l' : 'leg_r', a => {
       const fx = s * 0.074, S = { clean: true };
@@ -11105,6 +11131,17 @@ function swingPose(){
   return null;
 }
 const sm01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+/* Each of them waves in her own way: Emy small and quick beside her face, Vilda high and happy, Athena wide and slow.
+   side: the arm she uses; up: how far the elbow lifts from her side; lean, a, w: how the forearm stands, how far and how fast it goes */
+const WAVES = { emy: { side: -1, up: 1.10, lean: 0.16, a: 0.27, w: 11.2, hop: 0 }, vilda: { side: 1, up: 1.78, lean: 0.10, a: 0.36, w: 12.6, hop: 0.014 }, athena: { side: 1, up: 1.42, lean: 0.20, a: 0.42, w: 8.8, hop: 0 } };
+const mMove = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+/* shoulder, elbow, wrist: the upper arm lifts out to the side and a little forward, the forearm swings up after it, turns its palm to the front, and does the waving */
+function waveArm(who, hello, hi, pre, draw){
+  const W = WAVES[who], s = W.side, D = s < 0 ? 'l' : 'r', late = sm01((hello - 0.10) / 0.50) * (1 - sm01((hello - 1.78) / 0.50)), go = Math.sin((hello - 0.35) * W.w) * W.a * sm01((hello - 0.30) / 0.30) * (1 - sm01((hello - 1.72) / 0.30));
+  const up = mat4Mul(mMove(s * 0.114, 1.000, 0), mat4Mul(mJoint(0, 0, 0, 0, 0, -s * 0.36 * hi), mJoint(0, 0, 0, 0, s * (lerp(0.42, W.up, hi) + go * 0.10), 0))), e = xformPoint(up, 0, -0.177, 0);
+  draw(who + '_wave_u' + D, mat4Mul(pre, up));
+  draw(who + '_wave_f' + D, mat4Mul(pre, mat4Mul(mMove(e[0], e[1], e[2]), mat4Mul(mJoint(0, 0, 0, 0.16 * late, -s * (lerp(3.02, W.lean, late) + go), 0), mJoint(0, 0, 0, 0, 0, s * 1.5708 * (1 - late))))));
+}
 function drawHero(t, fp){
   const U = 1 / T, gy = groundAt(P.x, P.y), run = Math.min(1, Math.hypot(P.vx, P.vy) / 150);
   const rolling = P.roll > 0, act = P.atkT > 0 || P.spin > 0;
@@ -11113,6 +11150,7 @@ function drawHero(t, fp){
   // idle breath: a slow, tiny rise and fall — a perfectly still character reads as a statue
   const breathe = run > 0.1 || act ? 0 : Math.sin(t * 1.9) * 0.005 + Math.sin(t * 0.43) * 0.0022;
   const ry = Math.PI / 2 - P.faceA, who = P.who || LOOK.hero, vs = (1.2 + breathe * 1.2) * HEROES[who].tall;
+  const hello = P.callT > 0 ? 2.35 - P.callT : gameState === 'title' ? (t + HERO_IDS.indexOf(who) * 0.55) % 6.5 : gameState === 'create' ? t % 7 : 9, hi = fp || act || rolling || P.guard || P.draw >= 0 || P.dead ? 0 : sm01(hello / 0.48) * (1 - sm01((hello - 1.86) / 0.48)), hs = WAVES[who].side;      // a wave, now and then
   const tint = P.echo ? [0.95, 1.12, 1.30] : P.inv > 0.05 && !window.__GOD && Math.floor(t * 18) % 2 === 0 ? [1.6, 0.7, 0.7] : null;
   const sp = swingPose();
   const spinA = P.spin > 0 ? sp.a - P.faceA : 0;
@@ -11126,7 +11164,7 @@ function drawHero(t, fp){
   let y = gy + bob, pitch = 0.05 * run + (P.sprint ? 0.17 : 0) + (P.sneak ? 0.24 : 0) + (P.guard ? 0.08 : 0) + (act ? Math.sin(sp.e * Math.PI) * 0.13 : 0);
   if (P.sneak || P.guard) y -= 0.05;
   if (P.dead) pitch = 1.45;
-  let pre = mJoint(0, 0.10, 0, pitch, sway + P.lean);
+  y += hi * WAVES[who].hop * Math.abs(Math.sin(hello * WAVES[who].w * 0.5)); let pre = mJoint(0, 0.10, 0, pitch, sway + P.lean + hi * hs * 0.030);      // she leans a little away from the arm she lifts
   if (rolling){
     const k = 1 - P.roll / (P.rollBack ? ROLL_T * 0.78 : ROLL_T);
     if (P.rollBack){ pre = mJoint(0, 0.2, 0, -Math.sin(k * Math.PI) * 0.35, 0); y += Math.sin(k * Math.PI) * 0.34; }
@@ -11146,7 +11184,7 @@ function drawHero(t, fp){
     const beam = P.gladT > 0 || gameState === 'create' && t % 7 < 2.1 || gameState === 'title' && (t + HERO_IDS.indexOf(who) * 0.55) % 6.5 < 2.1;
     HEROES[who].shown = [shut && !beam ? 0.5 : 0, beam ? 0.5 : 0];
   }
-  const nod = (P.sprint ? -0.12 : P.sneak ? -0.16 : 0) + Math.sin(P.walk * 6) * 0.025 * run + Math.sin(t * 0.9) * 0.012, tilt = Math.sin(t * 0.52) * 0.022 * (1 - run) - P.lean * 0.5;
+  const nod = (P.sprint ? -0.12 : P.sneak ? -0.16 : 0) + Math.sin(P.walk * 6) * 0.025 * run + Math.sin(t * 0.9) * 0.012, tilt = Math.sin(t * 0.52) * 0.022 * (1 - run) - P.lean * 0.5 - hi * hs * 0.085;
   part(who + '_head', [0, 1.085, -0.012], nod, tilt, P.headW);
   // her hair follows a beat behind: back when she runs, up when she stops, sideways when she turns
   const flowH = run * 0.10 + (P.sprint ? 0.16 : 0) + (act ? Math.sin(sp.e * Math.PI) * 0.16 : 0) + Math.sin(P.walk * 6) * 0.03 * run + Math.sin(t * 1.4) * 0.010 * (0.4 + ENV.wind);
@@ -11157,8 +11195,9 @@ function drawHero(t, fp){
   const amp = 0.45 * gait * (0.25 + 0.75 * run), sw = rolling ? 0 : Math.sin(P.walk * 6) * amp * Math.min(1, run * 3);
   const tuck = rolling && !P.rollBack ? -1.1 : 0;
   part(who + '_leg_l', [-0.074, 0.46, 0.005], tuck || -sw); part(who + '_leg_r', [0.074, 0.46, 0.005], tuck || sw);
-  part(who + '_arm_l', [-0.118, 1.0, 0], P.guard ? -0.55 : P.draw >= 0 ? -0.9 : sw * 0.45); const hello = P.callT > 0 ? 2.3 - P.callT : gameState === 'title' ? (t + HERO_IDS.indexOf(who) * 0.55) % 6.5 : gameState === 'create' ? t % 7 : 9, hi = sm01(hello / 0.35) * (1 - sm01((hello - 1.9) / 0.4));      // a wave, now and then
-  part(who + '_arm_r', [0.118, 1.0, 0], hi > 0.01 ? -0.25 * hi : act ? -0.7 : P.draw >= 0 ? -0.7 : -sw * 0.45, hi > 0.01 ? hi * (2.45 + Math.sin(t * 11) * 0.20) : 0);
+  if (!(hi > 0.004 && hs < 0)) part(who + '_arm_l', [-0.118, 1.0, 0], P.guard ? -0.55 : P.draw >= 0 ? -0.9 : sw * 0.45);
+  if (!(hi > 0.004 && hs > 0)) part(who + '_arm_r', [0.118, 1.0, 0], act ? -0.7 : P.draw >= 0 ? -0.7 : -sw * 0.45);
+  if (hi > 0.004) waveArm(who, hello, hi, pre, (n, m) => drawMesh(n, px, y, pz, ry2, vs, tint, { pre: m }));
   // the cloak lags a beat behind everything she does, and the wind has its own ideas about it
   const flow = 0.04 + Math.sin(t * 1.6) * 0.035 * ENV.wind + 0.05 * ENV.wind + run * (0.20 + Math.abs(Math.sin(P.walk * 6)) * 0.14) + (P.sprint ? 0.30 : 0) + (act ? Math.sin(sp.e * Math.PI) * 0.35 : 0) + (P.sneak ? 0.1 : 0);
   P.cape = P.cape === undefined ? flow : P.cape + (flow - P.cape) * 0.16;
@@ -12566,24 +12605,9 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
-/* the picture behind the creator's “Photo” face */
-const VILDA_FACE_SRC = "";
 function rebuildFacePatch(){
   if (rebuildVildaMesh) rebuildVildaMesh();
 }
-(function(){
-  const img = new Image();
-  img.onload = () => { try {
-    HEROES.vilda.photo = img;
-    const fc = document.createElement('canvas'); fc.width = 420; fc.height = 502;
-    const fg = fc.getContext('2d', { willReadFrequently: true });
-    fg.drawImage(img, 0, 0, 420, 502);
-    FACE_PX = fg.getImageData(0, 0, 420, 502).data;
-    rebuildFacePatch();
-  } catch (e) { window.__FACEERR = String(e && e.message || e); } };
-  img.onerror = () => { window.__FACEERR = 'img load error'; };
-  if (VILDA_FACE_SRC) img.src = VILDA_FACE_SRC;
-})();
 
 /* ---------------- creator + inventory UI ---------------- */
 const $id = s => document.getElementById(s);
