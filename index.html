@@ -11792,7 +11792,6 @@ function setupWorldLoop(){
            F(2, 'the castle road', 47.6, 19.5, false), F(3, 'the pond shore', 64.0, 47.5, false)];
   lastFire = 0;
   { const [x, y] = openSpot(54.6, 63.4, 1); tolla = { x: x * T, y: y * T, t: 0, face: Math.PI / 2, met: false }; }
-  setupPals(); acorns = [];
   bag = { apple: 0, mushroom: 0, berry: 0, moonbloom: 0 }; meals = []; tally = { kill: {}, cook: {}, art: 0, wolves: 0, sneak: 0 }; questDone = {}; hinted = {}; campsDone = {};
   stock = { vessel: 2, whet: 2, hood: 1, map: 1 }; near = null; hintNow = null; mapAll = false;
   wolfNext = 45; dayLast = ENV.dayN; autoT = 0; relit = 0; fadeT = 0;
@@ -11860,9 +11859,7 @@ const QUESTS = [
   { id: 'digs', name: 'Buried by someone', goal: 6, now: () => digs.filter(d => d.found).length,
     desc: 'Mounds of glinting earth, tucked off the beaten path.', prize: '30 rupees', give(){ rupees += 30; } },
   { id: 'arts', name: 'Not there when it lands', goal: 6, now: () => tally.art,
-    desc: 'Dodge at the last instant, or raise the shield just as the blow falls. Six times.', prize: '+0.5 weapon power', give(){ P.dmgBonus += 0.5; } },
-  { id: 'pals', name: 'Good company', goal: 10, now: () => pals.reduce((n, p) => n + p.love, 0),
-    desc: 'Captain Crumb and Mooli would each like a real friend. Talk to them, walk with them, and share what they love.', prize: '40 rupees', give(){ rupees += 40; } }
+    desc: 'Dodge at the last instant, or raise the shield just as the blow falls. Six times.', prize: '+0.5 weapon power', give(){ P.dmgBonus += 0.5; } }
 ];
 function questTick(what, arg){
   if (what === 'dodge' || what === 'parry'){ tally.art++; hinted.art = true; }
@@ -11896,7 +11893,6 @@ function findNear(){
   if (tolla) C(tolla.x, tolla.y, 58, 'Trade with Tolla', shopMenu);
   for (const f of forage) if (!f.gone && !(f.kind === 'moonbloom' && ENV.night < 0.35)) C(f.x, f.y, 34, FOODS[f.kind].verb, () => pick(f));
   for (const l of LAMPS) if (l.out && !l.lit) C(l.x * T, l.z * T, 46, 'Relight the lantern', () => relight(l));
-  palNear();
 }
 function interact(){ if (near && !dlgOpen){ const n = near; P.faceA = Math.atan2(n.y - P.y, n.x - P.x); n.act(); near = null; } }
 function pick(f){
@@ -12028,7 +12024,6 @@ function updateWorldLoop(dt){
   ENV.tod += dt * 24 / DAY_SECONDS; if (ENV.tod >= 24){ ENV.tod -= 24; ENV.dayN++; }
   envWeather(dt);
   if (ENV.dayN !== dayLast && ENV.tod > 6) newDay();
-  updatePals(dt);
   if (ENV.night > 0.75 && !bossActive){
     const inYard = P.x > (ARENA.x0 - 1) * T && P.x < (ARENA.x1 + 2) * T && P.y > (ARENA.y0 - 1) * T && P.y < (ARENA.y1 + 2) * T;
     if (!enemies.some(e => e.kind === 'wolf') && !fires.some(f => f.lit && dist2(f.x, f.y, P.x, P.y) < (9 * T) ** 2) && !inCombat() && !inYard){ wolfNext -= dt; if (wolfNext <= 0) wolfNext = howlPack() ? 85 + srand() * 50 : 6; }
@@ -12061,7 +12056,7 @@ function snapshot(){
     weapons: ownedWeapons.slice(), eq: equippedWeapon, magic: foundMagic.slice(), trinkets: TRINKETS.slice(), diff: diffKey,
     env: { tod: ENV.tod, dayN: ENV.dayN, weather: ENV.weather, weatherT: ENV.weatherT }, bag, meals, tally, questDone, hinted, campsDone, stock, mapAll, relit, lampGoal, lastFire,
     fires: fires.map(f => [f.x, f.y, f.lit ? 1 : 0]), lamps: LAMPS.map(l => (l.lit ? 1 : 0) + (l.out ? 2 : 0)), seen: packBits(seen), tolla: [tolla.x, tolla.y],
-    pals: palsSave(), npcs: npcs.map(n => [n.x, n.y, RIDDLES.indexOf(n.r), n.done ? 1 : 0]), keepers: [babaSt, cairnSt, gcSt, marshSt].map(s => s.done ? 1 : 0),
+    npcs: npcs.map(n => [n.x, n.y, RIDDLES.indexOf(n.r), n.done ? 1 : 0]), keepers: [babaSt, cairnSt, gcSt, marshSt].map(s => s.done ? 1 : 0),
     beasts: Object.entries(BEASTS()).map(([k, b]) => [k, b.x, b.y, b.joined || b.met ? 1 : 0]), flags: [babaVisited, gladeFound, grottoFound], story: storySeen.slice(),
     digs: digs.map(d => [d.x, d.y, d.found ? 1 : 0]), forage: forage.map(f => [f.kind, Math.round(f.x), Math.round(f.y), f.gone]), triforce: triforce ? [triforce.x, triforce.y] : null,
     pickups: pickups.map(p => ({ x: Math.round(p.x), y: Math.round(p.y), kind: p.kind, val: p.val, wid: p.wid, mid: p.mid })),
@@ -12086,7 +12081,6 @@ function applySave(s){
   seen = unpackBits(s.seen, MW * MH); fogDirty = true; tolla.x = s.tolla[0]; tolla.y = s.tolla[1];
   npcs = s.npcs.map(n => ({ x: n[0], y: n[1], r: RIDDLES[n[2]] || RIDDLES[2], done: !!n[3], t: srand() * 7, order: null }));
   [babaSt, cairnSt, gcSt, marshSt].forEach((k, i) => { k.done = !!s.keepers[i]; });
-  palsLoad(s.pals);
   const B = BEASTS(); for (const [k, x, y, m] of s.beasts) if (B[k]){ const b = B[k]; b.x = x; b.y = y; if ('joined' in b) b.joined = !!m; else b.met = !!m; }
   [babaVisited, gladeFound, grottoFound] = s.flags; storySeen = s.story;
   digs = s.digs.map(d => ({ x: d[0], y: d[1], t: srand() * 7, found: !!d[2] })); forage = s.forage.map(f => ({ kind: f[0], x: f[1], y: f[2], gone: f[3], t: srand() * 7, rot: srand() * 6.28, h: 0 }));
@@ -12113,7 +12107,6 @@ function riseAgain(){
 
 /* ---------------- drawing it ---------------- */
 function drawWorldLoop(t){
-  drawPals(t);
   const U = 1 / T, nearBy = (x, y, r) => dist2(x, y, P.x, P.y) < (r * T) ** 2;
   for (const f of fires){
     if (!nearBy(f.x, f.y, 44)) continue; const x = f.x * U, z = f.y * U, gy = groundAt(f.x, f.y);
@@ -12214,7 +12207,6 @@ function keycap(k, x, y, u){
 function shadowText(s, x, y, c){ hud.fillStyle = 'rgba(0,0,0,0.65)'; hud.fillText(s, x + 1, y + 1.2); hud.fillStyle = c; hud.fillText(s, x, y); }
 function drawWorldHUD(t){
   if (gameState !== 'play' && gameState !== 'pause') return;
-  drawPalTalk(t);
   const u = HU(), live = gameState === 'play';
   // each foe wears its state above its head: a filling eye while it wonders, a mark when it is sure, a bar once hurt
   for (const e of enemies){
@@ -12281,7 +12273,6 @@ function drawMapFog(mx, my){
 const known = (x, y) => mapAll || !seen || !!seen[Math.floor(y) * MW + Math.floor(x)];
 function drawMapPins(mx, my, dot){
   for (const f of fires) if (known(f.x / T, f.y / T)) dot(f.x / T * 2, f.y / T * 2, f.lit ? '#ffa030' : '#7a5a40', 5);
-  for (const p of pals) if (p.joined || known(p.x / T, p.y / T)) dot(p.x / T * 2, p.y / T * 2, PALS[p.id].col, p.joined ? 2.5 : 4);
   if (tolla && known(tolla.x / T, tolla.y / T)) dot(tolla.x / T * 2, tolla.y / T * 2, '#66d0ff', 5);
   if (mapAll) for (const d of digs) if (!d.found) dot(d.x / T * 2, d.y / T * 2, '#e8c14a', 3);
   for (const l of LAMPS) if (l.out && known(l.x, l.z)) dot(l.x * 2, l.z * 2, '#a08a60', 3);
@@ -12363,219 +12354,6 @@ function playKey(code){
   }
   return false;
 }
-
-/* ---------------- two friends of the wood ----------------
-   Captain Crumb, a hamster who has appointed himself quartermaster of every expedition he meets, and
-   Mooli, a dusk-blue listener with ears like fern leaves and a light at the end of her tail. They are people
-   to talk to, not ornaments: each has a skill, a temper, things to say, and a friendship that grows. */
-const PALS = {
-  crumb: { name: 'Captain Crumb', at: [56.6, 60.4], gap: 1.15, side: 0.75, pace: 9.5, hop: 0.055, col: '#ffcf8a', voice: { f: 470, f2: 640, type: 'sawtooth', q: 5, rate: 0.062, vib: 0, v: 0.055 },
-    likes: 'apple', treat: 'An apple! For the stores. The stores being my left cheek.', full: 'Both cheeks are at capacity, Commander. Later.',
-    meet: 'Halt! Who treads on my supply line? Ah. A hood, a sword, sensible sandals. You will do. Captain Crumb, quartermaster. I sniff out what the wood has hidden, and I count it twice.',
-    talk: [
-      'I have three rules. Know your exits. Dry socks. Never trust a mushroom that is already looking at you.',
-      'This cap? Fell off an oak and landed on me. I took it as a promotion.',
-      'I once crossed the whole glade in one night. For a raisin. It was a very good raisin.',
-      'People say I am round. I prefer fully supplied.',
-      'Between us, Commander: I was not always brave. I just got tired of being frightened, and there was nobody else to ask.',
-      'I keep a list of everyone I would share my last seed with. It used to be short. You are on it. Do not make a fuss.' ],
-    idle: ['Left flank, clear. Right flank, also clear. Middle flank... peckish.', 'I smell adventure. Or cheese. Either is acceptable.', 'Keep to the lanterns, Commander. I have very short legs and very high standards.', 'Counting again. Nobody move.'],
-    fight: ['Acorns away!', 'Have at you!', 'That was my second-best acorn!'], hurt: ['Commander! Behind the shield!', 'Eat something! That is an order!'], win: ['A tidy engagement. I shall write it down.', 'Victory! Snacks!'], night: 'Dark, is it? I am not worried. I am merely standing closer to you for warmth.' },
-  mooli: { name: 'Mooli', at: [62.6, 50.6], gap: 1.5, side: -0.95, pace: 5.2, hop: 0.10, col: '#b9c8ff', voice: { f: 330, f2: 392, type: 'triangle', q: 2.2, rate: 0.105, vib: 7, v: 0.10 },
-    likes: 'berry', treat: 'Oh. For me? It sounds purple. Thank you.', full: 'My tummy is humming already. Could we save it?',
-    meet: 'Shh... no, do not stop. Your footsteps are lovely. I am Mooli. I listen to things. The wood tells me who is coming, long before they come. Would you mind if I listened next to you?',
-    talk: [
-      'Did you know that snow has a sound? It is the sound of everything else being polite.',
-      'My ears are too big for doors. That is all right. I like it better where there are none.',
-      'The pond says the same thing every night, but it never means quite the same.',
-      'When I am frightened I count sounds until I find a kind one. There is always one. Today it was you.',
-      'My tail lights up when I feel safe. It was dark for a long time. I thought it was broken.',
-      'If you ever get lost, stand still and think of me very loudly. I will hear. I practise.' ],
-    idle: ['Listen... no, it has gone. It was a small happy thing.', 'You hum when you walk. Did you know?', 'The trees are telling each other about you.', 'Somebody is asleep under that hill. Let us go softly.'],
-    fight: ['Behind you!', 'Careful... that one is about to jump.'], hurt: ['Stay with me. Listen to my voice.', 'Breathe in. I will hum.'], win: ['It is quiet again. Good quiet.', 'You were so brave. I heard your heart do it.'], night: 'It is dark now. Here... I will hold up my light.' }
-};
-let pals = [];
-function setupPals(){
-  pals = Object.keys(PALS).map((id, i) => { const [x, y] = openSpot(PALS[id].at[0], PALS[id].at[1], 0); return { id, i, x: x * T, y: y * T, joined: false, love: 0, told: 0, fed: 0, held: [], t: srand() * 6, face: 1, hop: 0, step: 0, line: '', lineT: 0, quiet: 14 + i * 9, cd: 3, aidT: 0, saidNight: 0, hw: 0 }; });
-}
-const palOf = id => pals.find(p => p.id === id), palD = p => PALS[p.id];
-const oneOf = l => l[Math.floor(srand() * l.length)];
-/* Their voices are played, not recorded: one short sung note for each syllable, shaped by its vowel, in a
-   register that belongs to that friend alone. The words themselves are written above them. */
-function babble(id, text){
-  if (!AU.ac || AU.muted || !AU.master) return;
-  const V = PALS[id].voice, ac = AU.ac, syl = (text.toLowerCase().match(/[^aeiouy]*[aeiouy]+[^aeiouy ,.!?]*[ ,.!?]*/g) || []).slice(0, 26), F = { a: [800, 1300], e: [500, 1900], i: [340, 2300], o: [480, 950], u: [360, 800], y: [380, 2100] };
-  let t0 = ac.currentTime + 0.04; const ask = /\?\s*$/.test(text);
-  syl.forEach((s, i) => {
-    const v = (s.match(/[aeiouy]/) || ['a'])[0], stop = /[.!?]/.test(s), n = syl.length, rise = ask && i > n - 3 ? 1.22 : stop ? 0.84 : 1, f = lerp(V.f, V.f2, hsh1(i * 3.7 + s.charCodeAt(0))) * rise * (/!/.test(s) ? 1.12 : 1), d = V.rate * (1 + 0.35 * hsh1(i + 9)) * (stop ? 1.5 : 1);
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = V.type; o.frequency.setValueAtTime(f * 1.05, t0); o.frequency.exponentialRampToValueAtTime(f * 0.94, t0 + d);
-    if (V.vib){ const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = V.vib; lg.gain.value = f * 0.022; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + d + 0.05); }
-    for (const [k, fq] of F[v].entries()){ const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; b.frequency.value = fq * (id === 'crumb' ? 1.25 : 1.05); b.Q.value = V.q; bg.gain.value = k ? 0.55 : 1; o.connect(b); b.connect(bg); bg.connect(g); }
-    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(V.v * 3.2, t0 + 0.012); g.gain.setValueAtTime(V.v * 3.2, t0 + d * 0.6); g.gain.linearRampToValueAtTime(0, t0 + d); g.connect(AU.master); o.start(t0); o.stop(t0 + d + 0.04);
-    t0 += d * 0.92 + (/[,]/.test(s) ? 0.10 : stop ? 0.17 : / /.test(s) ? 0.018 : 0);
-  });
-}
-const hsh1 = x => { const s = Math.sin(x * 91.7 + 17.3) * 43758.5453; return s - Math.floor(s); };
-function palSay(p, text, quiet){ p.line = text; p.lineT = 2.2 + text.length * 0.045; p.quiet = quiet || 24 + srand() * 20; babble(p.id, text); }
-
-function befriend(p, k){
-  const a = p.love; p.love = Math.min(5, p.love + k); if (a < 3 && p.love >= 3 || a < 5 && p.love >= 5){
-    AU.fanfare();
-    if (p.id === 'crumb'){ if (p.love < 5){ P.arrows += 8; toast('Captain Crumb trusts you with the reserve: 8 arrows. His acorns fly twice as often now.'); } else { P.stamMax += 15; toast('Captain Crumb pins his spare acorn cap to your hood. +15 stamina.'); } }
-    else if (p.love < 5) toast('Mooli hums for you now: when you are badly hurt, her song mends a heart.'); else { P.maxhp++; P.hp = P.maxhp; toast('Mooli gives you a leaf from her ear, still warm. One more heart.'); }
-  }
-}
-function palMenu(p, text){
-  const d = palD(p), L = d.likes, items = [];
-  if (!p.joined){
-    items.push({ label: p.id === 'crumb' ? 'Welcome aboard, Captain' : 'I would like that', sub: d.name + ' comes along', act(){ p.joined = true; befriend(p, 1); questTick('pal'); toast(d.name + ' joined your journey!'); palSay(p, p.id === 'crumb' ? 'Splendid. Forward! No, that way. Forward!' : 'Then I will walk where I can hear you.', 20); dlgClose(); saveGame(true); } });
-    items.push({ label: 'Not just now', act: dlgClose });
-  } else {
-    items.push({ label: 'Tell me something', sub: p.told < d.talk.length ? 'a new story' : 'an old favourite', act(){ const s = d.talk[p.told % d.talk.length]; if (p.told < d.talk.length && p.told % 2 === 1) befriend(p, 1); p.told++; palMenu(p, s); } });
-    if (p.id === 'crumb') items.push({ label: 'What do you smell?', sub: 'buried things and good food nearby', act(){ dlgClose(); crumbSniff(p); } });
-    else items.push({ label: 'What do you hear?', sub: 'who is out there, and where', act(){ dlgClose(); mooliListen(p); } });
-    if (p.id === 'crumb') items.push({ label: 'Empty your cheeks, please', sub: p.held.length ? p.held.length + ' things in store' : 'nothing in store yet', off: !p.held.length, act(){ const c = {}; for (const k of p.held){ bag[k] = (bag[k] || 0) + 1; c[k] = (c[k] || 0) + 1; } p.held = []; AU.pickup(); palMenu(p, 'Signed over in full: ' + Object.keys(c).map(k => c[k] + ' ' + FOODS[k].name.toLowerCase()).join(', ') + '. Slightly damp. That is normal.'); } });
-    items.push({ label: 'Here, a ' + FOODS[L].name.toLowerCase(), sub: bag[L] ? 'you have ' + bag[L] : 'you have none', off: !bag[L], act(){ if (p.fed === ENV.dayN * 2 + (ENV.night > 0.5 ? 1 : 0)){ palMenu(p, d.full); return; } bag[L]--; p.fed = ENV.dayN * 2 + (ENV.night > 0.5 ? 1 : 0); befriend(p, 1); AU.heart(); palMenu(p, d.treat); } });
-    items.push({ label: 'Onward', act: dlgClose });
-  }
-  const say = text || (p.joined ? (p.id === 'crumb' ? 'Commander. Report, or merely conversation?' : 'I was hoping you would stop. I like it when you stop.') : d.meet);
-  openMenu({ name: d.name + (p.joined ? '   ' + '\u2665'.repeat(p.love) + '\u2661'.repeat(5 - p.love) : ''), text: say, x: p.x, y: p.y, items, pal: 1 }); babble(p.id, say);
-}
-const wayTo = (x, y) => { const a = Math.atan2(y - P.y, x - P.x), n = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'][Math.round((a < 0 ? a + 6.2832 : a) / 0.7854) % 8], d = Math.round(Math.hypot(x - P.x, y - P.y) / T); return d + ' paces ' + n; };
-function crumbSniff(p){
-  const c = digs.filter(d => !d.found).map(d => ({ x: d.x, y: d.y, w: 0 })).concat(forage.filter(f => !f.gone && !(f.kind === 'moonbloom' && ENV.night < 0.35)).map(f => ({ x: f.x, y: f.y, w: 260, k: FOODS[f.kind].name.toLowerCase() }))).sort((a, b) => Math.hypot(a.x - P.x, a.y - P.y) + a.w - Math.hypot(b.x - P.x, b.y - P.y) - b.w)[0];
-  if (!c){ palSay(p, 'Nothing. Not a crumb. And I would know.'); return; }
-  p.point = { x: c.x, y: c.y, t: 9 }; palSay(p, c.k ? 'Aha. ' + c.k[0].toUpperCase() + c.k.slice(1) + '. ' + wayTo(c.x, c.y) + '.' : 'Snff. Snff. Old coins and earth! Buried, ' + wayTo(c.x, c.y) + '!');
-}
-function mooliListen(p){
-  const l = enemies.filter(e => !e.dead && !e.beaten && e.state !== 'sleep' && Math.hypot(e.x - P.x, e.y - P.y) < 26 * T).sort((a, b) => dist2(a.x, a.y, P.x, P.y) - dist2(b.x, b.y, P.x, P.y));
-  for (const e of l) e.heard = 14;
-  if (!l.length){ palSay(p, 'Only leaves. And you. We are safe here.'); return; }
-  p.point = { x: l[0].x, y: l[0].y, t: 8 }; palSay(p, (l.length > 1 ? l.length + ' of them. The nearest is ' : 'One. ') + wayTo(l[0].x, l[0].y) + '. I will mark them for you.');
-}
-function updatePals(dt){
-  if (dt <= 0) return; const fighting = inCombat();
-  for (const p of pals){
-    const d = palD(p); p.t += dt; p.lineT = Math.max(0, p.lineT - dt); if (p.point && (p.point.t -= dt) <= 0) p.point = null;
-    if (!p.joined){ p.face = Math.atan2(P.y - p.y, P.x - p.x); p.hop = 0; if (dist2(P.x, P.y, p.x, p.y) < (3.2 * T) ** 2 && !p.hail){ p.hail = true; palSay(p, p.id === 'crumb' ? 'You there! With the sandals!' : 'Oh... I heard you coming.'); } continue; }
-    // walk with her: close, but never underfoot
-    const a = P.faceA + 3.1416, c = Math.cos(a), s = Math.sin(a), tx = P.x + (c * d.gap - s * d.side) * T, ty = P.y + (s * d.gap + c * d.side) * T, far = Math.hypot(tx - p.x, ty - p.y);
-    if (far > 9 * T){ p.x = P.x + c * T; p.y = P.y + s * T; } else if (far > (p.going ? 10 : 30)){
-      p.going = true; const sp = Math.min(300, 60 + far * 3.4), m = Math.atan2(ty - p.y, tx - p.x), nx = p.x + Math.cos(m) * sp * dt, ny = p.y + Math.sin(m) * sp * dt;
-      if (!solidCode(gridAt(nx, p.y))) p.x = nx; if (!solidCode(gridAt(p.x, ny))) p.y = ny; p.face += wrapA(m - p.face) * damp(10, dt); p.hop = Math.min(1, p.hop + dt * 6); p.step += dt * d.pace * (0.6 + sp / 260);
-    } else { p.going = false; p.hop = Math.max(0, p.hop - dt * 6); const see = fighting && P.lock ? P.lock : P; p.face += wrapA(Math.atan2(see.y - p.y, see.x - p.x) - p.face) * damp(4, dt); }
-    // what each does on the way
-    if (p.id === 'crumb' && p.held.length < 6){ for (const f of forage) if (!f.gone && f.kind !== 'moonbloom' && dist2(f.x, f.y, p.x, p.y) < 74 * 74){ f.gone = 1; p.held.push(f.kind); AU.tone(900, 0.05, 'triangle', 0.06, 1300); if (p.quiet < 16) palSay(p, 'Requisitioned. ' + p.held.length + ' in store.'); break; } }
-    p.cd -= dt; const foe = fighting && enemies.find(e => !e.dead && !e.beaten && e.alert && e.state !== 'sleep' && dist2(e.x, e.y, p.x, p.y) < (6 * T) ** 2);
-    if (foe && p.cd <= 0){
-      if (p.id === 'crumb'){ p.cd = p.love >= 3 ? 3.2 : 6.4; const aa = Math.atan2(foe.y - p.y, foe.x - p.x); acorns.push({ x: p.x, y: p.y, vx: Math.cos(aa) * 330, vy: Math.sin(aa) * 330, t: 0, e: foe }); p.throwT = 0.35; if (srand() < 0.45) palSay(p, oneOf(d.fight)); }
-      else { p.cd = 9; const b = enemies.find(e => !e.dead && !e.beaten && e.alert && dist2(e.x, e.y, P.x, P.y) < (5 * T) ** 2 && Math.abs(wrapA(Math.atan2(e.y - P.y, e.x - P.x) - P.faceA)) > 1.9); if (b){ b.heard = 4; palSay(p, d.fight[0]); } }
-    }
-    p.aidT = Math.max(0, p.aidT - dt);
-    if (P.hp > 0 && P.hp <= 2 && p.aidT <= 0){ p.aidT = 75; palSay(p, oneOf(d.hurt)); if (p.id === 'mooli' && p.love >= 3){ P.hp = Math.min(P.maxhp, P.hp + 1); AU.heart(); spawnRing(P.x, P.y, 14, col(170, 190, 255), 1.4); floaters.push({ x: P.x, y: P.y, t: 0, txt: '+1 \u2665', col: '#b9c8ff' }); } }
-    if (p.was && !fighting && srand() < 0.5) palSay(p, oneOf(d.win)); p.was = fighting;
-    if (ENV.night > 0.6 && p.saidNight !== ENV.dayN && !pals.some(q => q.lineT > 0)){ p.saidNight = ENV.dayN; palSay(p, d.night); }
-    p.quiet -= dt * (fighting || toasts.length || pals.some(q => q !== p && q.lineT > 0) ? 0 : 1); if (p.quiet <= 0) palSay(p, oneOf(d.idle), 38 + srand() * 34);
-  }
-  for (const e of enemies) if (e.heard > 0) e.heard -= dt;
-  acorns = acorns.filter(q => { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (!q.e.dead && dist2(q.x, q.y, q.e.x, q.e.y) < (foeR(q.e) + 8) ** 2){ damageEnemy(q.e, 0.5, q.x - q.vx * 0.05, q.y - q.vy * 0.05, { bolt: true }); q.e.stunT = Math.max(q.e.stunT, q.e.kind === 'sentinel' ? 0 : 0.35); puff(q.x, q.y, col(150, 110, 60), 4); return false; } return q.t < 1.1 && !solidCode(gridAt(q.x, q.y)); });
-}
-let acorns = [];
-/* a friend can be spoken to whenever she stops for a moment and nothing else is at hand */
-function palNear(){ if (near || inCombat()) return; for (const p of pals){ const d = Math.hypot(p.x - P.x, p.y - P.y) - (p.joined ? 0 : 60); if (d < (p.joined ? 62 : -4) && (!p.joined || P.still > 0.5)){ if (near && near.d < d) continue; near = { x: p.x, y: p.y, d, label: 'Talk to ' + palD(p).name, act: () => palMenu(p) }; } } }
-
-/* ---------------- how they look ---------------- */
-function buildPals(){
-  const M0 = CUR_MAT, bake = (n, f) => { CUR_MAT = 0.14; bakeMesh(n, f); CUR_MAT = M0; }, S = { clean: true };
-  const eye = (a, x, y, z, r, iris) => { CUR_MAT = 0.42; sphere(a, x, y, z, r, iris, 14, 11, 0, [0.86, 1.08, 0.72], S); sphere(a, x, y, z + r * 0.40, r * 0.62, col(14, 9, 9), 12, 9, 0, [0.84, 1.0, 0.62], S); CUR_MAT = 9; sphere(a, x - r * 0.28, y + r * 0.40, z + r * 0.78, r * 0.20, col(255, 255, 255), 6, 5, 0, null, S); sphere(a, x + r * 0.30, y - r * 0.32, z + r * 0.76, r * 0.10, col(220, 226, 240), 5, 4, 0, null, S); CUR_MAT = 0.14; };
-  // Captain Crumb: a cinnamon barrel with a cream front, a mossy scarf, a leaf satchel and an acorn cap
-  const CIN = col(112, 54, 22), CINL = col(134, 68, 30), CRM = col(196, 160, 112), CHO = col(50, 26, 15), MOSS = col(46, 78, 26), PINK = col(186, 92, 80), CAP = col(70, 44, 20), LEAF = col(74, 102, 24);
-  const fur = (A, B, k) => ({ geoJit: 0.045, colorFn: (x, y, z) => { const t = clamp((z * 0.9 - y * 0.42 - Math.abs(x) * 0.35 - 0.26) * 3.0, 0, 1), f = 0.90 + 0.16 * Math.sin(x * 31 + y * 17) * Math.sin(z * 27 - y * 23), b = k && Math.abs(y - 0.15) < 0.10 && z < 0.35 ? 0.62 : 1; return [0, 1, 2].map(i => lerp(A[i] * b, B[i], t) * f); } });
-  bake('crumb_body', a => {
-    sphere(a, 0, 0.185, -0.005, 0.165, CIN, 30, 22, 0, [1.0, 1.02, 0.94], fur(CIN, CRM, true));
-    sphere(a, 0, 0.085, -0.150, 0.026, CRM, 9, 7, 0, null, S);                                              // a very small tail
-    tube(a, [[-0.10, 0.305, 0.045], [-0.055, 0.285, 0.118], [0.02, 0.278, 0.135], [0.085, 0.292, 0.092], [0.112, 0.312, 0.0], [0.0, 0.330, -0.105], [-0.108, 0.314, -0.02], [-0.10, 0.305, 0.045]], [0.026, 0.027, 0.028, 0.027, 0.026, 0.026, 0.026, 0.026], MOSS, null, { clean: true, radial: 9, per: 5 });
-    tube(a, [[0.035, 0.272, 0.142], [0.050, 0.215, 0.168], [0.040, 0.150, 0.172]], [0.022, 0.027, 0.031], MOSS, mulc(MOSS, 0.78), { clean: true, radial: 8, per: 5 });
-    tube(a, [[-0.090, 0.300, 0.080], [0.010, 0.205, 0.170], [0.128, 0.130, 0.090], [0.120, 0.150, -0.060]], [0.0065, 0.0065, 0.0065, 0.0065], CHO, null, { clean: true, radial: 5, per: 6 });
-    sphere(a, 0.158, 0.120, 0.030, 0.062, LEAF, 14, 10, 0, [0.42, 0.95, 0.95], S); sphere(a, 0.176, 0.142, 0.030, 0.058, mulc(LEAF, 0.78), 12, 8, 0, [0.30, 0.62, 1.0], S); sphere(a, 0.196, 0.118, 0.030, 0.010, col(206, 164, 72), 7, 5, 0, null, S);
-  });
-  bake('crumb_head', a => {
-    sphere(a, 0, 0.385, 0.030, 0.128, CIN, 30, 22, 0, [1.06, 0.92, 0.98], fur(CINL, CRM));
-    for (const s of [-1, 1]){ sphere(a, s * 0.078, 0.345, 0.092, 0.060, CRM, 16, 12, 0, [1.0, 0.86, 0.86], S); sphere(a, s * 0.098, 0.482, -0.004, 0.036, CIN, 12, 9, 0, [1.0, 1.0, 0.45], S); sphere(a, s * 0.098, 0.480, 0.010, 0.023, PINK, 9, 7, 0, [1.0, 1.0, 0.4], S); eye(a, s * 0.052, 0.402, 0.132, 0.0245, col(54, 28, 16)); tube(a, [[s * 0.028, 0.440, 0.140], [s * 0.052, 0.452, 0.136], [s * 0.078, 0.443, 0.120]], [0.004, 0.0068, 0.004], CHO, null, { clean: true, radial: 5, per: 4 }); for (let i = 0; i < 3; i++) tube(a, [[s * 0.055, 0.355 - i * 0.010, 0.148], [s * 0.125, 0.366 - i * 0.022, 0.148], [s * 0.180, 0.360 - i * 0.036, 0.128]], [0.0014, 0.0012, 0.0006], col(240, 232, 214), null, { clean: true, radial: 3, per: 4 }); }
-    sphere(a, 0, 0.372, 0.160, 0.016, PINK, 10, 8, 0, [1.2, 0.8, 0.8], S); tube(a, [[-0.026, 0.338, 0.150], [-0.010, 0.330, 0.158], [0, 0.342, 0.160], [0.010, 0.330, 0.158], [0.026, 0.338, 0.150]], [0.0028, 0.0028, 0.0024, 0.0028, 0.0028], CHO, null, { clean: true, radial: 5, per: 4 });
-    for (const s of [-1, 1]) sphere(a, s * 0.0085, 0.323, 0.153, 0.0088, col(250, 246, 232), 7, 6, 0, [0.85, 1.25, 0.5], S);
-    sphere(a, 0.012, 0.492, 0.012, 0.094, CAP, 26, 14, 0, [1.0, 0.62, 1.0], { phi0: 0, phi1: 1.75, colorFn: (x, y, z) => { const k = 0.74 + 0.34 * Math.abs(Math.sin(Math.atan2(z, x) * 9 + y * 14) * Math.sin(y * 26)); return [CAP[0] * k, CAP[1] * k, CAP[2] * k]; }, clean: true });
-    tube(a, [[0.012, 0.546, 0.012], [0.018, 0.576, 0.006], [0.034, 0.592, 0.002]], [0.0085, 0.0070, 0.0080], CHO, null, { clean: true, radial: 7, per: 4 });
-  });
-  bake('crumb_paw', a => { tube(a, [[0, 0, 0], [0.004, -0.045, 0.030], [0, -0.070, 0.062]], [0.029, 0.025, 0.021], CINL, CRM, { clean: true, radial: 9, per: 4 }); sphere(a, 0, -0.074, 0.070, 0.020, PINK, 9, 7, 0, [1.05, 0.8, 1.0], S); });
-  bake('crumb_foot', a => { sphere(a, 0, 0.020, 0.030, 0.036, CRM, 12, 8, 0, [0.90, 0.55, 1.55], S); for (const e of [-1, 0, 1]) sphere(a, e * 0.018, 0.016, 0.078, 0.011, PINK, 7, 5, 0, null, S); });
-  bake('acorn', a => { sphere(a, 0, 0, 0, 0.030, col(150, 104, 52), 10, 8, 0, [0.9, 1.2, 0.9], S); sphere(a, 0, 0.018, 0, 0.032, CAP, 10, 6, 0, [1, 0.6, 1], S); });
-  // Mooli: slight and upright, dusk-blue above and lilac below, fern-leaf ears, a lantern for a tail
-  const DUSK = col(36, 46, 92), DUSL = col(54, 68, 122), LIL = col(150, 134, 184), FERN = col(24, 78, 66), FERNL = col(92, 142, 74), STAR = col(240, 226, 170);
-  const down = (A, B) => ({ geoJit: 0.035, colorFn: (x, y, z) => { const t = clamp((z - 0.42 - Math.abs(x) * 0.3) * 2.6, 0, 1), f = 0.90 + 0.15 * Math.sin(x * 37 + y * 13) * Math.sin(z * 29 + y * 19), sp = hsh1(Math.round(x * 5) * 7 + Math.round(y * 5) * 13 + Math.round(z * 5) * 3) > 0.93 && z < 0 ? 1.45 : 1; return [0, 1, 2].map(i => lerp(A[i] * sp, B[i], t) * f); } });
-  bake('mooli_body', a => {
-    sphere(a, 0, 0.215, 0, 0.128, DUSK, 28, 22, 0, [0.88, 1.35, 0.84], down(DUSK, LIL)); sphere(a, 0, 0.355, 0.010, 0.085, LIL, 20, 12, 0, [1.08, 0.62, 1.0], { geoJit: 0.22, clean: true });
-    CUR_MAT = 9; for (let i = 0; i < 5; i++){ const h = i / 5 * 6.283 + 1.57; sphere(a, Math.cos(h) * 0.013, 0.262 + Math.sin(h) * 0.013, 0.1080, 0.0078, STAR, 6, 5, 0, [1, 1, 0.5], S); } CUR_MAT = 0.14;
-  });
-  bake('mooli_head', a => {
-    sphere(a, 0, 0.482, 0.020, 0.122, DUSL, 30, 22, 0, [1.12, 0.92, 0.96], down(DUSL, col(150, 140, 190)));
-    for (const s of [-1, 1]){ eye(a, s * 0.056, 0.486, 0.112, 0.034, col(38, 104, 104)); sphere(a, s * 0.088, 0.446, 0.094, 0.022, col(168, 88, 140), 10, 8, 0, [1.1, 0.65, 0.5], S); }
-    sphere(a, 0, 0.452, 0.142, 0.0105, col(72, 58, 92), 8, 7, 0, [1.3, 0.8, 0.8], S); tube(a, [[-0.018, 0.431, 0.133], [0, 0.424, 0.138], [0.018, 0.431, 0.133]], [0.0020, 0.0024, 0.0020], col(72, 52, 84), null, { clean: true, radial: 5, per: 4 });
-    for (let i = -1; i <= 1; i++) tube(a, [[i * 0.012, 0.590, 0.040], [i * 0.030, 0.635, 0.052], [i * 0.052, 0.655, 0.074]], [0.010, 0.007, 0.002], DUSL, LIL, { clean: true, radial: 6, per: 4 });
-  });
-  for (const s of [-1, 1]) bake(s < 0 ? 'mooli_earL' : 'mooli_earR', a => {
-    // a fern leaf: a midrib with paired leaflets, broad in the middle and fine at the tip
-    const at = t => [s * (0.02 + t * 0.30), 0.10 * Math.sin(t * 2.2) + t * 0.10, -0.02 * t], N = 9;
-    tube(a, [0, 0.25, 0.5, 0.75, 1].map(at), [0.016, 0.013, 0.010, 0.007, 0.003], DUSL, FERN, { clean: true, radial: 7, per: 4 });
-    for (let i = 0; i < N; i++) for (const u of [-1, 1]){ const t = 0.08 + i / N * 0.88, p = at(t), L = 0.098 * Math.sin(0.35 + t * 2.55), dir = [s * 0.55 * L, u * L * 0.95, 0.010]; const k = i / N, A = [0, 1, 2].map(c => lerp(FERN[c], FERNL[c], k)); sphere(a, p[0] + dir[0] * 0.5, p[1] + dir[1] * 0.5, p[2] + 0.004, L * 0.66, A, 10, 7, 0, [0.66, 0.92, 0.12], { clean: true }); }
-  });
-  bake('mooli_foot', a => { sphere(a, 0, 0.022, 0.024, 0.034, DUSK, 12, 8, 0, [0.86, 0.62, 1.5], S); tube(a, [[0, 0.115, -0.006], [0, 0.060, -0.002], [0, 0.022, 0.006]], [0.034, 0.026, 0.024], DUSK, null, { clean: true, radial: 9, per: 3 }); });
-  bake('mooli_paw', a => { tube(a, [[0, 0, 0], [0.004, -0.060, 0.022], [0, -0.108, 0.040]], [0.022, 0.018, 0.017], DUSK, DUSL, { clean: true, radial: 8, per: 4 }); });
-  bake('mooli_tail', a => { tube(a, [[0, 0, 0], [0, 0.035, -0.120], [0, 0.150, -0.200], [0, 0.290, -0.190]], [0.026, 0.022, 0.017, 0.013], DUSK, DUSL, { clean: true, radial: 8, per: 6 }); CUR_MAT = 9; sphere(a, 0, 0.330, -0.178, 0.040, col(255, 226, 150), 14, 10, 0, [0.85, 1.25, 0.85], S); CUR_MAT = 0.14; for (let i = 0; i < 5; i++){ const h = i / 5 * 6.283; tube(a, [[Math.cos(h) * 0.012, 0.288, -0.188 + Math.sin(h) * 0.012], [Math.cos(h) * 0.044, 0.318, -0.180 + Math.sin(h) * 0.044], [Math.cos(h) * 0.030, 0.372, -0.176 + Math.sin(h) * 0.030]], [0.008, 0.007, 0.002], FERN, FERNL, { clean: true, radial: 5, per: 4 }); } });
-}
-const mulc = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
-function drawPals(t){
-  const U = 1 / T;
-  for (const p of pals){
-    if (dist2(p.x, p.y, P.x, P.y) > (40 * T) ** 2) continue;
-    const gy = groundAt(p.x, p.y), x = p.x * U, z = p.y * U, ry = Math.PI / 2 - p.face, st = p.step, h = p.hop, talk = p.lineT > 0 ? Math.sin(p.t * 17) * Math.min(1, p.lineT) : 0, br = Math.sin(p.t * 2.3);
-    const look = clamp(wrapA(p.face - Math.atan2(P.y - p.y, P.x - p.x)), -0.7, 0.7) * (h > 0.4 ? 0.3 : 1); p.hw += (look - p.hw) * 0.1;
-    if (p.id === 'crumb'){
-      const s = 1.42, y = gy + 0.022 + Math.abs(Math.sin(st)) * palD(p).hop * h, pre = mJoint(0, 0.1, 0, 0.16 * h + talk * 0.02, Math.sin(st) * 0.09 * h), at = (n, pv, pi, ro, w) => drawMesh(n, x, y, z, ry, s, null, { pre, pivot: pv, pitch: pi || 0, roll: ro || 0, yaw: w || 0 });
-      at('crumb_body', [0, 0, 0]); at('crumb_head', [0, 0.32, 0], talk * 0.07 - 0.10 * h + br * 0.012, Math.sin(p.t * 0.7) * 0.05, p.hw);
-      const limb = (n, lx, ly, lz, pi) => { const m = mat4Mul(mat4Mul(mPlace(x, y, z, ry, s), pre), mat4Mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, lx, ly, lz, 1], mJoint(0, 0, 0, pi, 0))); emitMesh(n, m, null); };
-      p.throwT = Math.max(0, (p.throwT || 0) - 0.016); const wave = p.throwT > 0 ? -2.6 * Math.sin(p.throwT / 0.35 * 3.14) : p.lineT > 0 ? -0.5 - Math.abs(talk) * 0.5 : 0;
-      limb('crumb_paw', -0.118, 0.232, 0.060, Math.sin(st) * 0.7 * h + wave); limb('crumb_paw', 0.118, 0.232, 0.060, -Math.sin(st) * 0.7 * h); limb('crumb_foot', -0.066, 0.0, 0.040, Math.sin(st + 1.6) * 0.6 * h); limb('crumb_foot', 0.066, 0.0, 0.040, -Math.sin(st + 1.6) * 0.6 * h);
-    } else {
-      const s = 1.52, y = gy + 0.02 + Math.pow(Math.abs(Math.sin(st)), 0.8) * palD(p).hop * h, pre = mJoint(0, 0.1, 0, 0.10 * h * Math.cos(st), br * 0.012), at = (n, pv, pi, ro, w) => drawMesh(n, x, y, z, ry, s, null, { pre, pivot: pv, pitch: pi || 0, roll: ro || 0, yaw: w || 0 });
-      at('mooli_body', [0, 0, 0]); const hp = talk * 0.05 + br * 0.015, hr = Math.sin(p.t * 0.6) * 0.09; at('mooli_head', [0, 0.40, 0], hp, hr, p.hw);
-      // her ears say more than she does: up when something is near, drooping when it is quiet or when she runs
-      const alarm = enemies.some(e => !e.dead && !e.beaten && e.state !== 'sleep' && dist2(e.x, e.y, p.x, p.y) < (11 * T) ** 2) ? 1 : 0; p.perk = (p.perk || 0) + (alarm - (p.perk || 0)) * 0.06;
-      const headM = mat4Mul(mat4Mul(mPlace(x, y, z, ry, s), pre), mJoint(0, 0.40, 0, hp, hr, p.hw));
-      for (const e of [-1, 1]){ const lift = lerp(-0.10, 0.62, p.perk) - 0.42 * h * Math.sin(st * 1.0 + 0.8) + Math.sin(p.t * 1.7 + e) * 0.05 + (p.lineT > 0 ? talk * 0.06 : 0); emitMesh(e < 0 ? 'mooli_earL' : 'mooli_earR', mat4Mul(headM, mat4Mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, e * 0.098, 0.535, 0.0, 1], mJoint(0, 0, 0, -0.16, e * lift))), null); }
-      const limb = (n, lx, ly, lz, pi, ro) => emitMesh(n, mat4Mul(mat4Mul(mPlace(x, y, z, ry, s), pre), mat4Mul([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, lx, ly, lz, 1], mJoint(0, 0, 0, pi, ro || 0))), null);
-      limb('mooli_paw', -0.098, 0.300, 0.030, -0.35 + 0.5 * h * Math.sin(st), -0.12); limb('mooli_paw', 0.098, 0.300, 0.030, -0.35 + 0.5 * h * Math.sin(st), 0.12); limb('mooli_foot', -0.052, 0, 0.012, 0.5 * h * Math.cos(st)); limb('mooli_foot', 0.052, 0, 0.012, 0.5 * h * Math.cos(st));
-      const sw = Math.sin(p.t * 1.9) * 0.16 + Math.sin(st) * 0.18 * h, lt = mat4Mul(mat4Mul(mat4Mul(mPlace(x, y, z, ry, s), pre), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0.140, -0.095, 1]), mJoint(0, 0, 0, 0.10 * br, sw)); emitMesh('mooli_tail', lt, null);
-      const g = xformPoint(lt, 0, 0.330, -0.178), dark = clamp(ENV.night * 1.2, 0, 1), k = (0.35 + 0.65 * dark) * (0.92 + 0.08 * Math.sin(p.t * 5)) * (p.joined ? 1 : 0.7); fxGlow(g[0], g[1], g[2], 0.30 + 0.30 * dark, [1.0, 0.84, 0.46], 0.55 * k); if (dark > 0.05) ptAdd(g[0], g[1] + 0.2, g[2], 8.5, 1.25 * dark * k, 0.98 * dark * k, 0.52 * dark * k);
-    }
-    if (p.point){ const a = Math.atan2(p.point.y - P.y, p.point.x - P.x), gx = P.x * U, gz = P.y * U, yy = groundAt(P.x, P.y) + 0.30, c = p.id === 'crumb' ? [1.0, 0.76, 0.36] : [0.62, 0.74, 1.0]; for (let i = 0; i < 5; i++){ const r = 1.0 + i * 0.42 + (p.t * 0.9 % 0.42), q = Math.sin((i + (p.t * 0.9 % 0.42) / 0.42) / 5 * 3.14); fxGlow(gx + Math.cos(a) * r, yy, gz + Math.sin(a) * r, 0.10, c, q); } }
-  }
-  for (const q of acorns) drawMesh('acorn', q.x * U, groundAt(q.x, q.y) + 0.55 + Math.sin(Math.min(1, q.t * 2) * 3.14) * 0.35, q.y * U, q.t * 14, 1.5, null, { pitch: q.t * 18 });
-}
-function drawPalTalk(t){
-  if (gameState !== 'play' || dlgOpen || invOpen) return; const u = HU();
-  for (const e of enemies) if (e.heard > 0 && !e.dead){ const [x, y, b] = projectToScreen(e.x / T, groundAt(e.x, e.y) + 1.0, e.y / T); if (!b){ hud.save(); hud.globalAlpha = Math.min(1, e.heard) * 0.9; hud.strokeStyle = '#b9c8ff'; hud.lineWidth = 2; for (let i = 0; i < 3; i++){ const k = (t * 0.8 + i / 3) % 1; hud.globalAlpha = Math.min(1, e.heard) * (1 - k); hud.beginPath(); hud.arc(x, y, (5 + k * 20) * u, 0, 7); hud.stroke(); } hud.restore(); } }
-  const used = [];
-  for (const p of pals) if (p.lineT > 0){
-    const [x0, y0, b] = projectToScreen(p.x / T, groundAt(p.x, p.y) + (p.id === 'crumb' ? 1.05 : 1.25), p.y / T); if (b) continue;
-    hud.save(); hud.globalAlpha = clamp(p.lineT * 2, 0, 1); hud.font = 'italic ' + Math.round(14 * Math.max(0.95, u)) + 'px Georgia'; const lines = ['']; for (const w of p.line.split(' ')){ const l = lines[lines.length - 1]; if (l && hud.measureText(l + ' ' + w).width > Math.min(270 * Math.max(1, u), VW * 0.55)) lines.push(w); else lines[lines.length - 1] = l ? l + ' ' + w : w; }
-    const lh = 18 * Math.max(0.95, u), w = Math.max(...lines.map(l => hud.measureText(l).width)) + 24, h = lines.length * lh + 14, x = clamp(x0, w / 2 + 8 + SAFE.l, VW - w / 2 - 8 - SAFE.r), y1 = clamp(y0 - h - 12, 60 + SAFE.t, VH - h - 40); let y = y1; for (const q of used) if (Math.abs(q.x - x) < (q.w + w) / 2 && y < q.y + q.h + 6 && y + h > q.y - 6) y = q.y - h - 8; used.push({ x, y, w, h });
-    hud.fillStyle = 'rgba(12,16,14,0.80)'; rrect2(hud, x - w / 2, y, w, h, 11); hud.fill(); hud.strokeStyle = palD(p).col; hud.lineWidth = 1.2; hud.stroke(); hud.beginPath(); hud.moveTo(clamp(x0, x - w / 2 + 14, x + w / 2 - 14) - 6, y + h - 0.6); hud.lineTo(clamp(x0, x - w / 2 + 10, x + w / 2 - 10), y + h + 8); hud.lineTo(clamp(x0, x - w / 2 + 14, x + w / 2 - 14) + 6, y + h - 0.6); hud.fillStyle = 'rgba(12,16,14,0.80)'; hud.fill();
-    hud.textAlign = 'center'; hud.fillStyle = palD(p).col; lines.forEach((l, i) => hud.fillText(l, x, y + 6 + lh * (i + 0.75))); hud.restore();
-  }
-}
-const palsSave = () => pals.map(p => [p.id, p.x, p.y, p.joined ? 1 : 0, p.love, p.told, p.fed, p.held]);
-function palsLoad(l){ for (const [id, x, y, j, love, told, fed, held] of l || []){ const p = palOf(id); if (p) Object.assign(p, { x, y, joined: !!j, love, told, fed, held: held || [], hail: !!j }); } }
 
 /* ---------------- main loop ---------------- */
 let bootEl = document.getElementById('boot');
@@ -12929,7 +12707,6 @@ function toggleInv(){ if (gameState !== 'play') return; invOpen = !invOpen; mous
 syncUI();
 buildEntityMeshes();
 buildNewMeshes();
-buildPals();
 /* ---------------- playing with fingers ----------------
    Left thumb: a stick that appears where it lands; push it well past its ring to run. Right thumb: drag
    anywhere to look. The buttons press the same keys a keyboard would, so there is one set of rules. */

@@ -87,10 +87,6 @@ device (localStorage) and re-used next time.
 - **Foraging and cooking.** Apples, mushrooms, duskberries and night-blooming moonbloom become four dishes
   that heal and lend Might or Swiftness.
 - **Tolla the Peddler** sells arrows, tonics, a whetstone, a stamina vessel, a quilted lining and a map.
-- **Two friends of the wood.** *Captain Crumb*, a hamster quartermaster in an acorn cap, sniffs out buried things and food,
-  gathers in his cheeks and throws acorns in a fight. *Mooli*, a dusk-blue listener with fern-leaf ears, hears foes before
-  they come and marks them, lights the way at night with her tail, and hums a heart back when you are badly hurt. Talk to them,
-  share what they love, and the friendship grows. Each speaks in a small sung voice made in code, with the words written above.
 - **Side quests** in the journal: companions, camps, the Sentinel, riddles, the lamplighter's round, wolves,
   cooking, buried treasure and perfect dodges, each with a lasting reward.
 - **Three challenge levels** (Gentle, Hero, Legend), changeable from the pause screen.
