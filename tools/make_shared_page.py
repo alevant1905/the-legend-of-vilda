@@ -52,10 +52,10 @@ src = '\n'.join(out)
 # ---- how the link looks when it is sent to someone ----
 i, j = src.index('<title>'), src.index('</title>') + 8
 src = src[:i] + f'''<title>The Legend of E.V.A.</title>
-<meta name="description" content="A forest adventure to play in the browser, on a computer, iPad or iPhone.">
+<meta name="description" content="A forest adventure for one to three players, on a computer, iPad or iPhone.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Legend of E.V.A.">
-<meta property="og:description" content="A forest adventure to play in the browser, on a computer, iPad or iPhone.">
+<meta property="og:description" content="A forest adventure for one to three players, on a computer, iPad or iPhone.">
 <meta property="og:url" content="{URL}">
 <meta property="og:image" content="{URL}preview.jpg">
 <meta name="twitter:card" content="summary_large_image">''' + src[j:]

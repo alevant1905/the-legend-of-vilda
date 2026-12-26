@@ -18,6 +18,28 @@ the one you chose. The builder is one function (`buildHero`) and everything that
 
 Everything (3D art, sound, music) is generated in code with a custom WebGL engine — no external assets, works fully offline.
 
+## Playing together
+Up to three sisters can walk in the same wood at the same time, each on her own computer, iPad or phone, as long as
+each has the game open and is online.
+
+1. One of them chooses **Play together** on the title screen, says who she is and starts a journey. She gets a
+   six-letter code, and a link that carries it.
+2. The others open the link, or choose **Play together → Join a sister** and type the code. They can join at any time.
+3. A journey that is already under way can be opened from the pause menu: **Invite your sisters**.
+
+- They fight the same creatures. Keys, weapons, magic, charms, heart containers, lit fires and lanterns count for all
+  of them. Rupees, food and arrows are each girl's own.
+- Names float over their heads, arrows at the edge of the screen point to whoever is out of sight, and **B** (the bell
+  on a touch screen) calls the others over.
+- A girl who falls can be helped up by a sister who comes to her side.
+- Balo is tougher when more of them come, and he does not chase the same one for ever.
+- The journey is kept on the machine of the girl who started it. If the line breaks, the game finds its way back by itself.
+
+How it works: the public PeerJS meeting server introduces the machines, using only the code. After that they talk
+directly to each other (WebRTC), or through PeerJS's relay when a network does not allow it. Nobody types messages, and no photographs or names other
+than Emy, Vilda and Athena are sent. Each creature is run by the machine of the nearest player, so dodging and
+blocking never wait for the network. The code is in the section `TOGETHER`.
+
 ## How to play
 Open `index.html` in any web browser (double-click it).
 
@@ -65,6 +87,7 @@ device (localStorage) and re-used next time.
 | R (hold, release) | Draw and loose the bow, once found |
 | F | Lock on to the nearest foe |
 | E / Enter | Gather, light, rest, cook, trade |
+| B | Call to your sisters (when playing together) |
 | G | Eat the most sensible thing in the satchel |
 | Q | Starlight, once found |
 | 1 – 6 | Change weapon |

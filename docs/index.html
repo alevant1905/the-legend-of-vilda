@@ -12,10 +12,10 @@
 <link rel="icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>The Legend of E.V.A.</title>
-<meta name="description" content="A forest adventure to play in the browser, on a computer, iPad or iPhone.">
+<meta name="description" content="A forest adventure for one to three players, on a computer, iPad or iPhone.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="The Legend of E.V.A.">
-<meta property="og:description" content="A forest adventure to play in the browser, on a computer, iPad or iPhone.">
+<meta property="og:description" content="A forest adventure for one to three players, on a computer, iPad or iPhone.">
 <meta property="og:url" content="https://alevant1905.github.io/the-legend-of-vilda/">
 <meta property="og:image" content="https://alevant1905.github.io/the-legend-of-vilda/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -139,12 +139,13 @@
   #tRoll{ right:calc(var(--r) + var(--b)*1.82); bottom:calc(var(--d) + var(--b)*0.02); }
   #tShield{ right:calc(var(--r) + var(--b)*1.55); bottom:calc(var(--d) + var(--b)*1.18); }
   #tBow{ right:calc(var(--r) + var(--b)*0.28); bottom:calc(var(--d) + var(--b)*1.86); }
-  #tLock,#tEat,#tStar,#tSwap,#tCreep{ width:calc(var(--b)*0.76); height:calc(var(--b)*0.76); }
+  #tLock,#tEat,#tStar,#tSwap,#tCreep,#tCall{ width:calc(var(--b)*0.76); height:calc(var(--b)*0.76); }
   #tLock{ right:calc(var(--r) + var(--b)*1.42); bottom:calc(var(--d) + var(--b)*2.32); }
   #tEat{ right:calc(var(--r) + var(--b)*2.98); bottom:calc(var(--d) + var(--b)*0.06); }
   #tSwap{ right:calc(var(--r) + var(--b)*2.74); bottom:calc(var(--d) + var(--b)*1.02); }
   #tStar{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*1.96); }
   #tCreep{ left:calc(12px + env(safe-area-inset-left,0px)); bottom:calc(var(--d) + var(--b)*2.75); }
+  #tCall{ left:calc(12px + var(--b)*0.92 + env(safe-area-inset-left,0px)); bottom:calc(var(--d) + var(--b)*2.75); }
   #tBag,#tPause{ width:44px; height:44px; top:calc(12px + env(safe-area-inset-top,0px)); border-radius:12px; }
   #tBag{ right:calc(var(--topbtn,210px) + 52px); } #tPause{ right:var(--topbtn,210px); }
   #tUse{ width:auto; height:44px; border-radius:22px; padding:0 20px; left:50%; transform:translateX(-50%); bottom:var(--d); border-color:#e8b84a; background:rgba(28,26,14,0.82); max-width:34vw; }
@@ -163,13 +164,21 @@
     body.lite:not(.upright) #turn{ display:flex; }
     #tBag,#tPause{ top:calc(140px + env(safe-area-inset-top,0px)); } #tPause{ right:12px; } #tBag{ right:64px; }
     #tUse{ bottom:calc(var(--d) + var(--b)*3.35); max-width:78vw; }
-    #tCreep{ bottom:calc(var(--d) + var(--b)*2.55); }
+    #tCreep,#tCall{ bottom:calc(var(--d) + var(--b)*2.55); }
     #invBody{ flex-direction:column; gap:10px; } #invTabs{ flex-direction:row; flex-wrap:wrap; width:auto; gap:6px; } .invTab{ padding:8px 9px; font-size:13px; letter-spacing:0; flex:1 1 30%; }
     #invTop{ gap:10px; } #invTitle{ font-size:18px; letter-spacing:1px; } #invQuest .chip:nth-child(n+3){ display:none; }
     #invDetail{ flex:none; border-left:0; border-top:1px solid rgba(232,184,74,0.25); padding:10px 4px 4px; max-height:36vh; overflow-y:auto; } #invDetail .dIc{ width:54px; height:54px; margin:0 auto 4px; } #invDetail .dName{ font-size:16px; margin-bottom:4px; } #invDetail .dDesc{ margin:4px 0 8px; font-size:13px; } #invHint{ display:none; }
     body.touch #creator.panel{ top:auto; bottom:8px; left:8px; right:8px; width:auto; transform:none; max-height:52vh; max-height:52dvh; }
     #rowBegin{ position:sticky; bottom:-14px; margin:4px -16px 0 !important; padding:4px 16px 14px; background:rgba(12,16,14,0.96); z-index:1; }
   }
+  #coop{ left:50%; top:50%; transform:translate(-50%,-50%); width:min(430px, calc(100vw - 24px)); max-height:calc(100dvh - 16px); z-index:8; padding:16px 20px; text-align:center; background:linear-gradient(165deg, rgba(26,34,28,0.98), rgba(12,16,14,0.98)); }
+  #coop p{ font-size:14px; line-height:1.4; margin:6px 0 10px; color:#d8c9a0; } #coop p.note{ color:#ffd9a0; min-height:19px; font-style:italic; user-select:text; -webkit-user-select:text; overflow-wrap:anywhere; }
+  #coop .row{ justify-content:center; } #coop .row .lbl{ width:auto; margin-right:6px; } #coop .btn{ min-height:38px; } #coop .btn small{ display:block; font-size:12px; color:#c6b98c; letter-spacing:0; margin-top:1px; }
+  #coop .btn.main{ background:rgba(232,184,74,0.34); border-color:#e8b84a; } #coop > .btn:last-child:not(.big){ margin-top:10px; }
+  #coop .code{ font:bold 44px/1.2 ui-monospace,Menlo,Consolas,monospace; letter-spacing:5px; color:#ffe9a0; margin:4px 0; user-select:text; -webkit-user-select:text; }
+  #coop input{ width:100%; box-sizing:border-box; font:bold 30px ui-monospace,Menlo,Consolas,monospace; letter-spacing:6px; text-align:center; text-transform:uppercase; padding:8px; margin:6px 0 4px; border-radius:10px; border:1.5px solid rgba(232,184,74,0.6); background:rgba(0,0,0,0.35); color:#ffe9a0; }
+  #coop .here{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; font-size:15px; margin:10px 0 4px; } #coop .here .wait{ color:#9a8f6a; font-style:italic; }
+  #btnTog{ position:fixed; right:26px; bottom:26px; z-index:5; font-size:17px; padding:11px 20px; border-radius:12px; background:rgba(18,20,12,0.82); } #btnTog small{ display:block; font-size:12px; color:#c6b98c; margin-top:2px; }
   #boot{ position:fixed; inset:0; z-index:30; background:#05070c; color:#e8b84a; font-family:Georgia,serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .5s; pointer-events:none; }
   #boot b{ font-size:clamp(22px,5vmin,40px); letter-spacing:3px; } #boot span{ color:#b9d4b9; font-style:italic; font-size:16px; }
   .panel, #inv, #dlg, #invList, #ivWardrobe, #invDetail{ -webkit-overflow-scrolling:touch; touch-action:pan-y; }
@@ -247,6 +256,8 @@
     <div id="dlgChoices"></div>
     <div class="hint" id="dlgHint"></div>
   </div>
+  <button id="btnTog" class="btn hidden">Play together<small>each on her own machine (T)</small></button>
+  <div id="coop" class="panel hidden"></div>
   <input type="file" id="faceFile" accept="image/*" class="hidden">
   <div id="lb"></div>
   <div id="vig"></div>
@@ -935,21 +946,21 @@ const RIDDLES = [
    smile are drawn, how her hair falls, what she wears. Albedos sit under what the eye expects, because the
    daylight here is generous. */
 const HEROES = {
-  emy: { name: 'Emy', letter: 'E', tall: 1.125, head: 0.935,
+  emy: { name: 'Emy', letter: 'E', tag: '#a9d08c', glow: [0.55, 0.95, 0.45], tall: 1.125, head: 0.935,
     look: { skin: [198, 126, 94], hair: [31, 21, 17], style: 'wavy', hoodie: [80, 88, 68], face: 'painted' },
     shape: { wide: 0.1105, low: 0.1445, jaw: 0.285, jawAt: 1.95, cheek: 0.0068, nose: 0.0185 },
     face: { eye: { x: 0.0415, y: -0.0115, w: 0.98, h: 0.92, iris: ['#6b3c1c', '#3d2010', '#1f0f08', '#0b0503'], ray: [150, 88, 44], glow: [146, 84, 40] }, brow: { y: 0.0010, thick: 1.42, c: [44, 28, 21], a: 0.80 },
       mouth: { w: 1.10, y: -0.0040, open: 0.0036, lip: [190, 66, 66], gap: 0.0006 }, blush: [216, 62, 62], blushA: 0.46 },
     hair: { len: -0.115, wave: 0.42, part: 0.002, partTh: 0.02, FR: -1.17, FL: 1.17, vol: 0, streak: null, wisps: [[-0.93, 0.985, 0.0040, 0.31, 0.0050], [-0.86, 1.045, 0.0030, 0.72, 0.0045], [0.95, 1.005, 0.0040, 0.55, 0.0050], [0.88, 1.075, 0.0028, 0.18, 0.0040], [-1.12, 0.900, 0.0052, 0.93, 0.0070], [1.12, 0.905, 0.0052, 0.44, 0.0070]] },
     outfit: { hem: 0.545, slim: 0.94, cords: null, bottoms: 'skirt', cloth: [206, 196, 172], shoes: 'slides', shoe: [84, 60, 33], ears: 'hoops', wrist: [[24, 20, 22], [176, 60, 92]], anklet: false } },
-  vilda: { name: 'Vilda', letter: 'V', tall: 1, head: 1,
+  vilda: { name: 'Vilda', letter: 'V', tag: '#6fe0da', glow: [0.35, 0.95, 0.92], tall: 1, head: 1,
     look: { skin: [192, 118, 86], hair: [48, 32, 24], style: 'wavy', hoodie: [66, 158, 156], face: 'painted' },
     shape: { wide: 0.115, low: 0.139, jaw: 0.23, jawAt: 2.3, cheek: 0.0075, nose: 0.0175 },
     face: { eye: { x: 0.0425, y: -0.0150, w: 1, h: 1, iris: ['#432311', '#27120a', '#150906', '#0a0403'], ray: [112, 62, 32], glow: [116, 62, 30] }, brow: { y: 0, thick: 1, c: [50, 32, 23], a: 0.66 },
       mouth: { w: 1, y: 0, open: 0, lip: [196, 84, 78], gap: 0.0012 }, blush: [214, 66, 58], blushA: 0.40 },
     hair: { len: 0, wave: 1, part: 0.016, partTh: 0.13, FR: -0.93, FL: 1.24, vol: 0, streak: null, wisps: [[-0.94, 1.000, 0.0052, 0.21, 0.0090], [-0.90, 1.055, 0.0036, 0.67, 0.0070], [-1.04, 0.925, 0.0050, 0.93, 0.0100], [1.26, 0.985, 0.0046, 0.35, 0.0085], [1.34, 0.930, 0.0052, 0.78, 0.0100], [1.18, 1.050, 0.0030, 0.12, 0.0065]] },
     outfit: { hem: 0.395, slim: 1, cords: null, bottoms: null, cloth: null, shoes: 'sandals', shoe: [236, 224, 196], ears: null, wrist: null, anklet: true } },
-  athena: { name: 'Athena', letter: 'A', tall: 1.14, head: 0.94,
+  athena: { name: 'Athena', letter: 'A', tag: '#ccaaf2', glow: [0.80, 0.55, 1.0], tall: 1.14, head: 0.94,
     look: { skin: [184, 108, 74], hair: [58, 36, 22], style: 'wavy', hoodie: [134, 104, 152], face: 'painted' },
     shape: { wide: 0.1150, low: 0.1430, jaw: 0.225, jawAt: 2.15, cheek: 0.0072, nose: 0.0172 },
     face: { eye: { x: 0.0428, y: -0.0125, w: 0.98, h: 0.90, iris: ['#7a7e68', '#565d50', '#303833', '#121614'], ray: [156, 160, 130], glow: [132, 136, 104] }, brow: { y: -0.0022, thick: 1.14, c: [58, 36, 24], a: 0.74 },
@@ -961,7 +972,7 @@ const HERO_IDS = ['emy', 'vilda', 'athena'];
 const freshLook = id => { const l = HEROES[id].look; return { hero: id, skin: l.skin.slice(), hair: l.hair.slice(), style: l.style, hoodie: l.hoodie.slice(), face: 'painted', cape: false }; };
 const LOOK = freshLook('vilda');        // the girl being played, as she looks now
 const LOOKS = {};                       // and how each of the others was last dressed
-let buildEveryHero = null;
+let buildEveryHero = null, dressHero = null;
 const SKINS = [[192, 118, 86], [198, 126, 94], [184, 108, 74], [222, 172, 138], [128, 80, 52], [78, 47, 31]];
 const HAIRS = [[48, 32, 24], [31, 21, 17], [58, 36, 22], [150, 108, 62], [104, 42, 24], [20, 15, 14]];
 const HOODS = [[66, 158, 156], [80, 88, 68], [134, 104, 152], [196, 104, 134], [186, 148, 62], [122, 38, 42]];
@@ -971,7 +982,7 @@ let invOpen = false;
 let rebuildVildaMesh = null;
 var FACE_PX = null;               // an uploaded photograph's pixels, if there is one
 const LOOKKEY = 'evaLook1';   // bumped: a saved look from the old, too-bright palette must not win
-function saveLook(){ LOOKS[LOOK.hero] = JSON.parse(JSON.stringify(LOOK)); try{ localStorage.setItem(LOOKKEY, JSON.stringify({ hero: LOOK.hero, looks: LOOKS })); }catch(e){} }
+function saveLook(){ if (COOP.on) COOP.tell('look', { look: myLook() }); LOOKS[LOOK.hero] = JSON.parse(JSON.stringify(LOOK)); try{ localStorage.setItem(LOOKKEY, JSON.stringify({ hero: LOOK.hero, looks: LOOKS })); }catch(e){} }
 (function(){ try{ const s = localStorage.getItem(LOOKKEY); if (s){ const v = JSON.parse(s); Object.assign(LOOKS, v.looks); if (HEROES[v.hero]) Object.assign(LOOK, freshLook(v.hero), LOOKS[v.hero]); } else { const o = localStorage.getItem('vildaLook8'); if (o) Object.assign(LOOK, JSON.parse(o), { hero: 'vilda' }); } }catch(e){} })();
 /* step into another sister's sandals: her own look comes back with her */
 function chooseHero(id){ if (!HEROES[id] || id === LOOK.hero) return; LOOKS[LOOK.hero] = JSON.parse(JSON.stringify(LOOK)); Object.assign(LOOK, freshLook(id), LOOKS[id]); LOOK.hero = id; saveLook(); rebuildPlayer(); }
@@ -7073,6 +7084,7 @@ for (let i = 0; i < (LITE ? 5 : 10); i++) wisp(FL + (0.05 + 0.9 * hsh(i * 2.3)) 
     });
   }
   rebuildVildaMesh = () => { buildHero(LOOK.hero, LOOK); buildCape(); };
+  dressHero = buildHero;
   buildEveryHero = () => { for (const id of HERO_IDS) if (id !== LOOK.hero) buildHero(id, LOOKS[id] || freshLook(id)); };
   rebuildVildaMesh(); buildEveryHero(); buildKeepers();
   // ---- sword + scabbard -----------------------------------------------------------
@@ -8374,7 +8386,7 @@ function renderTrinks(){
   if (invOpen) renderInv();
 }
 function grantTrinket(r){
-  const id = r.trinket.id;
+  const id = r.trinket.id; if (COOP.on && TRINKETS.includes(id)) return;
   if (id === 'mossheart'){ P.maxhp += 2; P.hp = Math.min(P.maxhp, P.hp + 2); }
   else if (id === 'acorn'){ P.spdMul *= 1.15; }
   else if (id === 'lantern'){ P.ringHeal = 2; }
@@ -8391,7 +8403,7 @@ function grantTrinket(r){
   else if (id === 'foxpelt'){ P.spdMul *= 1.10; }
   else if (id === 'owleye'){ P.ringHeal = Math.max(P.ringHeal || 0, 3); }
   else if (id === 'snakescale'){ P.maxhp += 1; P.hp = Math.min(P.maxhp, P.hp + 1); }
-  TRINKETS.push(id);
+  TRINKETS.push(id); COOP.tell('trinket', { id });
   toast('Received the ' + r.trinket.name + '! (' + r.trinket.desc + ')');
   floaters.push({ x: P.x, y: P.y, t: 0, txt: r.trinket.name.toUpperCase() + '!', col: '#ffe27a' });
   spawnBurst(P.x, P.y, 26, col(255, 226, 122), 0, -1);
@@ -8435,7 +8447,7 @@ function openDlg(st){
 function answerDlg(st, ci){
   if (!dlgOpen || dlgOpen !== st) return;
   if (ci === st.r.correct){
-    st.done = true;
+    st.done = true; COOP.keeper(st);
     if (st === babaSt){
       // her gift is no mid-air handout: it waits by her door and Vilda picks it up herself
       pickups.push({ x: (BABA.x + 1.5) * T + 16, y: (BABA.y + 0.6) * T + 16, kind: 'goldegg', t: 0 });
@@ -8466,7 +8478,7 @@ function meetBeast(a, tNow, clip, gift, fTxt, colr, tTxt, fb, p, r){
   if (!a || a.met || dlgOpen) return;
   a.t = (a.t || 0) + 1 / 60;
   if (dist2(P.x, P.y, a.x, a.y) < (2.2 * T) * (2.2 * T)){
-    a.met = true;
+    a.met = true; for (const [k, b] of Object.entries(BEASTS())) if (b === a) COOP.tell('beast', { b: k });
     toast(tTxt);
     AU.heart();
     floaters.push({ x: a.x, y: a.y, t: 0, txt: fTxt, col: colr });
@@ -8493,7 +8505,7 @@ function update(dt){
   if (dlgOpen) dt = 0; // the world holds its breath while Vilda answers
   slowT = Math.max(0, slowT - dt);
   const edt = slowT > 0 ? dt * 0.24 : dt;          // a perfect dodge slows everyone but her
-  Music.setBoss(bossActive && boss && !boss.dead ? (boss.phase2 ? 2 : 1) : inCombat() ? 1 : 0);
+  Music.setBoss(bossActive && boss && !boss.dead && COOP.nearBoss() ? (boss.phase2 ? 2 : 1) : inCombat() ? 1 : 0);
   Music.tick();
   steerCamera(dt);
   heroMove(dt);
@@ -8529,7 +8541,7 @@ function update(dt){
   if (chest && !chest.opened && campsDone.chest && dist2(P.x, P.y, chest.x, chest.y) < 30 * 30){
     chest.opened = true; hasKey = true;
     AU.unlock(); spawnParticles(chest.x, chest.y, 24, col(255, 226, 122));
-    toast('You found the KEY to the ancient gate!');
+    toast('You found the KEY to the ancient gate!'); COOP.tell('chest');
     chest.t = 0;
   }
   if (chest && chest.opened) chest.t += dt;
@@ -8541,7 +8553,7 @@ function update(dt){
       if (hasKey){
         grid[ARENA.doorY * MW + ARENA.doorX] = FLOOR;
         hasKey = false; AU.unlock(); cam.shake = 0.3;
-        toast('The ancient gate rumbles open...');
+        toast('The ancient gate rumbles open...'); COOP.tell('gate');
         spawnParticles(ARENA.doorX * T + 16, ARENA.doorY * T + 16, 30, col(122, 216, 255));
       } else if (srand() < dt * 1.5) toast('The gate is sealed. A key must be hidden somewhere in the woods...');
     }
@@ -8552,8 +8564,8 @@ function update(dt){
     const gx = Math.floor(P.x / T), gy = Math.floor(P.y / T);
     if (gx >= ARENA.x0 + 1 && gx <= ARENA.x1 - 1 && gy >= ARENA.y0 + 1 && gy <= ARENA.y1 - 1){
       bossActive = true;
-      grid[ARENA.doorY * MW + ARENA.doorX] = DOOR;
-      boss = makeBoss(); boss.state = 'awaken'; boss.t = 0;
+      if (!COOP.on) grid[ARENA.doorY * MW + ARENA.doorX] = DOOR;      // with sisters on the way the gate stays open
+      boss = makeBoss(); boss.state = 'awaken'; boss.t = 0; COOP.wakeBoss();
       bossIntroT = 1.6; cam.shake = 0.5; AU.roar();
       [147, 139, 131].forEach(f => AU.tone(f, 2.4, 'sawtooth', 0.045, f * 0.9));
       spawnRing(boss.x, boss.y, 30, col(255, 110, 50), 3.4);
@@ -8657,7 +8669,7 @@ function update(dt){
       else if (p.kind === 'goldegg'){ grantTrinket(BABA_RIDDLE); }
       else { P.maxhp = Math.min(20, P.maxhp + 1); P.hp = P.maxhp; AU.heart(); floaters.push({ x: p.x, y: p.y, t: 0, txt: 'HEART CONTAINER!', col: '#ff8a9a' }); toast('Your heart grew stronger!'); }
       spawnParticles(p.x, p.y, 8, p.kind === 'rupee' ? col(122, 224, 122) : p.kind === 'weapon' ? col(255, 226, 122) : p.kind === 'goldegg' ? col(255, 214, 96) : col(255, 122, 138));
-      pickups.splice(i, 1);
+      COOP.took(p); pickups.splice(i, 1);
     }
   }
 
@@ -8665,7 +8677,7 @@ function update(dt){
   if (triforce){
     triforce.t += dt;
     if (dist2(triforce.x, triforce.y, P.x, P.y) < 24 * 24){
-      gameState = 'win'; Music.stop(); AU.fanfare();
+      gameState = 'win'; Music.stop(); AU.fanfare(); COOP.tell('win');
     }
   }
 
@@ -8673,7 +8685,7 @@ function update(dt){
   for (const d of digs){
     d.t += dt;
     if (!d.found && dist2(P.x, P.y, d.x, d.y) < (0.9 * T) * (0.9 * T)){
-      d.found = true;
+      d.found = true; COOP.tell('dig', { i: digs.indexOf(d) });
       const dn = 3 + Math.floor(srand() * 3);
       for (let k = 0; k < dn; k++){
         const ra = srand() * Math.PI * 2, rd = 10 + srand() * 24;
@@ -8709,7 +8721,7 @@ function update(dt){
     let hitE = null;
     for (const e of foes()) if (dist2(s.x, s.y, e.x, e.y) < (foeR(e) + 9) ** 2){ hitE = e; break; }
     if (hitE){
-      damageEnemy(hitE, 2.5, s.x - s.vx * 0.02, s.y - s.vy * 0.02, { bolt: true });
+      if (!s.net) damageEnemy(hitE, 2.5, s.x - s.vx * 0.02, s.y - s.vy * 0.02, { bolt: true });
       spawnBurst(s.x, s.y, 10, col(190, 235, 255), 0, -1);
       starShots.splice(i, 1); continue;
     }
@@ -8731,7 +8743,7 @@ function update(dt){
     cheb.t += dt;
     if (!cheb.joined){
       if (dist2(P.x, P.y, cheb.x, cheb.y) < (2.0 * T) * (2.0 * T)){
-        cheb.joined = true;
+        cheb.joined = true; cheb.lead = COOP.me; COOP.tell('beast', { b: 'cheb' });
         toast('Cheburashka joined your quest!');
         AU.heart();
         floaters.push({ x: cheb.x, y: cheb.y, t: 0, txt: 'CHEBURASHKA!', col: '#ffd98a' });
@@ -8739,18 +8751,18 @@ function update(dt){
       }
     } else {
       // a few steps behind her, matching her pace with a little hop; if she outruns him he catches up
-      const tx = P.x - Math.cos(P.faceA) * 0.85 * T;
-      const ty = P.y - Math.sin(P.faceA) * 0.85 * T;
+      const G = COOP.leadOf(cheb), tx = G.x - Math.cos(G.faceA) * 0.85 * T;
+      const ty = G.y - Math.sin(G.faceA) * 0.85 * T;
       const d = Math.sqrt(dist2(cheb.x, cheb.y, tx, ty));
-      const spd = Math.hypot(P.vx || 0, P.vy || 0);
+      const spd = Math.hypot(G.vx || 0, G.vy || 0);
       if (d > 6.0 * T){ cheb.x = tx; cheb.y = ty; }
-      else if (P.moving && d > 2){
+      else if (G.moving && d > 2){
         const step = Math.min(d, (spd * 1.12 + (d > 2.2 * T ? 55 : 0)) * dt);
         const ang = Math.atan2(ty - cheb.y, tx - cheb.x);
         cheb.x += Math.cos(ang) * step; cheb.y += Math.sin(ang) * step;
         cheb.face = ang;
         cheb.hop = Math.min(1, cheb.hop + dt * 7);
-        if (srand() < dt * 0.012){
+        if (G === P && srand() < dt * 0.012){
           const ci = Math.floor(srand() * CHEB_LINES.length);
           if (!Speak.play('cheb' + ci)) Speak.say(CHEB_LINES[ci], 0.8, 0.95);
         }
@@ -8763,7 +8775,7 @@ function update(dt){
     ham.t += dt;
     if (!ham.joined){
       if (dist2(P.x, P.y, ham.x, ham.y) < (2.0 * T) * (2.0 * T)){
-        ham.joined = true;
+        ham.joined = true; ham.lead = COOP.me; COOP.tell('beast', { b: 'ham' });
         toast('Humphrey joined your quest!');
         AU.heart();
         floaters.push({ x: ham.x, y: ham.y, t: 0, txt: 'HUMPHREY!', col: '#ffd98a' });
@@ -8771,23 +8783,23 @@ function update(dt){
       }
     } else {
       // closer behind than Cheburashka, in quicker little bursts — a hamster's scamper
-      const tx = P.x - Math.cos(P.faceA) * 0.6 * T;
-      const ty = P.y - Math.sin(P.faceA) * 0.6 * T;
+      const G = COOP.leadOf(ham), tx = G.x - Math.cos(G.faceA) * 0.6 * T;
+      const ty = G.y - Math.sin(G.faceA) * 0.6 * T;
       const d = Math.sqrt(dist2(ham.x, ham.y, tx, ty));
-      const spd = Math.hypot(P.vx || 0, P.vy || 0);
+      const spd = Math.hypot(G.vx || 0, G.vy || 0);
       if (d > 6.0 * T){ ham.x = tx; ham.y = ty; }
-      else if (P.moving && d > 2){
+      else if (G.moving && d > 2){
         const step = Math.min(d, (spd * 1.18 + (d > 2.2 * T ? 62 : 0)) * dt);
         const ang = Math.atan2(ty - ham.y, tx - ham.x);
         ham.x += Math.cos(ang) * step; ham.y += Math.sin(ang) * step;
         ham.face = ang;
         ham.hop = Math.min(1, ham.hop + dt * 8);
-        if (srand() < dt * 0.010){
+        if (G === P && srand() < dt * 0.010){
           const hi = Math.floor(srand() * HUMPHREY_LINES.length);
           Speak.say(HUMPHREY_LINES[hi], 1.25, 0.92);
         }
         /* cont144: near open water, Humphrey remembers the goldfish bowl of Room Twenty-six */
-        if (srand() < dt * 0.006){
+        if (G === P && srand() < dt * 0.006){
           const qn2 = Math.hypot((P.x / T - POND.x) / POND.rx, (P.y / T - POND.y) / POND.ry);
           if (qn2 < 1.5) Speak.say('Oh! O-op! Water! Humphrey remembers the goldfish bowl in Room Twenty-six! Hamsters are supposed to be brave, but water goes fast!', 1.3, 0.9);
         }
@@ -8799,7 +8811,7 @@ function update(dt){
   if (gruff && !dlgOpen){
     gruff.t += dt;
     if (!gruff.met && dist2(P.x, P.y, gruff.x, gruff.y) < (2.6 * T) * (2.6 * T)){
-      gruff.met = true;
+      gruff.met = true; COOP.tell('beast', { b: 'gruff' });
       toast('The GRUFFALO! Terrible tusks and terrible claws — but he keeps his word.');
       AU.heart();
       floaters.push({ x: gruff.x, y: gruff.y, t: 0, txt: 'THE GRUFFALO!', col: '#ffb27a' });
@@ -8824,25 +8836,25 @@ function update(dt){
     mice.t += dt;
     if (!mice.joined){
       if (dist2(P.x, P.y, mice.x, mice.y) < (2.0 * T) * (2.0 * T)){
-        mice.joined = true;
+        mice.joined = true; mice.lead = COOP.me; COOP.tell('beast', { b: 'mice' });
         toast('the Mouse joined your quest!');
         AU.heart();
         floaters.push({ x: mice.x, y: mice.y, t: 0, txt: 'THE MOUSE!', col: '#e8d9b8' });
         if (!Speak.play('mouse1')) Speak.say('Hello! I am the Mouse! I am the cleverest mouse in all the wood! You look brave. May I come with you? I know all the secrets of these woods!', 1.6, 1.05);
       }
     } else {
-      const tx = P.x - Math.cos(P.faceA) * 0.55 * T;
-      const ty = P.y - Math.sin(P.faceA) * 0.55 * T;
+      const G = COOP.leadOf(mice), tx = G.x - Math.cos(G.faceA) * 0.55 * T;
+      const ty = G.y - Math.sin(G.faceA) * 0.55 * T;
       const d = Math.sqrt(dist2(mice.x, mice.y, tx, ty));
-      const spd = Math.hypot(P.vx || 0, P.vy || 0);
+      const spd = Math.hypot(G.vx || 0, G.vy || 0);
       if (d > 6.0 * T){ mice.x = tx; mice.y = ty; }
-      else if (P.moving && d > 2){
+      else if (G.moving && d > 2){
         const step = Math.min(d, (spd * 1.2 + (d > 2.2 * T ? 66 : 0)) * dt);
         const ang = Math.atan2(ty - mice.y, tx - mice.x);
         mice.x += Math.cos(ang) * step; mice.y += Math.sin(ang) * step;
         mice.face = ang;
         mice.hop = Math.min(1, mice.hop + dt * 9);
-        if (srand() < dt * 0.010){
+        if (G === P && srand() < dt * 0.010){
           const mi = Math.floor(srand() * MOUSE_LINES.length);
           Speak.say(MOUSE_LINES[mi], 1.6, 1.05);
         }
@@ -9193,6 +9205,7 @@ function bankOf(o, moving){
 function buildDynamicScene(t){
   const U = 1 / T;
   drawHero(t, firstPerson && gameState === 'play');   // in first person only her hands and what they hold
+  drawMates(t);
   drawFoes(t);
   drawProjectiles(t);
   drawWorldLoop(t);
@@ -9595,6 +9608,7 @@ function buildShadowScene(){
     shadowBuf.count += 6;
   };
   if (!(firstPerson && gameState === 'play')) put(P.x * U, P.y * U, 0.35, groundAt(P.x, P.y) + 0.05);
+  if (COOP.on) for (const m of COOP.mates.values()) put(m.x * U, m.y * U, 0.35, groundAt(m.x, m.y) + 0.05);
   for (const e of enemies){
     if (e.kind === 'bat' && solidCode(gridAt(e.x, e.y))) continue; // no blob shadows on water
     const r = e.kind === 'bat' ? 0.2 : e.kind === 'moblin' ? 0.35 : 0.3;
@@ -9766,7 +9780,7 @@ function drawHUD(t){
   if (boss && !boss.dead) dot(boss.x / T * 2, boss.y / T * 2, '#ff2a2a', 6);
   if (triforce) dot(triforce.x / T * 2, triforce.y / T * 2, '#ffd84a', 6);
   if (chest && !chest.opened) dot(chest.x / T * 2, chest.y / T * 2, '#ffe27a', 5);
-  dot(P.x / T * 2, P.y / T * 2, '#ffffff', 4);
+  COOP.dots(dot); dot(P.x / T * 2, P.y / T * 2, '#ffffff', 4);
   // camera direction indicator
   hud.strokeStyle = 'rgba(255,255,255,0.8)'; hud.lineWidth = 1.5;
   hud.beginPath();
@@ -9829,10 +9843,10 @@ function drawHUD(t){
     hud.restore();
   }
 
-  drawWorldHUD(t); drawTouch(t);
+  drawWorldHUD(t); drawCoopHUD(t); drawTouch(t);
 
   // boss bar
-  if (bossActive && boss && !boss.dead){
+  if (bossActive && boss && !boss.dead && COOP.nearBoss()){
     // under the thumbs is no place for it: with on-screen controls it hangs at the top
     const w = touchUI ? clamp(VW * 0.34, 200, 420) : 420, bx = (VW - w) / 2, by = touchUI ? (upright() ? 222 : VW < 1000 ? 82 : 30) + SAFE.t : VH - 40;
     hud.fillStyle = 'rgba(8,8,14,0.75)';
@@ -9947,7 +9961,7 @@ function drawHUD(t){
     hud.save(); hud.translate(VW / 2, dyO); hud.rotate(Math.PI / 4); hud.fillStyle = '#d06a3a'; hud.fillRect(-3.5, -3.5, 7, 7); hud.restore();
     hud.textAlign = 'center';
     hud.font = '20px Georgia'; hud.fillStyle = '#d8c8b8';
-    hud.fillText('But every hero rises again.', VW / 2, VH / 2 + 38);
+    hud.fillText(COOP.on && COOP.mates.size ? 'A sister can help you up. Hold on!' : 'But every hero rises again.', VW / 2, VH / 2 + 38);
     const pulseO = (Math.sin(t * 3) + 1) * 0.5;
     hud.font = 'bold 17px Georgia';
     hud.fillStyle = 'rgba(230,200,170,' + (0.4 + pulseO * 0.6) + ')';
@@ -9957,7 +9971,7 @@ function drawHUD(t){
   }
   if (gameState === 'pause'){
     hud.fillStyle = 'rgba(4,6,10,0.6)'; hud.fillRect(0, 0, VW, VH);
-    if (touchUI) return;                 // its buttons are real ones
+    if (touchUI || COOP.panel) return;                 // its buttons are real ones
     /* cont99: the pause screen gets the same care as the title — a gilded panel, a glowing
        title, and the wayfarer's key-list so a stopped game still tells you how to walk on. */
     const pw = Math.min(680, VW - 24), ph = Math.min(438, VH - 16), px = VW / 2 - pw / 2, py = VH / 2 - ph / 2;
@@ -9992,7 +10006,8 @@ function drawHUD(t){
       ['E', 'use, gather, talk'], ['G', 'eat'], ['1 – 6', 'change weapon'],
       ['I / TAB', 'satchel and journal'], ['C', 'through her eyes'], ['H  ·  M', 'photo mode  ·  sound'],
     ];
-    const rowH = (ph - 170) / 5;
+    keys.push(['B', COOP.on ? 'your sisters, and the code' : 'invite your sisters']);
+    const rowH = (ph - 170) / 6;
     for (let i = 0; i < keys.length; i++){
       const kx = VW / 2 + (i % 3 - 1) * pw * 0.315, ky = py + 104 + ((i / 3) | 0) * rowH;
       hud.textAlign = 'center';
@@ -10024,7 +10039,7 @@ function rrect2(g, x, y, w, h, r){
 let titleSaveT = -9, titleSaveV = null;
 function titleSave(){ const n = performance.now() / 1000; if (n - titleSaveT > 1){ titleSaveT = n; titleSaveV = peekSave(); } return titleSaveV; }
 function drawTitle(t){
-  hud.clearRect(0, 0, VW, VH);
+  hud.clearRect(0, 0, VW, VH); if (touchUI) $id('btnTog').classList.add('hidden');
   const s = Math.min(VH / 613, VW / (touchUI ? 700 : 1113), 1.5);   // layout scale: designed against a 613px-tall frame, and never wider than the screen
   // a deeper veil than before: dark at the edges so the pond glows through the middle
   const bg = hud.createLinearGradient(0, 0, 0, VH);
@@ -10128,6 +10143,7 @@ function drawTitle(t){
   const sv = titleSave();
   hud.fillText(sv ? 'Press ENTER to continue  ·  day ' + sv.env.dayN + ', ' + clock(sv.env.tod) : 'Press ENTER to choose your hero', cxm, VH * 0.885);
   if (sv){ hud.font = Math.round(15 * s) + 'px Georgia'; hud.fillStyle = 'rgba(214,222,207,0.85)'; hud.fillText('N — begin a new journey', cxm, VH * 0.885 + 27 * s); }
+  $id('btnTog').classList.toggle('hidden', !!COOP.panel);
   hud.restore();
   hud.textAlign = 'left';
 }
@@ -10211,6 +10227,7 @@ function drawWinAt(t){
 
 /* ---------------- state transitions ---------------- */
 function onPress(code){
+  if (COOP.panel){ COOP.keys(code); return; }
   if (dlgOpen && dlgOpen.menu){
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(code);
     if (m) pickMenu(m[1] - 1); else if (code === 'Escape' || code === 'KeyE') dlgClose();
@@ -10259,6 +10276,10 @@ function onPress(code){
     if (!continueGame()) openCreator();
   } else if (gameState === 'title' && code === 'KeyN'){
     openCreator();
+  } else if (gameState === 'title' && code === 'KeyT'){
+    coOpen('home');
+  } else if (gameState === 'pause' && code === 'KeyB'){
+    coInvite();
   } else if (gameState === 'over' && (code === 'Enter' || code === 'Space')){
     riseAgain();
   } else if (gameState === 'over' && code === 'Escape'){
@@ -10282,6 +10303,7 @@ function onPress(code){
 { const f = AU.fanfare; AU.fanfare = function(){ P.gladT = 2.6; return f.apply(this, arguments); }; }     // good news shows on her face
 function clearDialogs(){ invOpen = false; invEl.classList.add('hidden'); mouseL = mouseR = false; }
 function startGame(){
+  COOP.borrowed = false;
   genMap();
   _seed = (Date.now() % 0x7ffffffe) | 0; if (_seed === 0) _seed = 12345; // fresh randomness each playthrough
   if (!staticSectors) buildStaticWorld();
@@ -10881,8 +10903,8 @@ function updateProjectiles(dt, edt){
     a.x += a.vx * dt; a.y += a.vy * dt; a.vh -= 2.6 * dt; a.h += a.vh * dt;
     let gone = false;
     for (const e of foes()) if (dist2(a.x, a.y, e.x, e.y) < (foeR(e) + 9) ** 2){
-      damageEnemy(e, a.dmg, a.x - a.vx, a.y - a.vy, { arrow: true, full: a.full });
-      if (srand() < 0.35) pickups.push({ x: e.x + (srand() - 0.5) * 20, y: e.y + (srand() - 0.5) * 20, kind: 'arrow', t: 0, val: 1 });
+      if (!a.net) damageEnemy(e, a.dmg, a.x - a.vx, a.y - a.vy, { arrow: true, full: a.full });
+      if (!a.net && srand() < 0.35) pickups.push({ x: e.x + (srand() - 0.5) * 20, y: e.y + (srand() - 0.5) * 20, kind: 'arrow', t: 0, val: 1 });
       gone = true; break;
     }
     if (!gone){
@@ -10890,10 +10912,10 @@ function updateProjectiles(dt, edt){
       if (solidCode(c) && c !== WATER){
         AU.tone(190, 0.09, 'square', 0.07, 90); sparks(a.x, a.y, a.h, 4, col(210, 190, 150));
         const bx = a.x - Math.cos(a.a) * 20, by = a.y - Math.sin(a.a) * 20;
-        if (!solidCode(gridAt(bx, by))) pickups.push({ x: bx, y: by, kind: 'arrow', t: 0, val: 1 });
+        if (!a.net && !solidCode(gridAt(bx, by))) pickups.push({ x: bx, y: by, kind: 'arrow', t: 0, val: 1 });
         gone = true;
       } else if (a.h < 0.04){
-        if (c === WATER) splash(a.x, a.y, 6); else pickups.push({ x: a.x, y: a.y, kind: 'arrow', t: 0, val: 1, stuck: a.a });
+        if (c === WATER) splash(a.x, a.y, 6); else if (!a.net) pickups.push({ x: a.x, y: a.y, kind: 'arrow', t: 0, val: 1, stuck: a.a });
         gone = true;
       } else if (a.t > 3) gone = true;
     }
@@ -10978,7 +11000,7 @@ function heroFalls(){
     spawnRing(P.x, P.y, 18, col(255, 150, 200), 2.6);
     AU.heart();
   } else {
-    P.hp = 0; P.dead = true; AU.gameover(); Music.stop(); gameState = 'over';
+    P.hp = 0; P.dead = true; AU.gameover(); Music.stop(); gameState = 'over'; COOP.sleep();
     if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock();
   }
 }
@@ -11115,12 +11137,12 @@ function drawHero(t, fp){
   const amp = 0.45 * gait * (0.25 + 0.75 * run), sw = rolling ? 0 : Math.sin(P.walk * 6) * amp * Math.min(1, run * 3);
   const tuck = rolling && !P.rollBack ? -1.1 : 0;
   part(who + '_leg_l', [-0.074, 0.46, 0.005], tuck || -sw); part(who + '_leg_r', [0.074, 0.46, 0.005], tuck || sw);
-  part(who + '_arm_l', [-0.118, 1.0, 0], P.guard ? -0.55 : P.draw >= 0 ? -0.9 : sw * 0.45); const hello = gameState === 'title' ? (t + HERO_IDS.indexOf(who) * 0.55) % 6.5 : gameState === 'create' ? t % 7 : 9, hi = sm01(hello / 0.35) * (1 - sm01((hello - 1.9) / 0.4));      // a wave, now and then
+  part(who + '_arm_l', [-0.118, 1.0, 0], P.guard ? -0.55 : P.draw >= 0 ? -0.9 : sw * 0.45); const hello = P.callT > 0 ? 2.3 - P.callT : gameState === 'title' ? (t + HERO_IDS.indexOf(who) * 0.55) % 6.5 : gameState === 'create' ? t % 7 : 9, hi = sm01(hello / 0.35) * (1 - sm01((hello - 1.9) / 0.4));      // a wave, now and then
   part(who + '_arm_r', [0.118, 1.0, 0], hi > 0.01 ? -0.25 * hi : act ? -0.7 : P.draw >= 0 ? -0.7 : -sw * 0.45, hi > 0.01 ? hi * (2.45 + Math.sin(t * 11) * 0.20) : 0);
   // the cloak lags a beat behind everything she does, and the wind has its own ideas about it
   const flow = 0.04 + Math.sin(t * 1.6) * 0.035 * ENV.wind + 0.05 * ENV.wind + run * (0.20 + Math.abs(Math.sin(P.walk * 6)) * 0.14) + (P.sprint ? 0.30 : 0) + (act ? Math.sin(sp.e * Math.PI) * 0.35 : 0) + (P.sneak ? 0.1 : 0);
   P.cape = P.cape === undefined ? flow : P.cape + (flow - P.cape) * 0.16;
-  const caped = (who === LOOK.hero ? LOOK : LOOKS[who] || {}).cape;
+  const caped = (P.look || (who === LOOK.hero ? LOOK : LOOKS[who] || {})).cape;
   if (caped) part('vilda_cape', [0, 1.02, -0.02], -P.cape, sway * 0.7 + P.lean * 1.4 + Math.sin(t * 2.3) * 0.03 * ENV.wind);
 
   const W = WEAPONS[equippedWeapon] || WEAPONS[0], len = clamp(W.reach / 26, 0.9, 1.5), blade = W.id === 'starstaff' ? 'starstaff' : 'sword';
@@ -11275,7 +11297,7 @@ function raiseAlarm(e, shout){
 }
 const attackers = () => { let n = 0; for (const e of enemies) if (!e.dead && (e.state === 'wind' || e.state === 'swing' || e.state === 'leap' || e.state === 'dive')) n++; return n; };
 function inCombat(){
-  if (bossActive && boss && !boss.dead) return true;
+  if (bossActive && boss && !boss.dead && COOP.nearBoss()) return true;
   for (const e of enemies) if (e.alert && !e.dead && !e.beaten && dist2(e.x, e.y, P.x, P.y) < (10 * T) ** 2) return true;
   return false;
 }
@@ -11496,6 +11518,7 @@ function fxFlash(x, y, h){ particles.push({ x, y, vx: 0, vy: 0, life: 0.22, maxL
 function updateEnemies(dt){
   for (const e of enemies){
     if (e.dead){ e.deadT = (e.deadT || 0) + dt; continue; }
+    if (coopGhost(e)){ ghostFoe(e, dt); continue; }
     e.t += dt; e.hurtT = Math.max(0, e.hurtT - dt); e.barT = Math.max(0, e.barT - dt); e.bang = Math.max(0, (e.bang || 0) - dt);
     const d = Math.hypot(P.x - e.x, P.y - e.y);
     // what is far away and unaware may as well be asleep; the frame has better things to do
@@ -11524,7 +11547,7 @@ function updateEnemies(dt){
     if (d2 < m * m && d2 > 0.01 && P.roll <= 0 && !P.dead){ const d = Math.sqrt(d2), s = (m - d) / d; if (!boxSolid(P.x + dx * s, P.y + dy * s, 9)){ P.x += dx * s; P.y += dy * s; } }
   }
   enemies = enemies.filter(e => !(e.dead && (e.deadT || 0) >= 1.1) && !e.gone);
-  if (boss && !boss.dead) updateBoss(dt);
+  if (boss && !boss.dead){ if (coopGhost(boss)) ghostBoss(dt); else updateBoss(dt); }
 }
 
 /* ---------------- hurting them ---------------- */
@@ -11545,7 +11568,7 @@ function damageEnemy(e, dmg, fromX, fromY, o){
   } else if (e.kind === 'boss'){
     if (e.stunT > 0) dmg *= 2.0;
     else {
-      if (o.arrow && e.state === 'charge' && o.full && Math.abs(wrapA(a + Math.PI - e.dir)) < 0.7){ bossStun(1.9); toast('Right between the eyes! Balo stumbles!'); label = '#ffd36a'; }
+      if (o.arrow && e.state === 'charge' && o.full && Math.abs(wrapA(a + Math.PI - e.dir)) < 0.7){ if (coopGhost(e)) o.daze = 1.9; else bossStun(1.9); toast('Right between the eyes! Balo stumbles!'); label = '#ffd36a'; }
       else { dmg *= 0.5; if (o.heavy) dmg *= 1.3; else clang = !o.bolt; if (!e.hint && e.hp < e.maxhp * 0.92){ e.hint = true; toast('His hide is like armour. Make him charge into the wall!'); } }
     }
   } else if (e.stunT > 0.35) dmg *= 1.25;
@@ -11565,9 +11588,11 @@ function damageEnemy(e, dmg, fromX, fromY, o){
   hitStopT = Math.max(hitStopT, o.heavy ? 0.075 : clang ? 0.02 : 0.045);
   cam.shake = Math.max(cam.shake, o.heavy ? 0.20 : 0.09);
   if (clang){ AU.tone(1300, 0.09, 'square', 0.05, 800); AU.noise(0.05, 0.12, 3200); } else AU.hit();
+  if (coopGhost(e)){ COOP.strike(e, dmg, a, o); return; }
   if (e.hp <= 0) foeFalls(e);
 }
 function foeFalls(e){
+  if (COOP.on) COOP.fell(e);
   kills++; cam.shake = Math.max(cam.shake, 0.22); hitStopT = Math.max(hitStopT, e.kind === 'boss' ? 0.16 : 0.07);
   if (P.lock === e) P.lock = null;
   questTick('kill', e.kind);
@@ -11591,6 +11616,7 @@ function foeFalls(e){
   if (e.camp) campCheck(e.camp);
 }
 function dropLoot(e, n){
+  if (e.noLoot) return;                 // it fell far away, in front of a sister: hers to gather
   const at = r => { const a = srand() * 6.283; return { x: e.x + Math.cos(a) * r, y: e.y + Math.sin(a) * r, t: 0 }; };
   if (srand() < (P.clover ? 0.55 : 0.30) || (P.hp <= 2 && srand() < 0.5)) pickups.push(Object.assign(at(10), { kind: 'life' }));
   if (P.hasBow && srand() < 0.30) pickups.push(Object.assign(at(14), { kind: 'arrow', val: 1 + Math.floor(srand() * 3) }));
@@ -11901,11 +11927,12 @@ function growForage(){
   for (const [k, x, y] of [['apple', 48.3, 65.2], ['apple', 52.6, 70.6], ['mushroom', 46.8, 69.4], ['berry', 53.4, 71.2], ['moonbloom', 45.2, 60.4]]){ const s = openSpot(x, y, 0); put(k, s[0], s[1]); }
 }
 const restock = n => {
+  if (COOP.on && !COOP.host) return;       // the keeper of the journey peoples the wood
   // the wood does not stay empty for long: a new day brings new trouble, never where she can see it arrive
   let have = enemies.filter(e => !e.dead && !e.camp && e.kind !== 'sentinel' && e.kind !== 'wolf').length;
   for (let k = 0; k < 300 && have < n; k++){
     const x = 3 + srand() * (MW - 6), y = 3 + srand() * (MH - 6);
-    if (gridAt(x * T, y * T) !== GRASS || Math.hypot(x - SPAWN.x, y - SPAWN.y) < 11 || dist2(x * T, y * T, P.x, P.y) < (13 * T) ** 2) continue;
+    if (gridAt(x * T, y * T) !== GRASS || Math.hypot(x - SPAWN.x, y - SPAWN.y) < 11 || dist2(x * T, y * T, P.x, P.y) < (13 * T) ** 2 || COOP.close(x * T, y * T, 13 * T)) continue;
     if (x > ARENA.x0 - 2 && x < ARENA.x1 + 2 && y > ARENA.y0 - 2 && y < ARENA.y1 + 3) continue;
     if (fires.some(f => dist2(x * T, y * T, f.x, f.y) < (7 * T) ** 2)) continue;
     const r = srand(), hard = bossDead || ENV.dayN > 2;
@@ -11967,6 +11994,7 @@ function findNear(){
   if (tolla) C(tolla.x, tolla.y, 58, 'Trade with Tolla', shopMenu);
   for (const f of forage) if (!f.gone && !(f.kind === 'moonbloom' && ENV.night < 0.35)) C(f.x, f.y, 34, FOODS[f.kind].verb, () => pick(f));
   for (const l of LAMPS) if (l.out && !l.lit) C(l.x * T, l.z * T, 46, 'Relight the lantern', () => relight(l));
+  if (COOP.on) for (const m of COOP.mates.values()) if (m.dead){ const d = Math.hypot(m.x - P.x, m.y - P.y); if (d < 58) near = { x: m.x, y: m.y, label: 'Help ' + m.name + ' up', act: () => { COOP.tell('up', { to: m.id }); m.dead = false; AU.heart(); P.gladT = 2; spawnRing(m.x, m.y, 14, col(255, 190, 200), 1.8); } }; }
 }
 function interact(){ if (near && !dlgOpen){ const n = near; P.faceA = Math.atan2(n.y - P.y, n.x - P.x); n.act(); near = null; } }
 function pick(f){
@@ -11976,11 +12004,11 @@ function pick(f){
   hint('food', K('Food goes in the satchel. Press G to eat, or cook it at a campfire for something better.', 'Food goes in the satchel. The bowl button eats it, or cook it at a campfire for something better.'));
 }
 function lightFire(f){
-  f.lit = true; AU.noise(0.7, 0.22, 700); sparks(f.x, f.y, 0.3, 22, col(255, 170, 70)); lastFire = f.id;
+  f.lit = true; COOP.tell('fire', { i: fires.indexOf(f) }); AU.noise(0.7, 0.22, 700); sparks(f.x, f.y, 0.3, 22, col(255, 170, 70)); lastFire = f.id;
   toast('A fire at ' + f.name + '. She can rest here now, and return here if she falls.'); saveGame(true);
 }
 function relight(l){
-  l.lit = true; l.out = false; relit++; rupees += 3; AU.noise(0.4, 0.15, 900); AU.tone(880, 0.5, 'triangle', 0.08, 1320); sparks(l.x * T, l.z * T, 1.6, 14, col(255, 190, 90));
+  l.lit = true; l.out = false; relit++; rupees += 3; COOP.tell('lamp', { i: LAMPS.indexOf(l) }); AU.noise(0.4, 0.15, 900); AU.tone(880, 0.5, 'triangle', 0.08, 1320); sparks(l.x * T, l.z * T, 1.6, 14, col(255, 190, 90));
   toast('The lantern catches. ' + (relit < lampGoal ? (lampGoal - relit) + ' still dark.' : 'The whole trail is lit again!'));
 }
 function eat(id, idx){
@@ -12035,7 +12063,7 @@ function rest(f, h, name){
     if (h <= ENV.tod) ENV.dayN++;
     ENV.tod = h; P.hp = P.maxhp; P.stam = P.stamMax; P.tired = false; enemies = enemies.filter(e => e.kind !== 'wolf');
     for (let k = 0; k < 5; k++) envWeather(45); ENV.flash = 0;     // the sky moves on while she sleeps
-    newDay(); saveGame(true); toast('Vilda wakes at ' + clock(h) + '. ' + (name === 'midnight' ? 'The wood is wide awake.' : 'Every heart is mended.'));
+    COOP.skyHold = performance.now() + 4000; COOP.tell('rest', { h, day: ENV.dayN }); newDay(); saveGame(true); toast('Vilda wakes at ' + clock(h) + '. ' + (name === 'midnight' ? 'The wood is wide awake.' : 'Every heart is mended.'));
   };
 }
 function cookMenu(f){
@@ -12137,6 +12165,7 @@ function snapshot(){
     foes: enemies.filter(e => !e.dead && !e.beaten && e.kind !== 'wolf').map(e => [e.kind, Math.round(e.hx), Math.round(e.hy), e.hp / e.maxhp, e.camp || 0]) };
 }
 function saveGame(quiet){
+  if (COOP.guest()){ if (!quiet) toast('This journey is kept on your sister\u2019s machine.'); return false; }
   if (bossActive || P.dead || gameState !== 'play'){ if (!quiet) toast('Not now.'); return false; }
   try { if (!KEEP.set(SAVEKEY, JSON.stringify(snapshot())) && !quiet) throw 0; savedT = 2.2; if (!quiet) toast('Journey saved.'); return true; } catch (e){ if (!quiet) toast('This browser will not let the game save.'); return false; }
 }
@@ -12174,9 +12203,11 @@ function riseAgain(){
   const f = fires[lastFire] && fires[lastFire].lit ? fires[lastFire] : fires[0], lost = Math.min(rupees, Math.ceil(rupees * 0.2));
   rupees -= lost; P.dead = false; P.hp = P.maxhp; P.inv = 2; P.vx = P.vy = P.kx = P.ky = 0; P.roll = P.atkT = P.spin = 0; P.stam = P.stamMax; P.lock = null; flashT = 0;
   const [x, y] = openSpot(f.x / T, f.y / T + 1.4, 0); P.x = x * T; P.y = y * T; P.faceA = -Math.PI / 2; cam.yaw = P.faceA; camS.ready = false;
+  if (!COOP.on){
   if (bossActive){ bossActive = false; boss = null; grid[ARENA.doorY * MW + ARENA.doorX] = FLOOR; }
   bolts = []; waves = []; arrows = []; enemies = enemies.filter(e => !e.dead && e.kind !== 'wolf' && !(Math.floor(e.x / T) >= ARENA.x0 && e.x / T <= ARENA.x1 && e.y / T <= ARENA.y1));
   for (const e of enemies){ e.alert = false; e.aware = 0; e.x = e.hx; e.y = e.hy; e.stunT = 0; if (e.kind === 'sentinel'){ e.state = 'sleep'; e.hp = e.maxhp; } else e.state = 'idle'; }
+  }
   gameState = 'play'; Music.start(); toast('She wakes by the fire at ' + f.name + '.' + (lost ? ' ' + lost + ' rupees are gone.' : '')); saveGame(true);
 }
 
@@ -12421,6 +12452,7 @@ function playKey(code){
     case 'KeyF': toggleLock(); return true;
     case 'KeyV': P.sneak = !P.sneak; return true;
     case 'KeyG': quickEat(); return true;
+    case 'KeyB': if (!COOP.on) return false; COOP.call(); return true;
     case 'KeyE': case 'Enter': interact(); return true;
     case 'Digit1': case 'Digit2': case 'Digit3': case 'Digit4': case 'Digit5': case 'Digit6': {
       const w = WEAPONS[+code[5] - 1]; if (!w) return true;
@@ -12455,6 +12487,7 @@ function frame(now){
   }
 
   if (gameState === 'play' && !invOpen) update(dt);
+  coopTick(dt);
 
   if (gameState === 'title'){
     if (!grid){ genMap(); buildStaticWorld(); buildMinimap(); spawnWorld(); }
@@ -12799,13 +12832,14 @@ const TICON = {
   star: '<path d="M24 4 L29 18 L44 19 L32 28 L36 43 L24 34 L12 43 L16 28 L4 19 L19 18 Z" fill="currentColor"/>',
   swap: '<path d="M8 17 H36 M28 8 L37 17 L28 26 M40 33 H12 M20 24 L11 33 L20 42" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
   creep: '<path d="M5 24 C13 12 35 12 43 24 C35 36 13 36 5 24 Z" fill="none" stroke="currentColor" stroke-width="3.6"/><circle cx="24" cy="24" r="5" fill="currentColor"/><path d="M9 41 L39 7" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>',
+  call: '<path d="M24 6 C16 6 13 12 13 19 C13 28 10 31 7 35 H41 C38 31 35 28 35 19 C35 12 32 6 24 6 Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><path d="M19 40 q5 5 10 0" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>',
   bag: '<path d="M10 18 H38 L41 42 H7 Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><path d="M16 22 V14 A8 8 0 0 1 32 14 V22" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>',
   pause: '<path d="M16 9 V39 M32 9 V39" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
 };
 const touchEl = $id('touch'), tMenuEl = $id('tmenu');
 // id, icon, key it presses, spoken name, steers the view while held
 for (const [id, ic, key, name, aims] of [['tAtk', 'sword', 'KeyZ', 'Strike', 1], ['tRoll', 'roll', 'KeyX', 'Dodge', 0], ['tShield', 'shield', 'KeyK', 'Shield', 1], ['tBow', 'bow', 'KeyR', 'Bow', 1],
-  ['tLock', 'lock', 'KeyF', 'Lock on', 0], ['tEat', 'eat', 'KeyG', 'Eat', 0], ['tStar', 'star', 'KeyQ', 'Starlight', 0], ['tSwap', 'swap', 'swap', 'Change weapon', 0], ['tCreep', 'creep', 'KeyV', 'Creep', 0], ['tBag', 'bag', 'KeyI', 'Inventory', 0], ['tPause', 'pause', 'KeyP', 'Pause', 0], ['tUse', '', 'KeyE', 'Use', 0]]){
+  ['tLock', 'lock', 'KeyF', 'Lock on', 0], ['tEat', 'eat', 'KeyG', 'Eat', 0], ['tStar', 'star', 'KeyQ', 'Starlight', 0], ['tSwap', 'swap', 'swap', 'Change weapon', 0], ['tCreep', 'creep', 'KeyV', 'Creep', 0], ['tCall', 'call', 'KeyB', 'Call to your sisters', 0], ['tBag', 'bag', 'KeyI', 'Inventory', 0], ['tPause', 'pause', 'KeyP', 'Pause', 0], ['tUse', '', 'KeyE', 'Use', 0]]){
   const b = document.createElement('button'); b.id = id; b.className = 'tb'; b.setAttribute('aria-label', name);
   b.innerHTML = ic ? '<svg viewBox="0 0 48 48">' + TICON[ic] + '</svg><i></i>' : '<i></i>';
   let from = null;
@@ -12884,29 +12918,31 @@ function syncTouch(){
   const live = touchUI && gameState === 'play' && !dlgOpen && !invOpen && !shotMode && !mapBig && fadeT <= 0;
   if (!live && stick) dropTouches();
   const food = meals.length + (bag.apple || 0) + (bag.berry || 0);
-  const sig = !live ? 'off' : [P.hasBow, P.arrows, foundMagic.includes('starstone'), ownedWeapons.length > 1, food, !!P.lock, P.sneak, near ? near.label : ''].join('|');
+  const sig = !live ? 'off' : [P.hasBow, P.arrows, foundMagic.includes('starstone'), ownedWeapons.length > 1, food, !!P.lock, P.sneak, near ? near.label : '', COOP.on].join('|');
   if (sig !== touchSig){
     touchSig = sig; touchEl.classList.toggle('hidden', !live);
     if (live){
       placeTop();
       const show = (id, on, n) => { const b = $id(id); b.classList.toggle('hidden', !on); if (n !== undefined) b.lastChild.textContent = n; };
-      show('tBow', P.hasBow, P.arrows); show('tStar', foundMagic.includes('starstone')); show('tSwap', ownedWeapons.length > 1); show('tEat', food > 0, food); show('tUse', !!near, near ? near.label : '');
+      show('tBow', P.hasBow, P.arrows); show('tStar', foundMagic.includes('starstone')); show('tSwap', ownedWeapons.length > 1); show('tEat', food > 0, food); show('tUse', !!near, near ? near.label : ''); show('tCall', COOP.on);
       $id('tLock').classList.toggle('on', !!P.lock); $id('tCreep').classList.toggle('on', P.sneak);
     }
   }
+  if (gameState !== 'title') $id('btnTog').classList.add('hidden');
   // title, pause, falling and winning get real buttons
-  const st = touchUI && !shotMode && !invOpen && ['title', 'pause', 'over', 'win'].includes(gameState) ? gameState : '';
-  const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson : '');
+  const st = touchUI && !shotMode && !invOpen && !COOP.panel && ['title', 'pause', 'over', 'win'].includes(gameState) ? gameState : '';
+  const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson + COOP.on + COOP.mates.size : '');
   if (ms !== menuSig){
     menuSig = ms; tMenuEl.className = st ? 'm-' + st : 'hidden'; tMenuEl.innerHTML = '';
     const key = k => () => onPress(k), add = (label, small, fn, main) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.innerHTML = label + (small ? '<small>' + small + '</small>' : ''); b.addEventListener('click', () => { wakeAudio(); fn(); }); tMenuEl.appendChild(b); };
-    if (st === 'title'){ if (sv) add('Continue', 'day ' + sv.env.dayN + ', ' + clock(sv.env.tod), key('Enter'), 1); add(sv ? 'New journey' : 'Begin', sv ? 'replaces the old one when it first saves' : 'choose a sister and set out', key('KeyN'), !sv); }
+    if (st === 'title'){ if (sv) add('Continue', 'day ' + sv.env.dayN + ', ' + clock(sv.env.tod), key('Enter'), 1); add(sv ? 'New journey' : 'Begin', sv ? 'replaces the old one when it first saves' : 'choose a sister and set out', key('KeyN'), !sv); add('Play together', 'each on her own machine', key('KeyT')); }
     if (st === 'over'){ add('Wake by the last fire', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'win'){ add('Keep wandering the wood', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'pause'){
       add('Resume', '', key('KeyP'), 1); add('Challenge: ' + DIFF().name, DIFF().desc, key('KeyD')); add('Sound: ' + (AU.muted ? 'off' : 'on'), '', key('KeyM'));
       add(firstPerson ? 'Step back behind her' : 'See through her eyes', '', () => { gameState = 'play'; onPress('KeyC'); });
-      add('Photo mode', 'drag to look, tap to leave', key('KeyH')); add('Save and leave', 'to the title screen', key('KeyT'));
+      add(COOP.on ? 'Your sisters' : 'Invite your sisters', COOP.on ? COOP.mates.size + ' here, code ' + coShow(COOP.code) : 'to play in this wood with you', key('KeyB'));
+      add('Photo mode', 'drag to look, tap to leave', key('KeyH')); add(COOP.guest() ? 'Leave' : 'Save and leave', 'to the title screen', key('KeyT'));
     }
   }
 }
@@ -12949,7 +12985,7 @@ function govern(ms){
 /* ---------------- phones interrupt ----------------
    A call, a lock screen or another app: stop the clock and keep the journey, because the browser may
    throw the page away before she comes back to it. */
-function putDown(){ dropTouches(); if (gameState === 'pause'){ gameState = 'play'; saveGame(true); gameState = 'pause'; } if (gameState === 'play' && !window.__DBG_RUN){ saveGame(true); if (!dlgOpen && !invOpen) gameState = 'pause'; } if (AU.ac && AU.ac.state === 'running') AU.ac.suspend(); }
+function putDown(){ dropTouches(); COOP.sleep(); if (gameState === 'pause'){ gameState = 'play'; saveGame(true); gameState = 'pause'; } if (gameState === 'play' && !window.__DBG_RUN){ saveGame(true); if (!dlgOpen && !invOpen) gameState = 'pause'; } if (AU.ac && AU.ac.state === 'running') AU.ac.suspend(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) putDown(); else { GOV.sum = GOV.n = 0; GOV.wait = 2; if (AU.ac && !LITE) AU.ac.resume(); } });
 addEventListener('pagehide', putDown);
 glc.addEventListener('webglcontextlost', e => { e.preventDefault(); putDown(); DBG_STOP = true; });
@@ -12961,6 +12997,496 @@ window.onFit = () => {
 const placeTop = () => { if (miniMap) document.documentElement.style.setProperty('--topbtn', Math.round(VW - mapRect().x + 66) + 'px'); };
 addEventListener('orientationchange', () => { setTimeout(fitCanvas, 80); setTimeout(fitCanvas, 450); });
 if (window.visualViewport) visualViewport.addEventListener('resize', fitCanvas);
+
+/* ================================================================================
+   TOGETHER: the three sisters in one wood, each on her own machine.
+
+   One of them starts the journey and gets a code; the others type it, or open the link that carries it. A
+   public meeting server (the one the PeerJS project runs) introduces the machines, and from then on they talk
+   straight to each other. What travels is where each hero stands, what she does, and what changes in the wood.
+   No photographs, no typed words, no names but the three in the story.
+
+   The machine that started it is the keeper: it saves the journey, minds the clock and passes messages on.
+   Creatures are not kept in one place. Each is run by the machine of the girl it stands nearest to, so a dodge
+   or a parry is judged where her hands are and never waits for the network; when a sister comes closer, the
+   creature is handed over to her whole. Everybody else sees it a moment late and tells its owner about blows.
+   ================================================================================ */
+const COOP = {
+  on: false, host: false, me: 'h', code: '', state: '', note: '', panel: '', borrowed: false,
+  mates: new Map(), links: new Map(), mine: new Map(), n: 1, hush: false, rolls: 0, roll0: 0, sendT: 0, foeT: 0, handT: 0, skyT: 0, skyHold: 0, emptyT: 0, tries: 0
+};
+const CO_PROTO = 1, CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
+const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
+const CO_ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }];
+const CO_MEET = (() => { const m = /[?&]meet=(ws:\/\/(?:localhost|127\.0\.0\.1):\d+)/.exec(location.search); return m ? m[1] : 'wss://0.peerjs.com'; })();      // a meeting server on this very machine, for testing
+const coDraw = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return Array.from(a, v => CO_ABC[v % CO_ABC.length]).join(''); };
+const coCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const coShow = c => c.slice(0, 3) + '-' + c.slice(3);
+const coNow = () => performance.now();
+const r1 = v => Math.round(v * 10) / 10, r3 = v => Math.round(v * 1000) / 1000;
+/* nothing a stranger could send is ever read as markup */
+const coRead = s => JSON.parse(s, (k, v) => k === '__proto__' || (typeof v === 'string' && /[<>&"'`]/.test(v)) ? undefined : v);
+const coLook = (hero, l) => {
+  const f = freshLook(hero), ok = a => Array.isArray(a) && a.length === 3 && a.every(n => typeof n === 'number' && n >= 0 && n <= 255); l = l || {};
+  for (const k of ['skin', 'hair', 'hoodie']) if (ok(l[k])) f[k] = l[k].slice();
+  if (STYLES.some(s => s[0] === l.style)) f.style = l.style; f.cape = l.cape === true; return f;      // a photograph never leaves the machine it was chosen on
+};
+const myLook = () => ({ skin: LOOK.skin, hair: LOOK.hair, hoodie: LOOK.hoodie, style: LOOK.style, cape: !!LOOK.cape });
+
+/* like toast(), but the names in it are already the right ones */
+function coSay(msg){ toasts.push({ msg, t: 0 }); if (toasts.length > 3) toasts.shift(); }
+
+/* ---------------- the meeting place ---------------- */
+const MEET = { ws: null, id: '', token: coDraw(12), beat: 0, want: false, again: 0 };
+function meetOpen(id, ready, fail){
+  meetClose(); MEET.id = id; MEET.want = true;
+  let ws, settled = false; const no = why => { if (!settled){ settled = true; fail(why); } };
+  try { ws = new WebSocket(CO_MEET + '/peerjs?key=peerjs&id=' + id + '&token=' + MEET.token + '&version=1.5.5'); } catch (e){ no('net'); return; }
+  MEET.ws = ws; const wait = setTimeout(() => no('net'), 12000);
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch (err){ return; }
+    if (m.type === 'OPEN'){ clearTimeout(wait); settled = true; MEET.again = 0; clearInterval(MEET.beat); MEET.beat = setInterval(() => meetSend({ type: 'HEARTBEAT' }), 5000); ready(); }
+    else if (m.type === 'ID-TAKEN') no('taken');
+    else if (m.type === 'ERROR') no('net');
+    else if (m.type === 'EXPIRE'){ if (!COOP.host && COOP.state === 'calling') coopFail('nobody'); }
+    else if (m.type === 'OFFER' || m.type === 'ANSWER' || m.type === 'CANDIDATE') coSignal(m).catch(err => console.warn('meeting:', err && err.message));
+  };
+  ws.onclose = ws.onerror = () => { clearTimeout(wait); if (MEET.ws !== ws) return; MEET.ws = null; clearInterval(MEET.beat); no('net'); };
+}
+function meetSend(m){ if (MEET.ws && MEET.ws.readyState === 1) MEET.ws.send(JSON.stringify(m)); }
+function meetClose(){ MEET.want = false; clearInterval(MEET.beat); const w = MEET.ws; MEET.ws = null; if (w) try { w.close(); } catch (e){} }
+
+/* ---------------- a line to one other machine ---------------- */
+function coLink(peer, cid){
+  const pc = new RTCPeerConnection({ iceServers: CO_ICE }), L = { peer, cid, pc, r: null, u: null, id: null, open: false, last: coNow(), born: coNow(), ice: [], parts: {}, pn: 0 };
+  pc.onicecandidate = e => { if (e.candidate) meetSend({ type: 'CANDIDATE', dst: peer, payload: { type: 'data', connectionId: cid, candidate: { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } } }); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') coLost(L); };
+  L.take = ch => {
+    L[ch.label === 'u' ? 'u' : 'r'] = ch;
+    ch.onopen = () => { if (!L.open && L.r && L.u && L.r.readyState === 'open' && L.u.readyState === 'open'){ L.open = true; L.last = coNow(); if (!COOP.host) coSend(L, { k: 'hi', v: CO_PROTO, hero: LOOK.hero, look: myLook(), back: COOP.back ? COOP.me : '' }); } };
+    ch.onmessage = e => { L.last = coNow(); try { coHear(L, e.data); } catch (err){ console.error('together:', err); } };
+    ch.onclose = () => coLost(L);
+  };
+  pc.ondatachannel = e => L.take(e.channel);
+  COOP.links.set(cid, L); return L;
+}
+async function coSignal(m){
+  const p = m.payload || {}, cid = String(p.connectionId || '');
+  if (m.type === 'OFFER'){
+    if (!COOP.host || COOP.links.size > 7) return;
+    const L = coLink(m.src, cid); await L.pc.setRemoteDescription(p.sdp); for (const c of L.ice.splice(0)) await L.pc.addIceCandidate(c); L.ready = true;
+    await L.pc.setLocalDescription(await L.pc.createAnswer()); meetSend({ type: 'ANSWER', dst: m.src, payload: { type: 'data', connectionId: cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } }); return;
+  }
+  const L = COOP.links.get(cid); if (!L || L.peer !== m.src) return;
+  if (m.type === 'ANSWER'){ await L.pc.setRemoteDescription(p.sdp); L.ready = true; for (const c of L.ice.splice(0)) await L.pc.addIceCandidate(c); }
+  else if (p.candidate){ if (L.ready) await L.pc.addIceCandidate(p.candidate); else L.ice.push(p.candidate); }
+}
+function coSend(L, m, fast){
+  const s = JSON.stringify(m);
+  if (fast){ if (L.u && L.u.readyState === 'open' && L.u.bufferedAmount < 48000 && s.length < 14000) L.u.send(s); return; }
+  if (!L.r || L.r.readyState !== 'open') return;
+  if (s.length < 12000){ L.r.send(s); return; }
+  const id = ++L.pn, n = Math.ceil(s.length / 11000); for (let i = 0; i < n; i++) L.r.send(JSON.stringify({ k: 'part', id, i, n, d: btoa(unescape(encodeURIComponent(s.slice(i * 11000, i * 11000 + 11000)))) }));
+}
+function coHear(L, raw){
+  let m = coRead(raw);
+  if (m.k === 'part'){ const q = L.parts[m.id] || (L.parts[m.id] = []); q[m.i] = decodeURIComponent(escape(atob(m.d))); if (q.filter(x => x !== undefined).length < m.n) return; delete L.parts[m.id]; m = coRead(q.join('')); }
+  if (m.k === 'ping') return;
+  if (COOP.host){
+    if (m.k === 'hi'){ if (!L.id) coWelcome(L, m); return; }
+    if (!L.id) return;
+    m.from = L.id;
+    if (m.to && m.to !== 'h'){ const o = coLinkOf(m.to); if (o) coSend(o, m, m.k === 'p' || m.k === 'f'); return; }
+    coTake(m); if (!m.to && !m.stay) coAll(m, m.k === 'p' || m.k === 'f', L.id);
+  } else {
+    if (m.k === 'no'){ coopFail(m.why); return; }
+    if (m.k === 'in'){ L.id = 'h'; coArrive(m); return; }
+    if (L.id) coTake(m);
+  }
+}
+const coLinkOf = id => { for (const L of COOP.links.values()) if (L.id === id && L.open) return L; return null; };
+function coAll(m, fast, but){ if (m.to && COOP.host){ const L = coLinkOf(m.to); if (L) coSend(L, m, fast); return; } for (const L of COOP.links.values()) if (L.open && L.id && L.id !== but) coSend(L, m, fast); }
+function coPost(m, fast){ m.from = COOP.me; coAll(m, fast); }
+function coLost(L){
+  if (!COOP.links.has(L.cid)) return; COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){}
+  if (COOP.host){ if (L.id) coGone(L.id, 'lost'); return; }
+  if (L.id && COOP.on) coAdrift(); else if (COOP.state === 'calling') coopFail('path');
+}
+
+/* ---------------- starting, joining, leaving ---------------- */
+function coopHost(){
+  // the wood is already standing: this opens the door to it
+  COOP.host = true; COOP.on = true; COOP.me = 'h'; COOP.borrowed = false; COOP.mates.clear(); COOP.mine.clear(); COOP.code = coDraw(6); COOP.state = 'opening'; COOP.note = 'Finding the meeting place\u2026';
+  const open = left => meetOpen(CO_ROOM + COOP.code, () => { COOP.state = 'open'; COOP.note = ''; coPanel(); }, why => {
+    if (!COOP.on || !COOP.host) return;
+    if (why === 'taken' && COOP.state === 'opening' && left > 0){ COOP.code = coDraw(6); open(left - 1); return; }
+    COOP.state = 'shut'; COOP.note = 'The meeting place cannot be reached. Is this machine online? Trying again\u2026'; MEET.want = true; coPanel();
+  });
+  open(3); coPanel();
+}
+function coopJoin(code){
+  code = coCode(code); if (code.length < 6){ COOP.note = 'The code has six letters and numbers.'; coPanel(); return; }
+  if (COOP.state === 'calling') return;
+  if (!COOP.back){ coCut(); COOP.host = false; }
+  COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = COOP.back ? '' : 'Looking for your sister\u2026'; coPanel();
+  const id = CO_ROOM + code + '-' + coDraw(8).toLowerCase();
+  meetOpen(id, async () => {
+    try {
+      const L = coLink(CO_ROOM + code, id); L.take(L.pc.createDataChannel('r')); L.take(L.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
+      await L.pc.setLocalDescription(await L.pc.createOffer());
+      meetSend({ type: 'OFFER', dst: L.peer, payload: { type: 'data', connectionId: id, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } });
+    } catch (e){ console.warn('together:', e); coopFail('path'); }
+  }, () => coopFail('net'));
+}
+const CO_WHY = {
+  nobody: 'Nobody is waiting with that code. Check the letters, and that her game is still open.', net: 'The meeting place cannot be reached. Is this machine online?',
+  path: 'Her machine was found but the two could not connect. The same Wi-Fi usually helps.', full: 'All three sisters are already in that wood.', old: 'One of you has an older copy of the game. Reload the page on both machines.'
+};
+function coopFail(why){
+  if (COOP.state !== 'calling') return;
+  COOP.state = ''; meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} }
+  if (COOP.back){ if (why === 'full' || why === 'old' || coNow() - COOP.back > 240000){ COOP.back = 0; coopLeave(); coSay('Her journey could not be found again.'); } else COOP.nextTry = coNow() + 3500; return; }
+  COOP.note = CO_WHY[why] || CO_WHY.path; coPanel();
+}
+function coCut(){ for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } meetClose(); }
+/* step out of the shared wood. A visitor keeps what she sees, but it is not her journey to save */
+function coopLeave(){
+  if (COOP.on){ const m = { k: 'bye' }; coPost(m); }
+  const was = COOP.on; COOP.on = false; COOP.host = false; COOP.state = ''; COOP.back = 0; COOP.note = ''; COOP.panel = ''; setTimeout(() => { if (!COOP.on && COOP.state !== 'calling') coCut(); }, 250);
+  for (const e of enemies){ e.own = undefined; e.told = false; } if (boss) boss.own = undefined; COOP.mates.clear(); COOP.mine.clear();
+  if (was && buildEveryHero) buildEveryHero(); coPanel();
+}
+function coGone(id, how){
+  const m = COOP.mates.get(id); if (!m) return; COOP.mates.delete(id);
+  coSay(m.name + (how === 'bye' ? ' has gone home.' : ' has slipped out of sight. She can come back with the same code.'));
+  if (!COOP.host) return;
+  for (const e of enemies) if (e.own === id) coGive(e, 'h'); if (boss && boss.own === id) coGive(boss, 'h');
+  coAll({ k: 'left', id, how, from: 'h' });
+}
+/* the line to the keeper broke: carry on alone in the same wood, and keep calling */
+function coAdrift(){
+  const h = COOP.mates.get('h'); coSay('Lost sight of ' + (h ? h.name : 'her') + '. Calling her back\u2026');
+  COOP.mates.clear(); for (const e of enemies) e.own = COOP.me; if (boss) boss.own = COOP.me; COOP.back = coNow(); COOP.state = ''; COOP.nextTry = coNow() + 1200; meetClose();
+}
+function coWelcome(L, m){
+  if (m.v !== CO_PROTO){ coSend(L, { k: 'no', why: 'old' }); return; }
+  for (const O of [...COOP.links.values()]) if (O !== L && O.id && O.id === m.back && COOP.mates.get(O.id) && COOP.mates.get(O.id).hero === m.hero){ COOP.links.delete(O.cid); try { O.pc.close(); } catch (e){} COOP.mates.delete(O.id); }      // the same girl again, on a fresh line
+  const taken = [LOOK.hero, ...[...COOP.mates.values()].map(q => q.hero)];
+  if (COOP.mates.size >= CO_MAX - 1){ coSend(L, { k: 'no', why: 'full' }); return; }
+  const hero = HEROES[m.hero] && !taken.includes(m.hero) ? m.hero : HERO_IDS.find(h => !taken.includes(h)), id = ['a', 'b', 'c'].find(q => !COOP.mates.has(q)), look = coLook(hero, hero === m.hero ? m.look : null);
+  tagFoes();
+  const s = snapshot(); delete s.who; s.hero = Object.assign({}, s.hero, { hp: s.hero.maxhp });
+  L.id = id;
+  coSend(L, { k: 'in', id, hero, snap: s, foes: enemies.filter(e => !e.dead).map(foePack), boss: boss && !boss.dead && bossActive ? foePack(boss) : null, mates: [{ id: 'h', hero: LOOK.hero, look: myLook() }, ...[...COOP.mates.values()].map(q => ({ id: q.id, hero: q.hero, look: q.look }))] });
+  coAll({ k: 'join', id, hero, look, from: 'h' }, false, id); addMate(id, hero, look, P.x, P.y); coPanel();
+}
+function addMate(id, hero, look, x, y){
+  if (!HEROES[hero]) return null;
+  const m = { id, hero, name: HEROES[hero].name, look: coLook(hero, look), x: x || P.x, y: y || P.y, nx: null, ny: null, age: 0, vx: 0, vy: 0, faceA: 0, nf: 0, hp: 8, maxhp: 8, eq: 0, walk: 0, live: true, dead: false, swing: 0, rollN: 0,
+    sneak: false, sprint: false, guard: false, guardT: -1, draw: -1, atkT: 0, atkDur: 0.25, combo: 0, spin: 0, roll: 0, rollBack: false, charge: 0, lean: 0, might: 0, flurry: 0, inv: 0, callT: 0, trail: [] };
+  COOP.mates.set(id, m); dressHero(hero, m.look); AU.tone(660, 0.35, 'triangle', 0.09, 990); coSay(m.name + ' is here!'); return m;
+}
+function coArrive(m){
+  const back = COOP.back, keep = back ? { x: P.x, y: P.y, faceA: P.faceA, hp: P.hp, arrows: P.arrows, dead: P.dead, bag, meals, rupees, tally, hinted, questDone, stock, seen, st: gameState } : null;
+  COOP.back = 0; COOP.state = 'on'; COOP.note = ''; COOP.me = m.id; COOP.host = false; meetClose();
+  if (!back){ COOP.on = false; startGame(); if (m.hero !== LOOK.hero){ chooseHero(m.hero); coSay('That sister is already in the wood, so you are ' + heroName() + '.'); } }
+  const s = m.snap;
+  s.weapons = WEAPONS.map(w => w.id).filter(w => s.weapons.includes(w)); s.magic = MAGIC.map(w => w.id).filter(w => s.magic.includes(w)); s.meals = s.meals.filter(recipe); for (const k in s.bag) s.bag[k] = +s.bag[k] || 0; s.rupees = +s.rupees || 0;
+  applySave(s); COOP.on = true; COOP.borrowed = true; COOP.mine.clear(); hinted = {}; P.trail = []; P.dead = false;
+  enemies = m.foes.map(foeFrom).filter(Boolean); boss = null; bossActive = false; if (m.boss) coBoss(m.boss);
+  COOP.mates.clear(); for (const q of m.mates) addMate(q.id, q.hero, q.look, s.x, s.y); toasts = [];
+  if (keep){ Object.assign(P, { x: keep.x, y: keep.y, faceA: keep.faceA, hp: Math.min(keep.hp, P.maxhp), arrows: keep.arrows, dead: keep.dead }); bag = keep.bag; meals = keep.meals; rupees = keep.rupees; tally = keep.tally; hinted = keep.hinted; questDone = keep.questDone; stock = keep.stock; for (let i = 0; i < seen.length; i++) if (keep.seen[i]) seen[i] = 1; gameState = keep.st; coSay('Together again.'); }
+  else {
+    const inYard = s.x > (ARENA.x0 - 1) * T && s.x < (ARENA.x1 + 2) * T && s.y > (ARENA.y0 - 1) * T && s.y < (ARENA.y1 + 2) * T, [x, y] = inYard ? openSpot(ARENA.doorX, ARENA.doorY + 3, 0) : openSpot(s.x / T + 1.2, s.y / T + 0.6, 0);
+    P.x = x * T; P.y = y * T; camS.ready = false; gameState = 'play'; coSay('You found ' + [...COOP.mates.values()].map(q => q.name).join(' and ') + '! ' + K('Press B to call to each other.', 'The bell calls to each other.')); if (location.hash) try { history.replaceState(null, '', location.pathname + location.search); } catch (e){}
+  }
+  P.stam = P.stamMax; COOP.panel = ''; coPanel(); syncUI(); coState();
+}
+
+/* ---------------- what each girl tells the others about herself ---------------- */
+const coAwake = () => gameState === 'play' && !invOpen && !dlgOpen && !document.hidden && !P.dead;
+function coState(){
+  const bits = (P.sneak ? 1 : 0) | (P.sprint ? 2 : 0) | (P.guard ? 4 : 0) | (P.dead ? 8 : 0) | (coAwake() ? 16 : 0) | (P.flurry > 0 ? 32 : 0) | (P.might > 0 ? 64 : 0) | (P.inv > 0.3 ? 128 : 0) | (P.spin > 0 ? 256 : 0) | (P.rollBack ? 512 : 0);
+  coPost({ k: 'p', x: r1(P.x), y: r1(P.y), f: r3(P.faceA), vx: Math.round(P.vx), vy: Math.round(P.vy), b: bits, d: r3(P.draw), c: r3(P.charge), l: r3(P.lean), s: P.swingId, sc: P.combo, sd: r3(P.atkDur), r: COOP.rolls, h: r3(P.hp), m: P.maxhp, w: equippedWeapon }, true);
+}
+function coMate(m, s){
+  const n = (v, d) => typeof v === 'number' && isFinite(v) ? v : d, b = n(s.b, 0);
+  m.nx = n(s.x, m.x); m.ny = n(s.y, m.y); m.age = 0; m.vx = n(s.vx, 0); m.vy = n(s.vy, 0); m.nf = n(s.f, 0); m.hp = n(s.h, 1); m.maxhp = n(s.m, 8); m.eq = clamp(n(s.w, 0) | 0, 0, WEAPONS.length - 1);
+  m.sneak = !!(b & 1); m.sprint = !!(b & 2); if (!!(b & 4) !== m.guard){ m.guard = !m.guard; m.guardT = m.guard ? 0 : -1; } const down = !!(b & 8); if (down && !m.dead) coSay(m.name + ' has fallen! Go to her and help her up.'); m.dead = down; m.live = !!(b & 16); m.flurry = b & 32 ? 0.3 : 0; m.might = b & 64 ? 1 : 0; m.inv = b & 128 ? 0.3 : 0;
+  m.draw = n(s.d, -1); m.charge = n(s.c, 0); m.lean = n(s.l, 0);
+  if (s.s !== m.swing){ m.swing = s.s; m.combo = n(s.sc, 0); m.atkDur = clamp(n(s.sd, 0.25), 0.05, 2); if (b & 256) m.spin = 0.44; else m.atkT = m.atkDur; m.trail = []; if (coNear(m.x, m.y, 9 * T)) AU.noise(0.12, 0.10, 2200); }
+  if (s.r !== m.rollN){ m.rollN = s.r; m.rollBack = !!(b & 512); m.roll = m.rollBack ? ROLL_T * 0.78 : ROLL_T; }
+}
+const coNear = (x, y, r) => dist2(x, y, P.x, P.y) < r * r;
+/* whoever is closest to a spot, for things that keep their distance from every one of them */
+COOP.close = (x, y, r) => { if (COOP.on) for (const m of COOP.mates.values()) if (dist2(x, y, m.x, m.y) < r * r) return true; return false; };
+COOP.guest = () => COOP.on && !COOP.host || COOP.borrowed;
+COOP.leadOf = b => { const m = COOP.on && b.lead && b.lead !== COOP.me ? COOP.mates.get(b.lead) : null; if (m) m.moving = Math.hypot(m.vx, m.vy) > 12; return m || P; };
+COOP.nearBoss = () => !COOP.on || (P.x > (ARENA.x0 - 3) * T && P.x < (ARENA.x1 + 4) * T && P.y > (ARENA.y0 - 3) * T && P.y < (ARENA.y1 + 5) * T);
+const inCourt = p => p.x > (ARENA.x0 + 0.5) * T && p.x < (ARENA.x1 + 0.5) * T && p.y > (ARENA.y0 + 0.5) * T && p.y < (ARENA.y1 + 0.5) * T;
+
+/* ---------------- what happens in the wood ---------------- */
+const keeperList = () => [babaSt, cairnSt, gcSt, marshSt];
+COOP.tell = (t, d) => { if (COOP.on && !COOP.hush && (COOP.mates.size || COOP.links.size)) coPost(Object.assign({ k: 'e', t }, d)); };
+COOP.keeper = st => { const i = npcs.indexOf(st), j = keeperList().indexOf(st); COOP.tell('keeper', { i: i >= 0 ? i : 100 + j }); };
+COOP.took = p => { if (['weapon', 'magic', 'bow', 'heart', 'goldegg'].includes(p.kind)) COOP.tell('take', { p: p.kind, w: p.wid, m: p.mid, x: Math.round(p.x), y: Math.round(p.y) }); };
+COOP.call = () => { if (!COOP.on || (P.callT || 0) > 0.4) return; P.callT = 2.3; P.gladT = 2.3; AU.tone(880, 0.22, 'triangle', 0.12, 1180); AU.tone(1180, 0.4, 'triangle', 0.10, null, AU.ac && AU.ac.currentTime + 0.18); COOP.tell('call', {}); };
+const giftOf = id => { for (const r of [...RIDDLES, BABA_RIDDLE, GRUFF_GIFT, FOX_GIFT, OWL_GIFT, SNAKE_GIFT, cairnSt && cairnSt.r, gcSt && gcSt.r, marshSt && marshSt.r]) if (r && r.trinket && r.trinket.id === id) return r; return null; };
+const CO_NEWS = {
+  chest(m, who){ if (chest.opened) return; chest.opened = true; chest.t = 0; hasKey = gridAt(ARENA.doorX * T + 16, ARENA.doorY * T + 16) === DOOR; AU.unlock(); coSay(who + ' found the KEY to the ancient gate!'); },
+  gate(m, who){ grid[ARENA.doorY * MW + ARENA.doorX] = FLOOR; hasKey = false; AU.unlock(); coSay('The ancient gate rumbles open. ' + who + ' is there!'); },
+  dig(m){ const d = digs[m.i]; if (d) d.found = true; },
+  fire(m, who){ const f = fires[m.i]; if (f && !f.lit){ f.lit = true; coSay(who + ' lit a fire at ' + f.name + '.'); } },
+  lamp(m, who){ const l = LAMPS[m.i]; if (l && l.out && !l.lit){ l.lit = true; l.out = false; relit++; rupees += 3; coSay(who + ' lit a lantern. ' + (relit < lampGoal ? (lampGoal - relit) + ' still dark.' : 'The whole trail is lit again!')); } },
+  keeper(m, who){
+    const st = m.i >= 100 ? keeperList()[m.i - 100] : npcs[m.i]; if (!st || st.done) return; st.done = true; if (dlgOpen === st) dlgClose();
+    if (st === babaSt) pickups.push({ x: (BABA.x + 1.5) * T + 16, y: (BABA.y + 0.6) * T + 16, kind: 'goldegg', t: 0 }); coSay(who + ' answered ' + st.r.name + '!');
+  },
+  trinket(m){ const r = giftOf(m.id); if (r && !TRINKETS.includes(r.trinket.id)) grantTrinket(r); },
+  beast(m, who){ const b = BEASTS()[m.b]; if (!b) return; if ('joined' in b){ if (b.joined) return; b.joined = true; b.lead = m.from; coSay(({ cheb: 'Cheburashka', ham: 'Humphrey', mice: 'The Mouse' })[m.b] + ' is walking with ' + who + ' now!'); AU.heart(); } else b.met = true; },
+  take(m, who){
+    const i = pickups.findIndex(p => p.kind === m.p && (m.p === 'weapon' ? p.wid === m.w : m.p === 'magic' ? p.mid === m.m : m.p === 'heart' ? dist2(p.x, p.y, m.x, m.y) < (1.5 * T) ** 2 : true)), had = i >= 0; if (had) pickups.splice(i, 1);
+    if (m.p === 'weapon'){ const w = WEAPONS[m.w]; if (w && !ownedWeapons.includes(w.id)){ ownedWeapons.push(w.id); coSay(who + ' found the ' + w.name + '. Now each of you has one!'); syncUI(); } }
+    else if (m.p === 'magic'){ const g = MAGIC[m.m]; if (g && !foundMagic.includes(g.id)){ foundMagic.push(g.id); if (g.id === 'phoenix') P.feather = true; else if (g.id === 'bottle') P.bottle = true; coSay(who + ' found the ' + g.name + '. Its magic is with you too!'); syncUI(); } }
+    else if (m.p === 'bow'){ if (!P.hasBow){ P.hasBow = true; P.arrows += 12; coSay(who + ' found the Hunter\u2019s Bow. Now each of you has one!'); } }
+    else if (m.p === 'heart' && had){ P.maxhp = Math.min(20, P.maxhp + 1); if (!P.dead) P.hp = P.maxhp; coSay(who + ' found a heart container. Every heart grew stronger!'); }
+    if (had) AU.heart();
+  },
+  rest(m, who){
+    ENV.dayN = m.day | 0; ENV.tod = clamp(+m.h || 0, 0, 24); ENV.flash = 0; enemies = enemies.filter(e => e.kind !== 'wolf'); if (!P.dead) P.hp = P.maxhp; if (COOP.host) for (let k = 0; k < 5; k++) envWeather(45);
+    newDay(); coSay(who + ' rests by a fire until ' + clock(ENV.tod) + '.'); saveGame(true);
+  },
+  sky(m){ if (coNow() < COOP.skyHold) return; const d = (m.day - ENV.dayN) * 24 + m.tod - ENV.tod; if (Math.abs(d) > 0.03){ ENV.tod = m.tod; ENV.dayN = m.day; } if (ENV.weather !== m.w && typeof m.w === 'string') ENV.weather = m.w; ENV.weatherT = m.wt + 5; },
+  look(m){ const q = COOP.mates.get(m.from); if (q){ q.look = coLook(q.hero, m.look); dressHero(q.hero, q.look); } },
+  call(m, who){ const q = COOP.mates.get(m.from); if (!q) return; q.callT = 2.3; q.markT = 5; q.gladT = 2.3; const near = coNear(q.x, q.y, 12 * T); AU.tone(880, 0.22, 'triangle', near ? 0.12 : 0.07, 1180); AU.tone(1180, 0.4, 'triangle', near ? 0.10 : 0.06, null, AU.ac && AU.ac.currentTime + 0.18); if (!near) coSay(who + ' is calling you!'); },
+  up(m, who){ if (!P.dead) return; P.dead = false; P.hp = Math.min(P.maxhp, 4); P.inv = 2.4; P.vx = P.vy = P.kx = P.ky = P.roll = P.atkT = P.spin = 0; P.stam = P.stamMax; flashT = 0; gameState = 'play'; Music.start(); AU.heart(); P.gladT = 2.5; spawnRing(P.x, P.y, 18, col(255, 190, 200), 2.2); coSay(who + ' helped you up!'); },
+  win(){ if (gameState === 'win') return; dlgClose(); clearDialogs(); if (P.dead){ P.dead = false; P.hp = Math.min(P.maxhp, 4); } gameState = 'win'; Music.stop(); AU.fanfare(); if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); },
+  // creatures
+  spawn(m){ if (!enemies.some(e => e.id === m.e.id)){ const e = foeFrom(m.e); if (e){ e.own = m.from; enemies.push(e); if (e.kind === 'wolf' && coNear(e.x, e.y, 22 * T) && !(COOP.howlT > gameTime)){ COOP.howlT = gameTime + 6; howl(0.8); } } } },
+  gone(m){ enemies = enemies.filter(e => e.id !== m.id || e.own === COOP.me); },
+  own(m){
+    let e = m.e.id === 'boss' ? boss : enemies.find(q => q.id === m.e.id); if (!e){ if (m.e.id === 'boss') return; e = foeFrom(m.e); if (!e) return; enemies.push(e); }
+    if (e.dead) return; const mine = m.e.own === COOP.me; foeTake(e, m.e, mine); e.own = m.e.own; e.nx = undefined; e.age = 0; if (mine){ e.got = coNow(); e.kx = e.ky = 0; e.losT = 0; }
+  },
+  hit(m){ const e = m.id === 'boss' ? boss : enemies.find(q => q.id === m.id); if (!e || e.dead) return; if (e.own !== COOP.me){ if ((m.n || 0) < 3) coPost({ k: 'e', t: 'hit', to: e.own, id: m.id, d: m.d, a: m.a, hv: m.hv, z: m.z, x: m.x, y: m.y, n: (m.n || 0) + 1 }); return; } coStruck(e, m); },
+  die(m){
+    const e = m.id === 'boss' ? boss : enemies.find(q => q.id === m.id); if (!e || e.dead || e.beaten) return; const far = !coNear(m.x, m.y, 16 * T), cs = cam.shake;
+    e.x = m.x; e.y = m.y; e.told = true; e.hp = 0; e.noLoot = far; foeFalls(e); hitStopT = 0; if (far) cam.shake = cs;
+  },
+  bolt(m){ bolts.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, life: m.l, foe: true, dmg: m.d, net: true }); },
+  wave(m){ waves.push({ x: m.x, y: m.y, r: m.r, sp: m.sp, max: m.mx, dmg: m.d, col: m.c || undefined, net: true }); },
+  shot(m){ arrows.push({ x: m.x, y: m.y, h: m.h, vx: m.vx, vy: m.vy, vh: m.vh, a: m.a, t: 0, dmg: 0, full: !!m.f, net: true }); },
+  star(m){ starShots.push({ x: m.x, y: m.y, vx: m.vx, vy: m.vy, t: 0, net: true }); },
+  boss(m, who){ if (COOP.host && bossActive){ const L = coLinkOf(m.from); if (L) coSend(L, { k: 'e', t: 'boss', from: 'h', e: foePack(boss), own: boss.own }); return; } coBoss(m.e); boss.own = m.own || m.from; if (COOP.host) coAll({ k: 'e', t: 'boss', from: 'h', e: foePack(boss), own: boss.own }, false, m.from); coSay(inCourt(P) ? 'BALO, LORD OF THE DARK WOODS, AWAKENS!' : who + ' has woken BALO in the castle! Hurry to her!'); AU.roar(); },
+  bossoff(){ if (!bossActive) return; bossActive = false; boss = null; coSay('With nobody left to fight, Balo goes back to sleep.'); },
+  ember(m){ if (boss) boss.embers.push({ x: m.x, y: m.y, t: 0 }); }
+};
+function coTake(m){
+  const q = COOP.mates.get(m.from);
+  if (m.k === 'p'){ if (q) coMate(q, m); }
+  else if (m.k === 'f'){ for (const a of m.l) coFoe(a, m.from); if (m.b && boss && boss.own === m.from) coBossState(m.b); }
+  else if (m.k === 'join'){ addMate(m.id, m.hero, m.look); coPanel(); }
+  else if (m.k === 'left'){ coGone(m.id, m.how); coPanel(); }
+  else if (m.k === 'bye'){
+    if (COOP.host){ const L = coLinkOf(m.from); if (L) COOP.links.delete(L.cid); coGone(m.from, 'bye'); }
+    else if (m.from === 'h'){ const n = q ? q.name : 'She'; coopLeave(); COOP.borrowed = true; coSay(n + ' has gone home. You can wander on, but this journey is kept with her.'); }
+    m.stay = 1; coPanel();
+  }
+  else if (m.k === 'e' && CO_NEWS[m.t]){ if (m.t === 'boss') m.stay = 1; const h = COOP.hush; COOP.hush = m.t !== 'hit' && m.t !== 'boss'; try { CO_NEWS[m.t](m, q ? q.name : 'Your sister'); } finally { COOP.hush = h; } }
+}
+
+/* ---------------- creatures: one owner each ---------------- */
+const coopGhost = e => COOP.on && e.own !== undefined && e.own !== COOP.me;
+const FOE_KEYS = ['state', 't', 'dir', 'alert', 'aware', 'camp', 'cd', 'side', 'stunT', 'beaten', 'fly', 'h', 'lost', 'chain', 'hopT', 'hopA', 'diveA', 'leapA', 'flee', 'phase2', 'chargeA', 'wave', 'stomps', 'gx', 'gy', 'run', 'rain', 'hint', 'walk', 'glint', 'swung', 'bit'];
+function foePack(e){ const o = { id: e.kind === 'boss' ? 'boss' : e.id, kind: e.kind, own: e.own, x: r1(e.x), y: r1(e.y), hx: r1(e.hx || 0), hy: r1(e.hy || 0), hp: r3(e.hp), maxhp: r3(e.maxhp) }; for (const k of FOE_KEYS) if (e[k] !== undefined) o[k] = typeof e[k] === 'number' ? r3(e[k]) : e[k]; return o; }
+function foeTake(e, o, whole){ e.x = +o.x || e.x; e.y = +o.y || e.y; e.hp = +o.hp; e.maxhp = +o.maxhp || e.maxhp; for (const k of FOE_KEYS) if (o[k] !== undefined) e[k] = o[k]; if (whole && e.kind !== 'boss' && !MIND[e.kind]) e.gone = true; }
+function foeFrom(o){ if (!o || !BODY[o.kind]) return null; const e = makeFoe(o.kind, +o.x, +o.y, { hx: +o.hx, hy: +o.hy }); foeTake(e, o); e.id = String(o.id); e.own = o.own; e.age = 0; return e; }
+/* every creature that appears on this machine gets a name the others will know it by */
+function tagFoes(){
+  for (const e of enemies) if (e.own === undefined){ e.own = COOP.me; if (e.id === undefined) e.id = COOP.me + (COOP.n++).toString(36); COOP.tell('spawn', { e: foePack(e) }); }
+  if (boss && boss.own === undefined) boss.own = COOP.me;
+  for (const [id, e] of COOP.mine) if (!enemies.includes(e)){ COOP.mine.delete(id); if (!e.dead && e.own === COOP.me) COOP.tell('gone', { id }); }
+  for (const e of enemies) if (e.own === COOP.me) COOP.mine.set(e.id, e); else COOP.mine.delete(e.id);
+}
+function coGive(e, to){ e.own = to; COOP.tell('own', { e: foePack(e) }); e.nx = undefined; e.age = 0; if (to === COOP.me) e.got = coNow(); }
+/* a creature belongs with the sister it is nearest to; one who is resting, reading or down is left alone */
+function handOver(){
+  const me = coAwake(), now = coNow();
+  for (const e of enemies){
+    if (e.own !== COOP.me || e.dead || e.beaten) continue;
+    const d0 = me ? Math.hypot(e.x - P.x, e.y - P.y) : 1e9; let best = null, bd = me ? d0 * 0.72 - 20 : 1e9;
+    for (const m of COOP.mates.values()) if (m.live && !m.dead){ const d = Math.hypot(e.x - m.x, e.y - m.y) * (e.seek === m.id ? 0.7 : 1); if (d < bd){ bd = d; best = m; } }
+    if (!best || me && (now - (e.got || 0) < 900 || ['wind', 'swing', 'leap', 'dive', 'hop', 'rise', 'stuck', 'spin', 'spinwind'].includes(e.state))) continue;
+    e.seek = null; coGive(e, best.id);
+  }
+  if (boss && !boss.dead && boss.own === COOP.me){
+    const here = me && inCourt(P), d0 = here ? Math.hypot(boss.x - P.x, boss.y - P.y) : 1e9, held = now - (boss.got || 0); let best = null, bd = here && held < 9000 ? d0 * 0.8 : 1e9;      // he does not chase the same girl for ever
+    for (const m of COOP.mates.values()) if (m.live && !m.dead && inCourt(m)){ const d = Math.hypot(boss.x - m.x, boss.y - m.y); if (d < bd){ bd = d; best = m; } }
+    if (best && (!here || boss.state === 'idle' && held > 5000)) coGive(boss, best.id);
+  }
+}
+const coFoeRow = e => [e.id, r1(e.x), r1(e.y), r3(e.dir), r3(e.hp), e.state, r3(e.t), (e.alert ? 1 : 0) | (e.beaten ? 2 : 0) | (e.glint ? 4 : 0) | (e.chain ? 8 : 0), r3(e.h || 0), r3(e.aware), r3(Math.max(0, e.stunT)), Math.round(e.mvx || 0), Math.round(e.mvy || 0)];
+function coFoes(all){
+  const l = []; for (const e of enemies) if (e.own === COOP.me && !e.dead){ const s = Math.round(e.x) + '|' + Math.round(e.y) + e.state + Math.round(e.hp * 10) + e.alert; if (all || s !== e.sig || e.state !== 'idle' && e.state !== 'sleep'){ e.sig = s; l.push(coFoeRow(e)); } }
+  const b = boss && !boss.dead && boss.own === COOP.me ? [r1(boss.x), r1(boss.y), r3(boss.dir), r3(boss.hp), boss.state, r3(boss.t), r3(boss.stunT), boss.phase2 ? 1 : 0, r3(boss.chargeA || 0)] : null;
+  if (l.length || b) for (let i = 0; i < Math.max(1, l.length); i += 40) coPost({ k: 'f', l: l.slice(i, i + 40), b: i ? null : b }, true);
+}
+function coFoe(a, from){
+  const e = enemies.find(q => q.id === a[0]); if (!e || e.own !== from || e.dead) return;
+  e.nx = a[1]; e.ny = a[2]; e.nd = a[3]; e.hp = a[4]; if (a[5] !== e.state || Math.abs(a[6] - e.t) > 0.25){ e.state = a[5]; e.t = a[6]; }
+  const al = !!(a[7] & 1), gl = !!(a[7] & 4); if (al && !e.alert) e.bang = 1.1; e.alert = al; e.beaten = !!(a[7] & 2); if (gl && !e.glint) fxFlash(e.x + Math.cos(e.dir) * 6, e.y + Math.sin(e.dir) * 6, 1.6); e.glint = gl; e.chain = !!(a[7] & 8); e.nh = a[8]; e.aware = a[9]; e.stunT = a[10]; e.mvx = a[11]; e.mvy = a[12]; e.age = 0;
+}
+/* what a creature run by somebody else looks like from here: the last word about it, smoothed */
+function ghostFoe(e, dt){
+  e.t += dt; e.hurtT = Math.max(0, e.hurtT - dt); e.barT = Math.max(0, e.barT - dt); e.bang = Math.max(0, (e.bang || 0) - dt); e.landT = Math.max(0, (e.landT || 0) - dt * 3); e.stunT = Math.max(0, e.stunT - dt); e.ph += e.kind === 'bat' ? dt * 6 : 0; e.age = (e.age || 0) + dt;
+  if (e.nx === undefined) return;
+  const lead = Math.min(e.age, 0.2), tx = e.nx + (e.mvx || 0) * lead, ty = e.ny + (e.mvy || 0) * lead, k = dist2(tx, ty, e.x, e.y) > (4 * T) ** 2 ? 1 : damp(12, dt), x0 = e.x, y0 = e.y;
+  e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; if (k < 1) e.walk += Math.min(9, Math.hypot(e.x - x0, e.y - y0)) * 0.09;
+  e.dir = wrapA(e.dir + wrapA(e.nd - e.dir) * damp(12, dt)); e.h = (e.h || 0) + ((e.nh || 0) - (e.h || 0)) * damp(16, dt); if (e.kind === 'bat') e.fly = e.h;
+}
+/* a blow landed on somebody else's creature: this machine shows it, the owner's machine decides it */
+COOP.strike = (e, dmg, a, o) => { e.hp = Math.max(0.01, e.hp); COOP.tell('hit', { to: e.own, id: e.kind === 'boss' ? 'boss' : e.id, d: r3(dmg), a: r3(a), hv: o.heavy ? 1 : 0, z: o.daze || 0, x: Math.round(P.x), y: Math.round(P.y) }); };
+function coStruck(e, m){
+  if (e.beaten || e.state === 'sleep') return; const heavy = e.kind === 'boss' ? 0 : e.kind === 'sentinel' ? 20 : e.kind === 'brute' ? 90 : e.kind === 'chief' ? 110 : 190, f = m.hv ? 1.7 : 1;
+  e.hp -= clamp(+m.d || 0, 0, 60); e.hurtT = 0.15; e.barT = 4; raiseAlarm(e, true); e.lost = 0; e.seenX = m.x; e.seenY = m.y; e.seek = m.from; e.kx = (e.kx || 0) + Math.cos(m.a) * heavy * f; e.ky = (e.ky || 0) + Math.sin(m.a) * heavy * f;
+  if (e.rollSide === undefined) e.rollSide = wrapA(m.a - e.dir) > 0 ? 1 : -1; if (e.kind !== 'boss' && e.kind !== 'sentinel' && !((e.kind === 'brute' || e.kind === 'chief') && !m.hv)) e.stunT = Math.max(e.stunT, m.hv ? 0.55 : 0.30);
+  if (e.kind === 'boss' && m.z > 0 && e.state === 'charge') bossStun(Math.min(3, m.z)); if (e.hp <= 0){ const h = hitStopT, c = cam.shake; foeFalls(e); if (!coNear(e.x, e.y, 9 * T)){ hitStopT = h; cam.shake = c; } }
+}
+COOP.fell = e => { if (!e.told){ e.told = true; COOP.tell('die', { id: e.kind === 'boss' ? 'boss' : e.id, x: r1(e.x), y: r1(e.y) }); } };
+
+/* ---------------- Balo, with company ---------------- */
+COOP.wakeBoss = () => { if (!COOP.on) return; boss.hp = boss.maxhp = boss.maxhp * (1 + 0.45 * COOP.mates.size); boss.own = COOP.me; boss.got = coNow(); if (COOP.mates.size) COOP.tell('boss', { e: foePack(boss), own: COOP.me }); };
+function coBoss(o){ bossActive = true; boss = makeBoss(); foeTake(boss, o); boss.own = o.own; boss.kx = boss.ky = 0; boss.age = 0; }
+function coBossState(a){ const b = boss; b.nx = a[0]; b.ny = a[1]; b.nd = a[2]; b.hp = a[3]; if (a[4] !== b.state || Math.abs(a[5] - b.t) > 0.25){ if (a[4] !== b.state){ b.bit = false; if (COOP.nearBoss()){ if (a[4] === 'dazed'){ cam.shake = 0.5; AU.noise(0.5, 0.4, 160); bossSlamDust(14); } else if (a[4] === 'charge') AU.noise(0.4, 0.25, 420); else if (a[4] === 'rage') AU.roar(); } } b.state = a[4]; b.t = a[5]; } b.stunT = a[6]; b.phase2 = !!a[7]; b.chargeA = a[8]; b.age = 0; }
+function ghostBoss(dt){
+  const b = boss, d0 = b.t; b.t += dt; b.hurtT = Math.max(0, b.hurtT - dt); b.stunT = Math.max(0, b.stunT - dt); b.barT = Math.max(0, b.barT - dt); b.age += dt;
+  if (b.nx !== undefined){ const k = dist2(b.nx, b.ny, b.x, b.y) > (5 * T) ** 2 ? 1 : damp(13, dt), x0 = b.x, y0 = b.y; b.x += (b.nx - b.x) * k; b.y += (b.ny - b.y) * k; b.walk += Math.min(12, Math.hypot(b.x - x0, b.y - y0)) * 0.05; b.dir = wrapA(b.dir + wrapA(b.nd - b.dir) * damp(13, dt)); }
+  // he is dangerous to all of them, not only to the one he has picked
+  const d = Math.hypot(P.x - b.x, P.y - b.y);
+  if (b.state === 'charge' && !b.bit && d < 38){ if (damagePlayer(1.5, b.x - Math.cos(b.dir) * 30, b.y - Math.sin(b.dir) * 30, { unblockable: true, src: b }) === 'hit'){ b.bit = true; P.kx = Math.cos(b.dir) * 420; P.ky = Math.sin(b.dir) * 420; } }
+  if (b.state === 'stomp' && b.t > 0.62 && d0 <= 0.62){ if (d < 62) damagePlayer(1.5, b.x, b.y, { unblockable: true, src: b }); if (COOP.nearBoss()){ cam.shake = 0.45; AU.noise(0.4, 0.32, 170); bossSlamDust(8); } }
+  for (let i = b.embers.length - 1; i >= 0; i--){ const m = b.embers[i]; m.t += dt; if (m.t > 1.25){ sparks(m.x, m.y, 0.2, 14, col(255, 150, 60)); if (dist2(m.x, m.y, P.x, P.y) < 30 * 30) damagePlayer(0.75, m.x, m.y); b.embers.splice(i, 1); } }
+  if (P.roll <= 0 && b.state !== 'charge' && d < 40 && d > 0.1 && !P.dead){ const s = (40 - d) / d, nx = P.x + (P.x - b.x) * s, ny = P.y + (P.y - b.y) * s; if (!boxSolid(nx, ny, 9)){ P.x = nx; P.y = ny; } }
+}
+
+/* ---------------- every frame, and every second ---------------- */
+function coopTick(dt){
+  if (COOP.back && COOP.state !== 'calling' && coNow() > COOP.nextTry) coopJoin(COOP.code);
+  if (!COOP.on) return;
+  if (gameState === 'title' || gameState === 'create'){ coopLeave(); return; }
+  P.callT = Math.max(0, (P.callT || 0) - dt);
+  if (P.roll > COOP.roll0 + 0.05) COOP.rolls++; COOP.roll0 = P.roll;
+  for (const m of COOP.mates.values()){
+    m.age += dt; for (const k of ['atkT', 'spin', 'roll', 'callT', 'markT', 'inv']) m[k] = Math.max(0, (m[k] || 0) - dt); if (m.guard) m.guardT += dt;
+    if (m.nx === null) continue;
+    const lead = Math.min(m.age, 0.22), tx = m.nx + m.vx * lead, ty = m.ny + m.vy * lead, k = dist2(tx, ty, m.x, m.y) > (5 * T) ** 2 ? 1 : damp(15, dt); m.x += (tx - m.x) * k; m.y += (ty - m.y) * k; m.faceA = wrapA(m.faceA + wrapA(m.nf - m.faceA) * damp(16, dt));
+    if (m.age > 0.6){ m.vx *= 0.9; m.vy *= 0.9; } m.walk += Math.hypot(m.vx, m.vy) * dt * 0.09 * (m.sprint ? 0.82 : 1);
+    // the map remembers what any of them has walked past
+    const cx = Math.floor(m.x / T), cy = Math.floor(m.y / T); if (seen && (cx !== m.cx || cy !== m.cy)){ m.cx = cx; m.cy = cy; for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++){ const x = cx + i, y = cy + j; if (i * i + j * j <= 84 && x >= 0 && y >= 0 && x < MW && y < MH && !seen[y * MW + x]){ seen[y * MW + x] = 1; fogDirty = true; } } }
+  }
+  // the wood does not stop because one of them did
+  if (gameState !== 'play' || invOpen || dlgOpen){ for (const e of enemies) if (coopGhost(e) && !e.dead) ghostFoe(e, dt); if (boss && !boss.dead && coopGhost(boss) && gameState !== 'play') ghostBoss(dt); if (gameState !== 'play') for (const l of [toasts, floaters]) for (let i = l.length - 1; i >= 0; i--){ l[i].t += dt; if (l[i].t > (l === toasts ? 4 : 1.2)) l.splice(i, 1); } }
+  tagFoes();
+  for (const b of bolts) if (!b.net && !b.sent){ b.sent = 1; if (b.foe) COOP.tell('bolt', { x: r1(b.x), y: r1(b.y), vx: r1(b.vx), vy: r1(b.vy), l: r3(b.life), d: b.dmg }); }
+  for (const w of waves) if (!w.net && !w.sent){ w.sent = 1; COOP.tell('wave', { x: r1(w.x), y: r1(w.y), r: r1(w.r), sp: w.sp, mx: w.max, d: w.dmg, c: w.col }); }
+  for (const a of arrows) if (!a.net && !a.sent){ a.sent = 1; COOP.tell('shot', { x: r1(a.x), y: r1(a.y), h: r3(a.h), vx: r1(a.vx), vy: r1(a.vy), vh: r3(a.vh), a: r3(a.a), f: a.full ? 1 : 0 }); }
+  for (const s of starShots) if (!s.net && !s.sent){ s.sent = 1; COOP.tell('star', { x: r1(s.x), y: r1(s.y), vx: r1(s.vx), vy: r1(s.vy) }); }
+  if (boss && boss.own === COOP.me) for (const m of boss.embers) if (!m.sent){ m.sent = 1; COOP.tell('ember', { x: r1(m.x), y: r1(m.y) }); }
+  if (!COOP.mates.size) return;
+  if ((COOP.sendT -= dt) <= 0){ COOP.sendT = 0.062; coState(); }
+  if ((COOP.foeT -= dt) <= 0){ COOP.foeT = 0.085; COOP.foeN = ((COOP.foeN || 0) + 1) % 24; coFoes(!COOP.foeN); }
+  if ((COOP.handT -= dt) <= 0){ COOP.handT = 0.2; handOver(); }
+  if (COOP.host){
+    if ((COOP.skyT -= dt) <= 0){ COOP.skyT = 2; COOP.tell('sky', { tod: r3(ENV.tod), day: ENV.dayN, w: ENV.weather, wt: r1(ENV.weatherT) }); }
+    if (bossActive && boss && !boss.dead){ const any = !P.dead && inCourt(P) || [...COOP.mates.values()].some(m => !m.dead && inCourt(m)); COOP.emptyT = any ? 0 : COOP.emptyT + dt; if (COOP.emptyT > 6){ COOP.emptyT = 0; COOP.tell('bossoff', {}); CO_NEWS.bossoff(); } }
+  }
+}
+setInterval(() => {
+  const now = coNow();
+  for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); if (now - L.last > (L.open ? 12000 : 25000)) coLost(L); }
+  if (COOP.state === 'calling' && now - COOP.callT > 22000) coopFail('path');
+  if (COOP.on && COOP.host && !MEET.ws && ++MEET.again % 4 === 0) meetOpen(CO_ROOM + COOP.code, () => { COOP.state = 'open'; COOP.note = ''; coPanel(); }, () => { COOP.state = 'shut'; });
+}, 1000);
+/* a phone in a pocket: say so at once, and let the others look after the creatures */
+COOP.sleep = () => { if (COOP.on && COOP.mates.size){ handOver(); coState(); } };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const L of COOP.links.values()) L.last = coNow() - 6000; });
+addEventListener('pagehide', () => { if (COOP.on) coPost({ k: 'bye' }); });
+
+/* ---------------- seeing each other ---------------- */
+function drawMates(t){
+  if (!COOP.on || !COOP.mates.size || gameState === 'title') return;
+  const S = ['x', 'y', 'vx', 'vy', 'faceA', 'walk', 'dead', 'inv', 'sneak', 'sprint', 'guard', 'guardT', 'draw', 'atkT', 'atkDur', 'combo', 'spin', 'roll', 'rollBack', 'charge', 'lean', 'might', 'flurry', 'callT'], O = ['hairV', 'hairF', 'headW', 'gladT', 'gladC', 'cape', 'trail'], keep = {}, eq = equippedWeapon, nr = near;
+  for (const k of S.concat(O, 'lock', 'who', 'look')) keep[k] = P[k]; near = null;
+  for (const m of COOP.mates.values()){
+    if (dist2(m.x, m.y, keep.x, keep.y) > (46 * T) ** 2) continue;
+    for (const k of S.concat(O)) P[k] = m[k]; P.trail = m.trail || (m.trail = []); P.lock = null; P.who = m.hero; P.look = m.look; equippedWeapon = m.eq;
+    drawHero(t, false); for (const k of O) m[k] = P[k];
+    if (m.markT > 0){ const gy = groundAt(m.x, m.y), c = HEROES[m.hero].glow; fxGlow(m.x / T, gy + 2.6, m.y / T, 0.9, c, 0.5 * Math.min(1, m.markT)); fxStreak(m.x / T, gy + 5, m.y / T, 0, 4, 0, 0.10, c, 0.5 * Math.min(1, m.markT)); }
+  }
+  Object.assign(P, keep); equippedWeapon = eq; near = nr;
+}
+function drawCoopHUD(t){
+  if (!COOP.on || gameState === 'pause') return;
+  const u = HU(), list = [...COOP.mates.values()]; hud.save(); hud.textBaseline = 'alphabetic';
+  // a name over each head, and an arrow at the edge of sight when she is somewhere else
+  for (const m of list){
+    const c = HEROES[m.hero].tag, d = Math.hypot(m.x - P.x, m.y - P.y) / T, [x, y, b] = projectToScreen(m.x / T, groundAt(m.x, m.y) + (m.dead ? 1.0 : 1.86 * HEROES[m.hero].tall), m.y / T), seenIt = !b && x > 20 && x < VW - 20 && y > 20 && y < VH - 20;
+    hud.textAlign = 'center';
+    if (seenIt && d < 34){
+      hud.globalAlpha = clamp(1.5 - d / 34, 0.45, 1); hud.font = 'bold ' + Math.round(14 * u) + 'px Georgia'; shadowText(m.name, x, y - 12 * u, c);
+      const w = 44 * u, k = clamp(m.hp / m.maxhp, 0, 1); hud.fillStyle = 'rgba(8,8,12,0.7)'; hud.fillRect(x - w / 2 - 1, y - 8 * u, w + 2, 5 * u); hud.fillStyle = k > 0.3 ? '#e0566a' : '#ff8a3c'; hud.fillRect(x - w / 2, y - 7 * u, w * k, 3 * u);
+      if (m.dead || !m.live){ hud.font = 'italic ' + Math.round(13 * u) + 'px Georgia'; shadowText(m.dead ? 'needs a hand!' : 'resting', x, y - 28 * u, m.dead && Math.floor(t * 3) % 2 ? '#ffd0c0' : '#e8dcc0'); }
+    } else {
+      const a = wrapA(Math.atan2(m.y - P.y, m.x - P.x) - cam.yaw), up = upright(), rx = VW * (up ? 0.40 : touchUI ? 0.27 : 0.36), ry = VH * (up ? 0.26 : 0.33), ex = VW / 2 + Math.sin(a) * rx, ey = VH * (up ? 0.46 : 0.47) - Math.cos(a) * ry, p = 1 + (m.markT > 0 || m.dead ? 0.25 * Math.abs(Math.sin(t * 6)) : 0);
+      hud.globalAlpha = 0.9; hud.save(); hud.translate(ex, ey); hud.save(); hud.rotate(a); hud.fillStyle = c; hud.beginPath(); hud.moveTo(0, -21 * u * p); hud.lineTo(7 * u, -11 * u); hud.lineTo(-7 * u, -11 * u); hud.closePath(); hud.fill(); hud.restore();
+      hud.fillStyle = 'rgba(8,10,14,0.72)'; hud.beginPath(); hud.arc(0, 0, 11 * u * p, 0, 7); hud.fill(); hud.strokeStyle = m.dead ? '#ff6a4a' : c; hud.lineWidth = 2; hud.stroke(); hud.font = 'bold ' + Math.round(13 * u) + 'px Georgia'; hud.fillStyle = c; hud.fillText(HEROES[m.hero].letter, 0, 4.6 * u); hud.font = Math.round(10.5 * u) + 'px Georgia'; shadowText(Math.round(d) + '', 0, 22 * u, '#e8dcc0'); hud.restore();
+    }
+  }
+  hud.globalAlpha = 1; hud.textAlign = 'center';
+  const line = COOP.back ? 'Calling her back\u2026' : !list.length ? (COOP.host ? COOP.state === 'open' ? 'Code for your sisters:  ' + coShow(COOP.code) : 'Looking for the meeting place\u2026' : '') : '';
+  if (line){ hud.font = 'bold ' + Math.round(14 * Math.min(u, 1.1)) + 'px Georgia'; const w = hud.measureText(line).width + 26, y = upright() ? 176 + SAFE.t : 16 + SAFE.t, x = touchUI && !upright() ? VW * 0.44 : VW / 2; hud.fillStyle = 'rgba(8,10,16,0.62)'; rrect2(hud, x - w / 2, y - 4, w, 25, 12); hud.fill(); hud.fillStyle = '#f0e2b6'; hud.fillText(line, x, y + 13); }
+  hud.restore();
+}
+COOP.dots = dot => { if (COOP.on) for (const m of COOP.mates.values()) dot(m.x / T * 2, m.y / T * 2, m.dead ? '#ff6a4a' : HEROES[m.hero].tag, 5); };
+
+/* ---------------- the page where they find each other ---------------- */
+const coEl = $id('coop');
+const coLinkText = () => (/^https?:$/.test(location.protocol) ? location.origin + location.pathname : CO_PAGE) + '#join=' + COOP.code;
+function coOpen(page){ COOP.panel = page; COOP.note = ''; coPanel(true); }
+function coPanel(fresh){
+  const pg = COOP.panel; coEl.classList.toggle('hidden', !pg); if (!pg){ coEl.innerHTML = ''; coEl.dataset.pg = ''; return; }
+  const old = coEl.querySelector('input'), typed = old ? old.value : COOP.typed || ''; coEl.innerHTML = ''; coEl.dataset.pg = pg;
+  const add = (tag, cls, txt, to) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; (to || coEl).appendChild(e); return e; };
+  const btn = (txt, sub, fn, cls, to) => { const b = add('button', 'btn ' + (cls || ''), txt, to); if (sub) add('small', '', sub, b); b.addEventListener('click', () => { wakeAudio(); fn(); }); return b; };
+  const who = () => { const r = add('div', 'row'); add('span', 'lbl', 'You are', r); for (const h of HERO_IDS){ const b = btn(HEROES[h].name, '', () => { chooseHero(h); syncUI(); coPanel(); }, LOOK.hero === h ? 'sel' : '', r); b.dataset.hero = h; } };
+  if (pg === 'home'){
+    add('h2', '', 'PLAY TOGETHER'); add('p', '', 'Up to three sisters in one wood, each on her own computer, iPad or phone. One of you starts. The others join her.'); who();
+    const sv = peekSave(); if (sv) btn('Start from my saved journey', 'day ' + sv.env.dayN + ', ' + clock(sv.env.tod), () => coStart(true), 'big'); btn(sv ? 'Start a new journey' : 'Start a journey', 'you get a code for your sisters', () => coStart(false), 'big');
+    btn('Join a sister', 'type the code she gives you', () => coOpen('join'), 'big'); btn('Back', '', () => { COOP.panel = ''; coPanel(); });
+  } else if (pg === 'join'){
+    add('h2', '', 'JOIN A SISTER'); who(); const i = add('input'); i.maxLength = 8; i.placeholder = 'CODE'; i.value = typed; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('autocapitalize', 'characters'); i.setAttribute('aria-label', 'Code');
+    i.addEventListener('input', () => { const c = coCode(i.value); COOP.typed = i.value = c.length > 3 ? coShow(c) : c; }); for (const ev of ['keydown', 'keyup']) i.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') coopJoin(i.value); });
+    const b = btn(COOP.state === 'calling' ? 'Looking\u2026' : 'Join \u2794', '', () => coopJoin(i.value), 'big'); b.disabled = COOP.state === 'calling'; add('p', 'note', COOP.note); btn('Back', '', () => { if (COOP.state === 'calling'){ COOP.state = ''; coCut(); } coOpen('home'); });
+    if (fresh && !touchUI && !typed) i.focus();
+  } else if (pg === 'code'){
+    add('h2', '', 'YOUR CODE'); add('div', 'code', COOP.state === 'opening' ? '\u2026' : coShow(COOP.code)); add('p', '', 'Your sisters open the game, choose \u201CPlay together\u201D and type this code. Or send them the link: it carries the code.');
+    btn(touchUI && navigator.share ? 'Send the link' : 'Copy the link', '', coShare, 'big'); if (COOP.note) add('p', 'note', COOP.note);
+    const l = add('div', 'here'); add('span', '', heroName() + ' (you)', l).style.color = HEROES[LOOK.hero].tag; for (const m of COOP.mates.values()) add('span', '', m.name, l).style.color = HEROES[m.hero].tag; if (COOP.mates.size < CO_MAX - 1) add('span', 'wait', 'waiting\u2026', l);
+    btn(COOP.fresh ? 'Set out \u2794' : 'Back to the wood \u2794', 'sisters can join at any time', () => { COOP.fresh = false; COOP.panel = ''; coPanel(); gameState = 'play'; if (everLocked) grabMouse(); }, 'big main');
+  }
+}
+function coStart(saved){ const h = LOOK.hero; if (saved && continueGame()) chooseHero(h); else startGame(); gameState = 'pause'; COOP.fresh = true; COOP.panel = 'code'; coopHost(); }
+/* from the pause screen: open the wood she is already walking in */
+function coInvite(){ if (gameState !== 'pause') return; if (COOP.borrowed && !COOP.on){ coSay('This journey is kept with your sister. Only she can open it.'); return; } COOP.panel = 'code'; COOP.fresh = false; if (!COOP.on) coopHost(); else coPanel(); }
+async function coShare(){
+  const url = coLinkText(), done = s => { COOP.note = s; coPanel(); };
+  if (touchUI && navigator.share){ try { await navigator.share({ title: 'The Legend of E.V.A.', text: 'Come and play! The code is ' + coShow(COOP.code), url }); } catch (e){} return; }
+  try { await navigator.clipboard.writeText(url); done('The link is copied. Paste it in a message to them.'); }
+  catch (e){ const i = document.createElement('textarea'); i.value = url; document.body.appendChild(i); i.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (err){} i.remove(); done(ok ? 'The link is copied. Paste it in a message to them.' : url); }
+}
+COOP.keys = code => { if (code === 'Escape' || code === 'Enter' && COOP.panel === 'code'){ if (COOP.panel === 'code'){ COOP.fresh = false; COOP.panel = ''; coPanel(); gameState = 'play'; } else if (COOP.panel === 'join'){ if (COOP.state === 'calling'){ COOP.state = ''; coCut(); } coOpen('home'); } else { COOP.panel = ''; coPanel(); } } };
+$id('btnTog').addEventListener('click', () => { wakeAudio(); coOpen('home'); });
+{ const m = /[#&]join=([A-Za-z0-9-]+)/.exec(location.hash); if (m){ COOP.typed = coShow(coCode(m[1])); COOP.panel = 'join'; coPanel(); } }
 
 $id('btnUpright').addEventListener('click', () => { document.body.classList.add('upright'); wakeAudio(); });
 $id('invClose').addEventListener('click', () => { if (invOpen) toggleInv(); });
