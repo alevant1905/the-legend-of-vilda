@@ -55,9 +55,10 @@ each has the game open and is online.
 - Balo is tougher when more of them come, and he does not chase the same one for ever.
 - The journey is kept on the machine of the girl who started it. If the line breaks, the game finds its way back by itself.
 
-How it works: the public PeerJS meeting server introduces the machines, using only the code. After that they talk
-directly to each other (WebRTC). Where a router, phone or computer does not allow that, the messages go the long way
-round, through a free public message exchange (EMQX or HiveMQ). They are encrypted with a key made from the code, so the
+How it works: the machines are introduced at several public places at once, using only the code: the PeerJS meeting
+server, and the message exchanges named below, where the introduction is encrypted. After that they talk directly to
+each other (WebRTC). Where a router, phone or computer does not allow that, the messages go the long way
+round, through a free public message exchange (EMQX, HiveMQ or Eclipse). They are encrypted with a key made from the code, so the
 exchange cannot read them. Those exchanges are meant for light use and promise nothing, so it is the second choice. If joining fails, the page
 says why, with a line of details in small print. Nobody types messages, and no photographs or names other
 than Emy, Vilda and Athena are sent. Each creature is run by the machine of the nearest player, so dodging and
