@@ -178,6 +178,13 @@
   #coop .code{ font:bold 44px/1.2 ui-monospace,Menlo,Consolas,monospace; letter-spacing:5px; color:#ffe9a0; margin:4px 0; user-select:text; -webkit-user-select:text; }
   #coop input{ width:100%; box-sizing:border-box; font:bold 30px ui-monospace,Menlo,Consolas,monospace; letter-spacing:6px; text-align:center; text-transform:uppercase; padding:8px; margin:6px 0 4px; border-radius:10px; border:1.5px solid rgba(232,184,74,0.6); background:rgba(0,0,0,0.35); color:#ffe9a0; }
   #coop .here{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; font-size:15px; margin:10px 0 4px; } #coop .here .wait{ color:#9a8f6a; font-style:italic; }
+  #tale{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:min(560px, calc(100vw - 28px)); max-height:calc(100dvh - 16px); overflow-y:auto; box-sizing:border-box; z-index:9; padding:18px 30px 18px; text-align:center; color:#3a2c18; font-family:Georgia,serif;
+    background:radial-gradient(ellipse at 50% 30%, #fbf1d6, #ecd9ae 78%, #d9c08c); border:2px solid #a8823e; border-radius:12px; box-shadow:0 0 0 5px rgba(20,14,6,0.55), 0 18px 60px rgba(0,0,0,0.75); animation:taleIn .45s cubic-bezier(.2,.9,.3,1); touch-action:pan-y; }
+  @keyframes taleIn{ from{ opacity:0; transform:translate(-50%,-46%) scale(.97); } to{ opacity:1; transform:translate(-50%,-50%) scale(1); } }
+  #tale svg{ display:block; width:210px; max-width:60%; margin:0 auto 2px; background:radial-gradient(ellipse at 50% 50%, #1c2a22, #101a16); border-radius:12px; } #tale h2{ margin:10px 0 8px; font-size:25px; color:#7a4a12; letter-spacing:.5px; }
+  #tale p{ margin:0 auto 12px; font-size:18.5px; line-height:1.5; max-width:470px; } #tale .dots{ font-size:12px; letter-spacing:4px; color:#a8823e; margin-bottom:8px; }
+  #tale .btn{ color:#fff6dd; background:#6b4a1c; border-color:#4a3210; } #tale .btn.big{ width:auto; min-width:210px; min-height:44px; padding:10px 24px; font-size:17px; margin:0; } #tale .btn.skip{ background:none; border:none; color:#8a6a34; margin-left:10px; min-height:44px; }
+  @media (max-height:520px){ #tale{ padding:10px 22px; } #tale svg{ width:130px; } #tale h2{ font-size:19px; margin:5px 0 4px; } #tale p{ font-size:15.5px; line-height:1.38; margin-bottom:7px; } }
   #btnTog{ position:fixed; right:26px; bottom:26px; z-index:5; font-size:17px; padding:11px 20px; border-radius:12px; background:rgba(18,20,12,0.82); } #btnTog small{ display:block; font-size:12px; color:#c6b98c; margin-top:2px; }
   #boot{ position:fixed; inset:0; z-index:30; background:#05070c; color:#e8b84a; font-family:Georgia,serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .5s; pointer-events:none; }
   #boot b{ font-size:clamp(22px,5vmin,40px); letter-spacing:3px; } #boot span{ color:#b9d4b9; font-style:italic; font-size:16px; }
@@ -258,6 +265,7 @@
   </div>
   <button id="btnTog" class="btn hidden">Play together<small>each on her own machine (T)</small></button>
   <div id="coop" class="panel hidden"></div>
+  <div id="tale" class="hidden" role="dialog" aria-label="The story"></div>
   <input type="file" id="faceFile" accept="image/*" class="hidden">
   <div id="lb"></div>
   <div id="vig"></div>
@@ -715,6 +723,7 @@ const GRASS=0, TREE=1, WATER=2, PATH=3, ROCK=4, WALL=5, FLOOR=6, DOOR=7, BRIDGE=
 const solidCode = c => c === TREE || c === WATER || c === ROCK || c === WALL || c === DOOR;
 
 let grid, pathMask, clearMask;
+let briar = null, briarOpen = [false, false];      // the ring of thorns, laid over the map while the Vine sleeps
 let gameState = 'title';
 let gameTime = 0, kills = 0, rupees = 0, hasKey = false;
 let bossActive = false, bossDead = false, bossIntroT = 0;
@@ -8264,6 +8273,7 @@ function spawnWorld(){
 function gridAt(px, py){
   const x = Math.floor(px / T), y = Math.floor(py / T);
   if (x < 0 || y < 0 || x >= MW || y >= MH) return TREE;
+  if (briar !== null){ const b = briar[y * MW + x]; if (b && !(b > 1 && briarOpen[b - 2])) return WALL; }
   return grid[y * MW + x];
 }
 function boxSolid(px, py, r){
@@ -8289,8 +8299,7 @@ function onBossDead(){
   grid[ARENA.doorY * MW + ARENA.doorX] = FLOOR;
   cam.shake = 0.7;
   AU.fanfare(); Music.stop();
-  triforce = { x: ARENA.cx * T + 16, y: ARENA.cy * T + 16, t: 0 };
-  toast('The Dark Boar is vanquished! Claim the Triforce of Courage!');
+  sagaFall();
 }
 
 /* directional impact burst: sparks fly away from the blow, like real force */
@@ -8550,19 +8559,19 @@ function update(dt){
   const doorTile = grid[ARENA.doorY * MW + ARENA.doorX];
   if (doorTile === DOOR && !bossActive){
     if (Math.abs(P.x - (ARENA.doorX * T + 16)) < 44 && Math.abs(P.y - (ARENA.doorY * T + 16)) < 52){
-      if (hasKey){
+      if (hasKey && SAGA.seals){
         grid[ARENA.doorY * MW + ARENA.doorX] = FLOOR;
         hasKey = false; AU.unlock(); cam.shake = 0.3;
         toast('The ancient gate rumbles open...'); COOP.tell('gate');
         spawnParticles(ARENA.doorX * T + 16, ARENA.doorY * T + 16, 30, col(122, 216, 255));
-      } else if (srand() < dt * 1.5) toast('The gate is sealed. A key must be hidden somewhere in the woods...');
+      } else if (SAGA.seals && srand() < dt * 1.5) toast('The seals are gone, but the old lock holds. The moblins in the western glade have the key.');
     }
   }
 
   // boss trigger
   if (!bossActive && !bossDead){
     const gx = Math.floor(P.x / T), gy = Math.floor(P.y / T);
-    if (gx >= ARENA.x0 + 1 && gx <= ARENA.x1 - 1 && gy >= ARENA.y0 + 1 && gy <= ARENA.y1 - 1){
+    if (gx >= ARENA.x0 + 1 && gx <= ARENA.x1 - 1 && gy >= ARENA.y0 + 1 && P.y < ARENA.doorY * T - 14){
       bossActive = true;
       if (!COOP.on) grid[ARENA.doorY * MW + ARENA.doorX] = DOOR;      // with sisters on the way the gate stays open
       boss = makeBoss(); boss.state = 'awaken'; boss.t = 0; COOP.wakeBoss();
@@ -8575,6 +8584,7 @@ function update(dt){
 
   updateEnemies(edt);
   updateProjectiles(dt, edt);
+  if (!COOP.on) sagaTick(dt);
 
   // Baba Yaga's hut: the forest announces itself on a first visit, and the window answers
   // once Vilda steps up to the door
@@ -8676,8 +8686,8 @@ function update(dt){
   // triforce
   if (triforce){
     triforce.t += dt;
-    if (dist2(triforce.x, triforce.y, P.x, P.y) < 24 * 24){
-      gameState = 'win'; Music.stop(); AU.fanfare(); COOP.tell('win');
+    if (triforce.t > 2.2 && dist2(triforce.x, triforce.y, P.x, P.y) < 26 * 26){      // a moment to look at it first
+      COOP.tell('win'); sagaWin();
     }
   }
 
@@ -9205,7 +9215,7 @@ function bankOf(o, moving){
 function buildDynamicScene(t){
   const U = 1 / T;
   drawHero(t, firstPerson && gameState === 'play');   // in first person only her hands and what they hold
-  drawMates(t);
+  drawMates(t); sagaDraw(t);
   drawFoes(t);
   drawProjectiles(t);
   drawWorldLoop(t);
@@ -9496,7 +9506,7 @@ function buildDynamicScene(t){
   // triforce
   if (triforce){
     const gy = groundAt(triforce.x, triforce.y);
-    drawMesh('triforce', triforce.x * U, gy + 0.8 + Math.sin(triforce.t * 3) * 0.1, triforce.y * U, triforce.t * 1.5, 1.4, null);
+    drawWhole(t, triforce.x * U, gy + 1.0 + Math.sin(triforce.t * 3) * 0.1, triforce.y * U);
   }
   // particles as small cubes; p.h lifts a particle above the ground so impact sparks can
   // live at chest height instead of every hit reading as a puff of ankle dust
@@ -9757,7 +9767,7 @@ function drawHUD(t){
     hud.textAlign = 'left';
   }
   const dot = (wx, wy, colr, s) => { hud.fillStyle = colr; hud.fillRect(mx + wx - s / 2, my + wy - s / 2, s, s); };
-  drawMapPins(mx, my, dot);
+  drawMapPins(mx, my, dot); sagaPins(mx, my);
   for (const e of enemies) if (!e.dead && !e.beaten && e.state !== 'sleep' && (e.alert || dist2(e.x, e.y, P.x, P.y) < (8 * T) ** 2)) dot(e.x / T * 2, e.y / T * 2, e.alert ? '#ff4a3a' : '#d08a70', 3);
   /* cont133: the wood's landmarks rest on the map like pins — Baba's izba, the old watchtower,
      the abandoned camp, the fairy ring, the standing circle. Gold means someone lives here. */
@@ -9792,12 +9802,7 @@ function drawHUD(t){
   // quest tracker under the minimap: one line, always the next thing worth doing
   {
     let obj = null, objT = null;
-    if (bossDead && !triforce) obj = 'The wood is safe, and hers to wander';
-    else if (bossDead){ obj = 'Claim the Triforce of Courage'; objT = triforce; }
-    else if (boss && !boss.dead){ obj = 'Defeat Balo, Lord of the Dark Woods'; objT = boss; }
-    else if (hasKey){ obj = 'The ancient gate waits in the north'; objT = { x: (ARENA.doorX + 0.5) * T, y: (ARENA.doorY + 0.5) * T }; }
-    else if (chest && !chest.opened){ obj = campsDone.chest ? 'Open the chest — the key is inside' : 'Drive the moblins from the chest glade'; objT = chest; }
-    else { obj = 'Follow the lantern trail north'; objT = { x: (ARENA.doorX + 0.5) * T, y: (ARENA.doorY + 0.5) * T }; }
+    { const g = sagaGoal(); obj = g.txt; objT = g.p; }
     /* cont115: how far it lies, in the wood's own measure — paces, not metres */
     if (objT){
       const pd = Math.hypot(objT.x - P.x, objT.y - P.y) / T;
@@ -9843,12 +9848,12 @@ function drawHUD(t){
     hud.restore();
   }
 
-  drawWorldHUD(t); drawCoopHUD(t); drawTouch(t);
+  sagaHUD(t); drawWorldHUD(t); drawCoopHUD(t); drawTouch(t);
 
   // boss bar
   if (bossActive && boss && !boss.dead && COOP.nearBoss()){
     // under the thumbs is no place for it: with on-screen controls it hangs at the top
-    const w = touchUI ? clamp(VW * 0.34, 200, 420) : 420, bx = (VW - w) / 2, by = touchUI ? (upright() ? 222 : VW < 1000 ? 82 : 30) + SAFE.t : VH - 40;
+    const w = touchUI ? clamp(VW * 0.34, 200, 420) : 420, bx = (VW - w) / 2, by = touchUI ? upright() ? 222 + SAFE.t : Math.max((VW < 1000 ? 82 : 30) + SAFE.t, sagaStrip ? sagaFoot + 24 : 0) : VH - 40;
     hud.fillStyle = 'rgba(8,8,14,0.75)';
     rrect2(hud, bx - 8, by - 16, w + 16, 34, 8); hud.fill();
     hud.strokeStyle = '#c9a24d'; hud.lineWidth = 1.5; hud.stroke();
@@ -10182,18 +10187,16 @@ function drawWinAt(t){
   hud.translate(VW / 2, 140);
   const pulse = 1 + Math.sin(t * 4) * 0.05;
   hud.scale(pulse, pulse);
-  hud.fillStyle = '#ffd84a'; hud.strokeStyle = '#8a6a10'; hud.lineWidth = 1;
-  hud.beginPath(); hud.moveTo(0, -40); hud.lineTo(35, 20); hud.lineTo(-35, 20); hud.closePath(); hud.fill(); hud.stroke();
-  hud.fillStyle = '#ffe98a';
-  hud.beginPath(); hud.moveTo(0, -40); hud.lineTo(17.5, -10); hud.lineTo(-17.5, -10); hud.closePath(); hud.fill();
+  for (const [l, i] of [['E', 0], ['V', 1], ['A', 2]]){ const x = (i - 1) * 24, y = i === 1 ? -20 : 14; hud.fillStyle = SAGA_CSS[i]; hud.globalAlpha = 0.30; hud.beginPath(); hud.arc(x, y, 30, 0, 7); hud.fill(); hud.globalAlpha = 1; hud.strokeStyle = SAGA_CSS[i]; hud.lineWidth = 3; hud.stroke(); }
+  hud.textAlign = 'center'; hud.font = 'bold 26px Georgia'; for (const [l, i] of [['E', 0], ['V', 1], ['A', 2]]){ hud.fillStyle = '#fff6dd'; hud.fillText(l, (i - 1) * 32, i === 1 ? -20 : 25); }
   hud.restore();
   hud.save();
   hud.shadowColor = 'rgba(255,210,80,0.7)'; hud.shadowBlur = 20;
   hud.font = 'bold 44px Georgia'; hud.fillStyle = '#ffe9a0';
-  hud.fillText(asHero('VILDA CLAIMS THE TRIFORCE'), VW / 2, 250);
+  hud.fillText('THE LIGHT IS WHOLE', VW / 2, 250);
   hud.restore();
   hud.font = 'italic 20px Georgia'; hud.fillStyle = '#d8c8a0';
-  hud.fillText('...and the Hidden Wood is saved. The End.', VW / 2, 290);
+  hud.fillText(upright() ? 'Carried by Emy, Vilda and Athena. The End.' : 'Emy, Vilda and Athena carried it together, and the Hidden Wood is saved. The End.', VW / 2, 290);
   const mm = Math.floor(gameTime / 60), ss = Math.floor(gameTime % 60);
   hud.font = '17px Georgia'; hud.fillStyle = '#b8a880';
   hud.fillText('Time: ' + mm + ':' + String(ss).padStart(2, '0') + '    Foes vanquished: ' + kills + '    Rupees: ' + rupees, VW / 2, 335);
@@ -10227,6 +10230,7 @@ function drawWinAt(t){
 
 /* ---------------- state transitions ---------------- */
 function onPress(code){
+  if (taleOpen){ taleKey(code); return; }
   if (COOP.panel){ COOP.keys(code); return; }
   if (dlgOpen && dlgOpen.menu){
     const m = /^(?:Digit|Numpad)([1-9])$/.exec(code);
@@ -10303,7 +10307,7 @@ function onPress(code){
 { const f = AU.fanfare; AU.fanfare = function(){ P.gladT = 2.6; return f.apply(this, arguments); }; }     // good news shows on her face
 function clearDialogs(){ invOpen = false; invEl.classList.add('hidden'); mouseL = mouseR = false; }
 function startGame(){
-  COOP.borrowed = false;
+  COOP.borrowed = false; briar = null;
   genMap();
   _seed = (Date.now() % 0x7ffffffe) | 0; if (_seed === 0) _seed = 12345; // fresh randomness each playthrough
   if (!staticSectors) buildStaticWorld();
@@ -10311,7 +10315,7 @@ function startGame(){
   spawnWorld();
   gameState = 'play';
   Music.start();
-  toast('Explore the woods. Somewhere a key is hidden...');
+  sagaReset(); toast('A tall light stands over the meadow. Go and see!');
   clearDialogs();
 }
 
@@ -10810,7 +10814,7 @@ function swingLands(spin){
   hitProps(reach, half);
   return any;
 }
-const heroPower = () => (WEAPONS[equippedWeapon] || WEAPONS[0]).dmg + P.dmgBonus + P.whet + (P.might > 0 ? 1 : 0);
+const heroPower = () => ((WEAPONS[equippedWeapon] || WEAPONS[0]).dmg + P.dmgBonus + P.whet + (P.might > 0 ? 1 : 0)) * (sagaBond() ? 1.25 : 1);
 function heroCombat(dt){
   P.inv = Math.max(0, P.inv - dt);
   P.atkCd = Math.max(0, P.atkCd - dt);
@@ -11093,7 +11097,7 @@ function drawHero(t, fp){
   // idle breath: a slow, tiny rise and fall — a perfectly still character reads as a statue
   const breathe = run > 0.1 || act ? 0 : Math.sin(t * 1.9) * 0.005 + Math.sin(t * 0.43) * 0.0022;
   const ry = Math.PI / 2 - P.faceA, who = P.who || LOOK.hero, vs = (1.2 + breathe * 1.2) * HEROES[who].tall;
-  const tint = P.inv > 0.05 && !window.__GOD && Math.floor(t * 18) % 2 === 0 ? [1.6, 0.7, 0.7] : null;
+  const tint = P.echo ? [0.95, 1.12, 1.30] : P.inv > 0.05 && !window.__GOD && Math.floor(t * 18) % 2 === 0 ? [1.6, 0.7, 0.7] : null;
   const sp = swingPose();
   const spinA = P.spin > 0 ? sp.a - P.faceA : 0;
   const twist = act && P.spin <= 0 ? (P.combo === 2 ? 0 : (P.combo === 0 ? 1 : -1) * lerp(0.35, -0.30, sp.e)) : 0;
@@ -11237,7 +11241,7 @@ const BODY = {
 };
 function makeFoe(kind, x, y, extra){
   const b = BODY[kind], hp = Math.max(1, b.hp * DIFF().foe);
-  return Object.assign({ kind, x, y, hx: x, hy: y, hp, maxhp: hp, r: b.r, t: srand() * 2, dir: srand() * 6.28, state: 'idle',
+  return Object.assign({ kind, x, y, hx: x, hy: y, seenX: x, seenY: y, hp, maxhp: hp, r: b.r, t: srand() * 2, dir: srand() * 6.28, state: 'idle',
     kx: 0, ky: 0, mvx: 0, mvy: 0, lastSwing: -1, hurtT: 0, dead: false, stunT: 0, aware: 0, alert: false, lost: 0, barT: 0,
     cd: 0.6 + srand(), side: srand() < 0.5 ? 1 : -1, walk: srand() * 9, ph: srand() * 7, h: 0 }, extra || {});
 }
@@ -11566,13 +11570,14 @@ function damageEnemy(e, dmg, fromX, fromY, o){
     else if (back) dmg *= 1.5;
     else { dmg *= 0.18; clang = true; if (!e.hint){ e.hint = true; toast('Its stone turns the blade! But something glows between its shoulders...'); } }
   } else if (e.kind === 'boss'){
-    if (e.stunT > 0) dmg *= 2.0;
+    if (bossShade()){ dmg *= 0.02; clang = true; label = '#b79cff'; if (SAGA.patT <= 0){ SAGA.patT = 4; toast('The dark closes over the wound. Light the three letters!'); } }
+    else if (e.stunT > 0) dmg *= 2.0;
     else {
       if (o.arrow && e.state === 'charge' && o.full && Math.abs(wrapA(a + Math.PI - e.dir)) < 0.7){ if (coopGhost(e)) o.daze = 1.9; else bossStun(1.9); toast('Right between the eyes! Balo stumbles!'); label = '#ffd36a'; }
       else { dmg *= 0.5; if (o.heavy) dmg *= 1.3; else clang = !o.bolt; if (!e.hint && e.hp < e.maxhp * 0.92){ e.hint = true; toast('His hide is like armour. Make him charge into the wall!'); } }
     }
   } else if (e.stunT > 0.35) dmg *= 1.25;
-  e.hp -= dmg; e.hurtT = 0.15; e.barT = 4;
+  e.hp -= dmg; if (e.kind === 'boss' && SAGA.broken < 2) e.hp = Math.max(e.hp, e.maxhp * 0.3); e.hurtT = 0.15; e.barT = 4;      // the dark must be torn twice before he can be freed
   raiseAlarm(e, true); e.lost = 0; e.seenX = P.x; e.seenY = P.y;
   const heavy = e.kind === 'boss' ? 0 : e.kind === 'sentinel' ? 20 : e.kind === 'brute' ? 90 : e.kind === 'chief' ? 110 : 190;
   e.kx += Math.cos(a) * heavy * (o.heavy ? 1.7 : 1); e.ky += Math.sin(a) * heavy * (o.heavy ? 1.7 : 1);
@@ -11992,6 +11997,7 @@ function findNear(){
   let bd = 1e9; const C = (x, y, r, label, act) => { const d = Math.hypot(x - P.x, y - P.y); if (d < r && d - r * 0.5 < bd){ bd = d - r * 0.5; near = { x, y, label, act }; } };
   for (const f of fires) C(f.x, f.y, 50, f.lit ? 'Rest by the fire' : 'Light the fire', () => f.lit ? fireMenu(f) : lightFire(f));
   if (tolla) C(tolla.x, tolla.y, 58, 'Trade with Tolla', shopMenu);
+  sagaNear(C);
   for (const f of forage) if (!f.gone && !(f.kind === 'moonbloom' && ENV.night < 0.35)) C(f.x, f.y, 34, FOODS[f.kind].verb, () => pick(f));
   for (const l of LAMPS) if (l.out && !l.lit) C(l.x * T, l.z * T, 46, 'Relight the lantern', () => relight(l));
   if (COOP.on) for (const m of COOP.mates.values()) if (m.dead){ const d = Math.hypot(m.x - P.x, m.y - P.y); if (d < 58) near = { x: m.x, y: m.y, label: 'Help ' + m.name + ' up', act: () => { COOP.tell('up', { to: m.id }); m.dead = false; AU.heart(); P.gladT = 2; spawnRing(m.x, m.y, 14, col(255, 190, 200), 1.8); } }; }
@@ -12154,7 +12160,7 @@ const HERO_KEYS = ['hp', 'maxhp', 'dmgBonus', 'spdMul', 'ringHeal', 'clover', 'f
 const BEASTS = () => ({ cheb, ham, mice, gruff, foxA, owlA, snakeA });
 function snapshot(){
   const hero = {}; for (const k of HERO_KEYS) hero[k] = P[k];
-  return { v: 1, when: Date.now(), who: LOOK.hero, hero, x: P.x, y: P.y, face: P.faceA, rupees, kills, gameTime, hasKey, bossDead, chest: chest.opened, gate: gridAt(ARENA.doorX * T + 16, ARENA.doorY * T + 16) !== DOOR,
+  return { v: 1, when: Date.now(), who: LOOK.hero, tale: sagaPack(), hero, x: P.x, y: P.y, face: P.faceA, rupees, kills, gameTime, hasKey, bossDead, chest: chest.opened, gate: gridAt(ARENA.doorX * T + 16, ARENA.doorY * T + 16) !== DOOR,
     weapons: ownedWeapons.slice(), eq: equippedWeapon, magic: foundMagic.slice(), trinkets: TRINKETS.slice(), diff: diffKey,
     env: { tod: ENV.tod, dayN: ENV.dayN, weather: ENV.weather, weatherT: ENV.weatherT }, bag, meals, tally, questDone, hinted, campsDone, stock, mapAll, relit, lampGoal, lastFire,
     fires: fires.map(f => [f.x, f.y, f.lit ? 1 : 0]), lamps: LAMPS.map(l => (l.lit ? 1 : 0) + (l.out ? 2 : 0)), seen: packBits(seen), tolla: [tolla.x, tolla.y],
@@ -12191,6 +12197,7 @@ function applySave(s){
   if (s.triforce) triforce = { x: s.triforce[0], y: s.triforce[1], t: 0 };
   pickups = s.pickups.map(p => Object.assign(p, { t: 0 }));
   enemies = s.foes.map(e => { const f = makeFoe(e[0], e[1], e[2], e[4] ? { camp: e[4] } : null); f.hp = f.maxhp * e[3]; if (f.kind === 'sentinel') f.state = 'sleep'; return f; });
+  sagaLoad(s);
 }
 function continueGame(){
   const s = peekSave(); if (!s) return false;
@@ -12359,7 +12366,7 @@ function drawWorldHUD(t){
     hud.font = 'bold ' + Math.round(15 * u) + 'px Georgia'; const w = hud.measureText(near.label).width + 48 * u, x = VW / 2 - w / 2, yy = VH * 0.735;
     hud.fillStyle = 'rgba(8,10,14,0.66)'; rrect2(hud, x - 8 * u, yy - 17 * u, w + 16 * u, 34 * u, 17 * u); hud.fill(); const kw = keycap('E', x, yy, u); hud.font = 'bold ' + Math.round(15 * u) + 'px Georgia'; hud.fillStyle = '#f4ecd2'; hud.fillText(near.label, x + kw + 9 * u, yy + 5 * u);
   }
-  if (live && hintNow && !dlgOpen && !invOpen){
+  if (live && hintNow && !sagaStrip && !dlgOpen && !invOpen){
     const k = clamp(Math.min(hintT * 2.5, (7 - hintT) * 2.5), 0, 1); hud.save(); hud.globalAlpha = k; hud.font = Math.round(15.5 * u) + 'px Georgia'; hud.textAlign = 'center';
     const words = hintNow.split(' '), lines = ['']; for (const w of words){ const l = lines[lines.length - 1]; if (hud.measureText(l + ' ' + w).width > Math.min(VW * (upright() ? 0.74 : touchUI && VW < 1000 ? 0.42 : 0.52), 640)) lines.push(w); else lines[lines.length - 1] = l ? l + ' ' + w : w; }
     const w = Math.max(...lines.map(l => hud.measureText(l).width)) + 44 * u, h = lines.length * 21 * u + 18 * u, y0 = upright() ? (bossActive ? 256 : 206) + SAFE.t : VH * (touchUI ? (bossActive && VW < 1000 ? 0.32 : 0.19) : 0.13); hud.fillStyle = 'rgba(10,14,12,0.72)'; rrect2(hud, VW / 2 - w / 2, y0, w, h, 10); hud.fill(); hud.fillStyle = '#e8b84a'; hud.fillRect(VW / 2 - w / 2, y0 + 8, 3, h - 16);
@@ -12396,7 +12403,7 @@ function satchelRows(){
   return r;
 }
 function journalRows(){
-  const main = bossDead ? ['Claim the Triforce of Courage', 'It waits on the throne stone in the northern court.'] : grid[ARENA.doorY * MW + ARENA.doorX] !== DOOR || hasKey ? ['Balo, Lord of the Dark Woods', 'The gate stands in the north. His hide is armour: make him charge the wall, and strike while he is dazed.'] : ['The key to the ancient gate', 'It is locked in a chest in a western glade, and moblins have made their camp around it.'];
+  const main = [sagaGoal().txt, SAGA.mended ? 'One light, with three hearts. Balo keeps it, and asks for help when it is heavy.' : 'The light of the wood broke in three: the Ember, the Vine and the Aurora. Each asks for something nobody can do alone. ' + (SAGA.lights.filter(Boolean).length ? 'Awake: ' + SAGA_NAME.filter((_, i) => SAGA.lights[i]).join(', ') + '. ' : '') + 'A sister who is not here can still help: leave her light where she is needed.'];
   return [{ icon: gemSVG('goldegg'), name: main[0], sub: 'THE MAIN ROAD', desc: main[1] }].concat(QUESTS.map(q => { const n = Math.min(q.goal, q.now()), d = questDone[q.id]; return { icon: gemSVG(d ? 'clover' : 'moonstone'), name: q.name, sub: d ? 'COMPLETE' : n + ' OF ' + q.goal, desc: q.desc + ' Reward: ' + q.prize + '.', frac: n / q.goal, dim: d }; }));
 }
 function renderRows(rows, listEl, detEl, empty){
@@ -12410,7 +12417,7 @@ function renderRows(rows, listEl, detEl, empty){
 
 /* ---------------- hands on the controls ---------------- */
 let noLock = false, everLocked = false;     // some browsers and frames refuse the pointer lock: then dragging steers instead
-const wantsLock = () => gameState === 'play' && !dlgOpen && !invOpen && !shotMode;
+const wantsLock = () => gameState === 'play' && !taleOpen && !dlgOpen && !invOpen && !shotMode;
 function grabMouse(){
   if (touchUI || noLock || document.pointerLockElement === huc || !huc.requestPointerLock) return;
   try { const p = huc.requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = !everLocked; }); } catch (e){ noLock = !everLocked; }
@@ -12486,8 +12493,8 @@ function frame(now){
     else if (PH_LOADED >= PH_COUNT || now - PH_T0 > 6000) PHMIX = Math.min(1, PHMIX + dt * 2.2);
   }
 
-  if (gameState === 'play' && !invOpen) update(dt);
-  coopTick(dt);
+  if (gameState === 'play' && !invOpen && !taleOpen) update(dt);
+  coopTick(dt); if (COOP.on) sagaTick(dt);
 
   if (gameState === 'title'){
     if (!grid){ genMap(); buildStaticWorld(); buildMinimap(); spawnWorld(); }
@@ -12909,13 +12916,13 @@ const liftTouch = e => {
 addEventListener('pointerup', liftTouch); addEventListener('pointercancel', liftTouch);
 // no pinch-zoom, double-tap zoom, text loupe or rubber-banding over the game itself; panels still scroll
 stage.addEventListener('touchstart', e => { if (onWorld(e)) e.preventDefault(); }, { passive: false });
-document.addEventListener('touchmove', e => { if (!(e.target.closest && e.target.closest('.panel, #inv, #dlg'))) e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (!(e.target.closest && e.target.closest('.panel, #inv, #dlg, #tale'))) e.preventDefault(); }, { passive: false });
 for (const ev of ['gesturestart', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 addEventListener('keydown', e => { if (e.isTrusted) setTouchUI(false); });       // a keyboard on an iPad takes over the moment it is used
 
 /* which buttons make sense right now; the page is only touched when the answer changes */
 function syncTouch(){
-  const live = touchUI && gameState === 'play' && !dlgOpen && !invOpen && !shotMode && !mapBig && fadeT <= 0;
+  const live = touchUI && gameState === 'play' && !taleOpen && !dlgOpen && !invOpen && !shotMode && !mapBig && fadeT <= 0;
   if (!live && stick) dropTouches();
   const food = meals.length + (bag.apple || 0) + (bag.berry || 0);
   const sig = !live ? 'off' : [P.hasBow, P.arrows, foundMagic.includes('starstone'), ownedWeapons.length > 1, food, !!P.lock, P.sneak, near ? near.label : '', COOP.on].join('|');
@@ -13182,8 +13189,7 @@ function coWelcome(L, m){
 }
 function addMate(id, hero, look, x, y){
   if (!HEROES[hero]) return null;
-  const m = { id, hero, name: HEROES[hero].name, look: coLook(hero, look), x: x || P.x, y: y || P.y, nx: null, ny: null, age: 0, vx: 0, vy: 0, faceA: 0, nf: 0, hp: 8, maxhp: 8, eq: 0, walk: 0, live: true, dead: false, swing: 0, rollN: 0,
-    sneak: false, sprint: false, guard: false, guardT: -1, draw: -1, atkT: 0, atkDur: 0.25, combo: 0, spin: 0, roll: 0, rollBack: false, charge: 0, lean: 0, might: 0, flurry: 0, inv: 0, callT: 0, trail: [] };
+  const m = Object.assign(newFigure(hero), { id, name: HEROES[hero].name, look: coLook(hero, look), x: x || P.x, y: y || P.y, nx: null, ny: null, age: 0, nf: 0, hp: 8, maxhp: 8, live: true, swing: 0, rollN: 0, restT: 0 });
   COOP.mates.set(id, m); dressHero(hero, m.look); AU.tone(660, 0.35, 'triangle', 0.09, 990); coSay(m.name + ' is here!'); return m;
 }
 function coArrive(m){
@@ -13195,6 +13201,7 @@ function coArrive(m){
   applySave(s); COOP.on = true; COOP.borrowed = true; COOP.mine.clear(); hinted = {}; P.trail = []; P.dead = false;
   enemies = m.foes.map(foeFrom).filter(Boolean); boss = null; bossActive = false; if (m.boss) coBoss(m.boss);
   COOP.mates.clear(); for (const q of m.mates) addMate(q.id, q.hero, q.look, s.x, s.y); toasts = [];
+  if (!keep && !SAGA.lights.some(Boolean)) delete SAGA.told.intro;      // she has not heard how it begins
   if (keep){ Object.assign(P, { x: keep.x, y: keep.y, faceA: keep.faceA, hp: Math.min(keep.hp, P.maxhp), arrows: keep.arrows, dead: keep.dead }); bag = keep.bag; meals = keep.meals; rupees = keep.rupees; tally = keep.tally; hinted = keep.hinted; questDone = keep.questDone; stock = keep.stock; for (let i = 0; i < seen.length; i++) if (keep.seen[i]) seen[i] = 1; gameState = keep.st; coSay('Together again.'); }
   else {
     const inYard = s.x > (ARENA.x0 - 1) * T && s.x < (ARENA.x1 + 2) * T && s.y > (ARENA.y0 - 1) * T && s.y < (ARENA.y1 + 2) * T, [x, y] = inYard ? openSpot(ARENA.doorX, ARENA.doorY + 3, 0) : openSpot(s.x / T + 1.2, s.y / T + 0.6, 0);
@@ -13204,7 +13211,7 @@ function coArrive(m){
 }
 
 /* ---------------- what each girl tells the others about herself ---------------- */
-const coAwake = () => gameState === 'play' && !invOpen && !dlgOpen && !document.hidden && !P.dead;
+const coAwake = () => gameState === 'play' && !invOpen && !dlgOpen && !taleOpen && !document.hidden && !P.dead;
 function coState(){
   const bits = (P.sneak ? 1 : 0) | (P.sprint ? 2 : 0) | (P.guard ? 4 : 0) | (P.dead ? 8 : 0) | (coAwake() ? 16 : 0) | (P.flurry > 0 ? 32 : 0) | (P.might > 0 ? 64 : 0) | (P.inv > 0.3 ? 128 : 0) | (P.spin > 0 ? 256 : 0) | (P.rollBack ? 512 : 0);
   coPost({ k: 'p', x: r1(P.x), y: r1(P.y), f: r3(P.faceA), vx: Math.round(P.vx), vy: Math.round(P.vy), b: bits, d: r3(P.draw), c: r3(P.charge), l: r3(P.lean), s: P.swingId, sc: P.combo, sd: r3(P.atkDur), r: COOP.rolls, h: r3(P.hp), m: P.maxhp, w: equippedWeapon }, true);
@@ -13260,13 +13267,13 @@ const CO_NEWS = {
   look(m){ const q = COOP.mates.get(m.from); if (q){ q.look = coLook(q.hero, m.look); dressHero(q.hero, q.look); } },
   call(m, who){ const q = COOP.mates.get(m.from); if (!q) return; q.callT = 2.3; q.markT = 5; q.gladT = 2.3; const near = coNear(q.x, q.y, 12 * T); AU.tone(880, 0.22, 'triangle', near ? 0.12 : 0.07, 1180); AU.tone(1180, 0.4, 'triangle', near ? 0.10 : 0.06, null, AU.ac && AU.ac.currentTime + 0.18); if (!near) coSay(who + ' is calling you!'); },
   up(m, who){ if (!P.dead) return; P.dead = false; P.hp = Math.min(P.maxhp, 4); P.inv = 2.4; P.vx = P.vy = P.kx = P.ky = P.roll = P.atkT = P.spin = 0; P.stam = P.stamMax; flashT = 0; gameState = 'play'; Music.start(); AU.heart(); P.gladT = 2.5; spawnRing(P.x, P.y, 18, col(255, 190, 200), 2.2); coSay(who + ' helped you up!'); },
-  win(){ if (gameState === 'win') return; dlgClose(); clearDialogs(); if (P.dead){ P.dead = false; P.hp = Math.min(P.maxhp, 4); } gameState = 'win'; Music.stop(); AU.fanfare(); if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); },
+  win(){ if (gameState === 'win') return; dlgClose(); clearDialogs(); if (P.dead){ P.dead = false; P.hp = Math.min(P.maxhp, 4); gameState = 'play'; } if (gameState === 'pause') gameState = 'play'; sagaWin(); },
   // creatures
   spawn(m){ if (!enemies.some(e => e.id === m.e.id)){ const e = foeFrom(m.e); if (e){ e.own = m.from; enemies.push(e); if (e.kind === 'wolf' && coNear(e.x, e.y, 22 * T) && !(COOP.howlT > gameTime)){ COOP.howlT = gameTime + 6; howl(0.8); } } } },
   gone(m){ enemies = enemies.filter(e => e.id !== m.id || e.own === COOP.me); },
   own(m){
     let e = m.e.id === 'boss' ? boss : enemies.find(q => q.id === m.e.id); if (!e){ if (m.e.id === 'boss') return; e = foeFrom(m.e); if (!e) return; enemies.push(e); }
-    if (e.dead) return; const mine = m.e.own === COOP.me; foeTake(e, m.e, mine); e.own = m.e.own; e.nx = undefined; e.age = 0; if (mine){ e.got = coNow(); e.kx = e.ky = 0; e.losT = 0; }
+    if (e.dead) return; const mine = m.e.own === COOP.me; foeTake(e, m.e, mine); e.own = m.e.own; e.nx = undefined; e.age = 0; if (mine){ e.got = coNow(); e.kx = e.ky = 0; e.losT = 0; e.seenX = P.x; e.seenY = P.y; }
   },
   hit(m){ const e = m.id === 'boss' ? boss : enemies.find(q => q.id === m.id); if (!e || e.dead) return; if (e.own !== COOP.me){ if ((m.n || 0) < 3) coPost({ k: 'e', t: 'hit', to: e.own, id: m.id, d: m.d, a: m.a, hv: m.hv, z: m.z, x: m.x, y: m.y, n: (m.n || 0) + 1 }); return; } coStruck(e, m); },
   die(m){
@@ -13348,7 +13355,7 @@ function ghostFoe(e, dt){
 COOP.strike = (e, dmg, a, o) => { e.hp = Math.max(0.01, e.hp); COOP.tell('hit', { to: e.own, id: e.kind === 'boss' ? 'boss' : e.id, d: r3(dmg), a: r3(a), hv: o.heavy ? 1 : 0, z: o.daze || 0, x: Math.round(P.x), y: Math.round(P.y) }); };
 function coStruck(e, m){
   if (e.beaten || e.state === 'sleep') return; const heavy = e.kind === 'boss' ? 0 : e.kind === 'sentinel' ? 20 : e.kind === 'brute' ? 90 : e.kind === 'chief' ? 110 : 190, f = m.hv ? 1.7 : 1;
-  e.hp -= clamp(+m.d || 0, 0, 60); e.hurtT = 0.15; e.barT = 4; raiseAlarm(e, true); e.lost = 0; e.seenX = m.x; e.seenY = m.y; e.seek = m.from; e.kx = (e.kx || 0) + Math.cos(m.a) * heavy * f; e.ky = (e.ky || 0) + Math.sin(m.a) * heavy * f;
+  e.hp -= clamp(+m.d || 0, 0, 60); if (e.kind === 'boss' && SAGA.broken < 2) e.hp = Math.max(e.hp, e.maxhp * 0.3); e.hurtT = 0.15; e.barT = 4; raiseAlarm(e, true); e.lost = 0; e.seenX = m.x; e.seenY = m.y; e.seek = m.from; e.kx = (e.kx || 0) + Math.cos(m.a) * heavy * f; e.ky = (e.ky || 0) + Math.sin(m.a) * heavy * f;
   if (e.rollSide === undefined) e.rollSide = wrapA(m.a - e.dir) > 0 ? 1 : -1; if (e.kind !== 'boss' && e.kind !== 'sentinel' && !((e.kind === 'brute' || e.kind === 'chief') && !m.hv)) e.stunT = Math.max(e.stunT, m.hv ? 0.55 : 0.30);
   if (e.kind === 'boss' && m.z > 0 && e.state === 'charge') bossStun(Math.min(3, m.z)); if (e.hp <= 0){ const h = hitStopT, c = cam.shake; foeFalls(e); if (!coNear(e.x, e.y, 9 * T)){ hitStopT = h; cam.shake = c; } }
 }
@@ -13377,7 +13384,7 @@ function coopTick(dt){
   P.callT = Math.max(0, (P.callT || 0) - dt);
   if (P.roll > COOP.roll0 + 0.05) COOP.rolls++; COOP.roll0 = P.roll;
   for (const m of COOP.mates.values()){
-    m.age += dt; for (const k of ['atkT', 'spin', 'roll', 'callT', 'markT', 'inv']) m[k] = Math.max(0, (m[k] || 0) - dt); if (m.guard) m.guardT += dt;
+    m.age += dt; m.restT = m.live ? 0 : m.restT + dt; for (const k of ['atkT', 'spin', 'roll', 'callT', 'markT', 'inv']) m[k] = Math.max(0, (m[k] || 0) - dt); if (m.guard) m.guardT += dt;
     if (m.nx === null) continue;
     const lead = Math.min(m.age, 0.22), tx = m.nx + m.vx * lead, ty = m.ny + m.vy * lead, k = dist2(tx, ty, m.x, m.y) > (5 * T) ** 2 ? 1 : damp(15, dt); m.x += (tx - m.x) * k; m.y += (ty - m.y) * k; m.faceA = wrapA(m.faceA + wrapA(m.nf - m.faceA) * damp(16, dt));
     if (m.age > 0.6){ m.vx *= 0.9; m.vy *= 0.9; } m.walk += Math.hypot(m.vx, m.vy) * dt * 0.09 * (m.sprint ? 0.82 : 1);
@@ -13385,7 +13392,7 @@ function coopTick(dt){
     const cx = Math.floor(m.x / T), cy = Math.floor(m.y / T); if (seen && (cx !== m.cx || cy !== m.cy)){ m.cx = cx; m.cy = cy; for (let j = -9; j <= 9; j++) for (let i = -9; i <= 9; i++){ const x = cx + i, y = cy + j; if (i * i + j * j <= 84 && x >= 0 && y >= 0 && x < MW && y < MH && !seen[y * MW + x]){ seen[y * MW + x] = 1; fogDirty = true; } } }
   }
   // the wood does not stop because one of them did
-  if (gameState !== 'play' || invOpen || dlgOpen){ for (const e of enemies) if (coopGhost(e) && !e.dead) ghostFoe(e, dt); if (boss && !boss.dead && coopGhost(boss) && gameState !== 'play') ghostBoss(dt); if (gameState !== 'play') for (const l of [toasts, floaters]) for (let i = l.length - 1; i >= 0; i--){ l[i].t += dt; if (l[i].t > (l === toasts ? 4 : 1.2)) l.splice(i, 1); } }
+  if (gameState !== 'play' || invOpen || dlgOpen || taleOpen){ for (const e of enemies) if (coopGhost(e) && !e.dead) ghostFoe(e, dt); if (boss && !boss.dead && coopGhost(boss) && (gameState !== 'play' || taleOpen)) ghostBoss(dt); if (gameState !== 'play' || taleOpen) for (const l of [toasts, floaters]) for (let i = l.length - 1; i >= 0; i--){ l[i].t += dt; if (l[i].t > (l === toasts ? 4 : 1.2)) l.splice(i, 1); } }
   tagFoes();
   for (const b of bolts) if (!b.net && !b.sent){ b.sent = 1; if (b.foe) COOP.tell('bolt', { x: r1(b.x), y: r1(b.y), vx: r1(b.vx), vy: r1(b.vy), l: r3(b.life), d: b.dmg }); }
   for (const w of waves) if (!w.net && !w.sent){ w.sent = 1; COOP.tell('wave', { x: r1(w.x), y: r1(w.y), r: r1(w.r), sp: w.sp, mx: w.max, d: w.dmg, c: w.col }); }
@@ -13413,17 +13420,21 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) for 
 addEventListener('pagehide', () => { if (COOP.on) coPost({ k: 'bye' }); });
 
 /* ---------------- seeing each other ---------------- */
+const FIG_S = ['x', 'y', 'vx', 'vy', 'faceA', 'walk', 'dead', 'inv', 'sneak', 'sprint', 'guard', 'guardT', 'draw', 'atkT', 'atkDur', 'combo', 'spin', 'roll', 'rollBack', 'charge', 'lean', 'might', 'flurry', 'callT'], FIG_O = ['hairV', 'hairF', 'headW', 'gladT', 'gladC', 'cape', 'trail'];
+/* everything the painter of heroes wants to know about somebody who is not the player */
+const newFigure = hero => ({ hero, x: 0, y: 0, vx: 0, vy: 0, faceA: 0, walk: 0, dead: false, inv: 0, sneak: false, sprint: false, guard: false, guardT: -1, draw: -1, atkT: 0, atkDur: 0.25, combo: 0, spin: 0, roll: 0, rollBack: false, charge: 0, lean: 0, might: 0, flurry: 0, callT: 0, trail: [], eq: 0, echo: false });
+/* lend the player's body to other girls for a moment, and give it back exactly as it was */
+function lendP(fn){
+  const keep = {}, eq = equippedWeapon, nr = near; for (const k of FIG_S.concat(FIG_O, 'lock', 'who', 'look', 'echo')) keep[k] = P[k]; near = null;
+  try { fn(keep); } finally { Object.assign(P, keep); equippedWeapon = eq; near = nr; }
+}
+function drawAs(t, m){ for (const k of FIG_S.concat(FIG_O)) P[k] = m[k]; P.trail = m.trail || (m.trail = []); P.lock = null; P.who = m.hero; P.look = m.look; P.echo = m.echo; equippedWeapon = m.eq; drawHero(t, false); for (const k of FIG_O) m[k] = P[k]; }
 function drawMates(t){
   if (!COOP.on || !COOP.mates.size || gameState === 'title') return;
-  const S = ['x', 'y', 'vx', 'vy', 'faceA', 'walk', 'dead', 'inv', 'sneak', 'sprint', 'guard', 'guardT', 'draw', 'atkT', 'atkDur', 'combo', 'spin', 'roll', 'rollBack', 'charge', 'lean', 'might', 'flurry', 'callT'], O = ['hairV', 'hairF', 'headW', 'gladT', 'gladC', 'cape', 'trail'], keep = {}, eq = equippedWeapon, nr = near;
-  for (const k of S.concat(O, 'lock', 'who', 'look')) keep[k] = P[k]; near = null;
-  for (const m of COOP.mates.values()){
-    if (dist2(m.x, m.y, keep.x, keep.y) > (46 * T) ** 2) continue;
-    for (const k of S.concat(O)) P[k] = m[k]; P.trail = m.trail || (m.trail = []); P.lock = null; P.who = m.hero; P.look = m.look; equippedWeapon = m.eq;
-    drawHero(t, false); for (const k of O) m[k] = P[k];
+  lendP(me => { for (const m of COOP.mates.values()){
+    if (dist2(m.x, m.y, me.x, me.y) > (46 * T) ** 2) continue; drawAs(t, m);
     if (m.markT > 0){ const gy = groundAt(m.x, m.y), c = HEROES[m.hero].glow; fxGlow(m.x / T, gy + 2.6, m.y / T, 0.9, c, 0.5 * Math.min(1, m.markT)); fxStreak(m.x / T, gy + 5, m.y / T, 0, 4, 0, 0.10, c, 0.5 * Math.min(1, m.markT)); }
-  }
-  Object.assign(P, keep); equippedWeapon = eq; near = nr;
+  } });
 }
 function drawCoopHUD(t){
   if (!COOP.on || gameState === 'pause') return;
@@ -13488,6 +13499,354 @@ COOP.keys = code => { if (code === 'Escape' || code === 'Enter' && COOP.panel ==
 $id('btnTog').addEventListener('click', () => { wakeAudio(); coOpen('home'); });
 { const m = /[#&]join=([A-Za-z0-9-]+)/.exec(location.hash); if (m){ COOP.typed = coShow(coCode(m[1])); COOP.panel = 'join'; coPanel(); } }
 
+/* ================================================================================
+   THE LIGHT WITH THREE HEARTS: the main road, told so that nobody can walk it alone.
+
+   Balo was the keeper of the wood and too proud to be helped. He carried its light by himself until it broke
+   in three: the Ember, the Vine and the Aurora. Each piece asks for something one pair of hands cannot do.
+     the Ember    three fires that must burn at the same moment, and be kept alight
+     the Vine     a ring of thorns inside a ring of thorns; whoever holds a stone lets the others through
+     the Aurora   a song only the girl at the listening stone can see, on crystals only the others can reach
+     the gate     three letters, each for one girl alone
+     Balo         no blow finds him until all three letters in his court are lit together
+     the mending  three around him, and the light is whole
+   A sister who is not there can still help: her light stands where it is asked to, looking just like her. So the
+   story can be walked by one girl or two, and is easiest and best with three.
+
+   The machine that keeps the journey decides when something is solved; the others watch and are told.
+   ================================================================================ */
+const SPOT_R = 1.5, SAGA_C = [[1.0, 0.52, 0.18], [0.42, 1.0, 0.38], [0.52, 0.66, 1.0]], SAGA_CSS = ['#ffb066', '#93e27a', '#a9bcff'], SAGA_NAME = ['Ember', 'Vine', 'Aurora'];
+const SAGA = { lights: [0, 0, 0], seals: false, broken: 0, fallen: false, mended: false, echo: {}, told: {}, at: null, fig: {} };
+const sagaKeeper = () => !COOP.on || COOP.host;
+function sagaReset(){
+  Object.assign(SAGA, { lights: [0, 0, 0], seals: false, broken: 0, fallen: false, mended: false, echo: {}, told: {}, fig: {}, ember: 0, wave: 0, flame: [0, 0, 0], verse: 0, song: null, got: 0, songT: 0, spark: [0, 0, 0, 0], ringT: [0, 0, 0, 0], sparkT: 0, sealT: 0, rune: [0, 0, 0], mendT: 0, open: [0, 0], wither: 0, saySig: '', sayT: 0, patT: 0, bond: false });
+  const S = (id, x, y, hero, r) => ({ id, x: x * T, y: y * T, hero: hero || null, r: r || SPOT_R }), O = (x, y) => openSpot(x, y, 0), A = ARENA;
+  const G = (x, y, s, o) => Object.assign({ x: x * T, y: y * T, s }, o);
+  SAGA.at = {
+    ember: G(43.5, 43.6, [S('f0', ...O(43.5, 39.4)), S('f1', ...O(38.6, 46.2)), S('f2', ...O(48.6, 46.2))]),
+    vine: G(45.5, 30.5, [S('r0', 36.2, 33.4), S('r1', 45.5, 26.4)], { gate: [[45.5 * T, 36.0 * T], [45.5 * T, 33.2 * T]], R: [5.5, 2.7] }),
+    aurora: G(60, 21.5, [S('eye', 54.6, 22.0)], { c: [[62.6, 18.2], [64.8, 20.6], [64.8, 23.6], [62.6, 26.0]].map(([x, y]) => { const q = O(x, y); return [q[0] * T, q[1] * T]; }) }),
+    gate: G(A.doorX + 0.5, A.doorY + 2.4, [S('gE', A.doorX - 1.7, A.doorY + 2.5, 'emy', 1.05), S('gV', A.doorX + 0.5, A.doorY + 3.2, 'vilda', 1.05), S('gA', A.doorX + 2.7, A.doorY + 2.5, 'athena', 1.05)]),
+    court: G(A.cx + 0.5, A.cy + 0.5, [S('cE', A.cx - 4.8, A.cy - 1.2, 'emy', 1.25), S('cV', A.cx + 0.5, A.cy + 3.7, 'vilda', 1.25), S('cA', A.cx + 5.8, A.cy - 1.2, 'athena', 1.25)]),
+    mend: G(A.cx - 1.2, A.cy + 1.9, [S('mE', A.cx - 2.6, A.cy + 4.1, 'emy', 1.1), S('mV', A.cx + 3.3, A.cy + 2.1, 'vilda', 1.1), S('mA', A.cx + 0.9, A.cy + 4.2, 'athena', 1.1)])
+  };
+  growBriar();
+}
+/* thorns are laid over the map, not into it: when the Vine is free they are simply gone */
+function growBriar(){
+  briar = null; briarOpen = [false, false]; if (SAGA.lights[1]) return;
+  const V = SAGA.at.vine, cx = V.x / T, cy = V.y / T; briar = new Uint8Array(MW * MH);
+  for (let y = Math.floor(cy - 8); y <= cy + 8; y++) for (let x = Math.floor(cx - 8); x <= cx + 8; x++){
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy); let v = 0; V.R.forEach((r, i) => { if (Math.abs(d - r) < 0.72) v = dy > 0 && Math.abs(dx) < (i ? 1.0 : 1.6) ? 2 + i : 1; }); briar[y * MW + x] = v;
+  }
+  // nothing may be shut in by accident
+  for (const e of enemies) if (Math.hypot(e.x / T - cx, e.y / T - cy) < 6.6 && !e.dead){ e.x = e.hx = (cx + 9) * T; e.y = e.hy = cy * T; }
+  for (const l of [digs, forage]) for (const f of l) if (Math.hypot(f.x / T - cx, f.y / T - cy) < 6.6){ const [x, y] = openSpot(f.x / T + 10, f.y / T, 0); f.x = x * T; f.y = y * T; }
+}
+const sagaPack = () => ({ l: SAGA.lights.slice(), s: SAGA.seals ? 1 : 0, f: SAGA.fallen ? 1 : 0, m: SAGA.mended ? 1 : 0, v: SAGA.verse, w: SAGA.wave, k: Object.keys(SAGA.told) });
+function sagaLoad(s){
+  const t = s.tale;
+  if (t){ SAGA.lights = [0, 1, 2].map(i => t.l[i] ? 1 : 0); SAGA.seals = !!t.s; SAGA.fallen = !!t.f; SAGA.mended = !!t.m; SAGA.verse = t.v | 0; SAGA.wave = t.w | 0; SAGA.told = {}; for (const k of t.k || []) if (TALES[k]) SAGA.told[k] = 1; }
+  else {
+    // a journey begun before there was a story: whatever lies behind her counts as told
+    if (s.gate || s.bossDead){ SAGA.lights = [1, 1, 1]; SAGA.seals = true; SAGA.told = { intro: 1, ember: 1, vine: 1, aurora: 1 }; }
+    if (s.bossDead){ SAGA.fallen = SAGA.mended = true; SAGA.told.fallen = SAGA.told.end = 1; }
+  }
+  SAGA.wither = SAGA.lights[1] ? 1 : 0; growBriar();
+}
+
+/* ---------------- who is standing where ---------------- */
+function sagaGirls(){ const l = []; if (!P.dead) l.push({ hero: LOOK.hero, x: P.x, y: P.y }); if (COOP.on) for (const m of COOP.mates.values()) if (!m.dead) l.push(m); return l; }
+/* sisters who are not here, or have put the game down for a while: their light can stand in for them */
+const sagaAway = () => HERO_IDS.filter(h => h !== LOOK.hero && !(COOP.on && [...COOP.mates.values()].some(m => m.hero === h && m.restT < 8)));
+function spotBy(s){
+  for (const g of sagaGirls()) if ((!s.hero || s.hero === g.hero) && dist2(g.x, g.y, s.x, s.y) < (s.r * T) ** 2) return g.hero;
+  for (const h in SAGA.echo) if (SAGA.echo[h] === s.id && (!s.hero || s.hero === h)) return h;
+  return null;
+}
+const sagaSpot = id => { for (const k in SAGA.at) for (const s of SAGA.at[k].s) if (s.id === id) return s; return null; };
+const bossShade = () => SAGA.broken < (boss && boss.phase2 ? 2 : 1);
+/* which part of the story is awake, and near enough to matter */
+function sagaNow(){
+  const L = SAGA.lights, A = SAGA.at; if (!A) return null; const by = (k, r) => dist2(P.x, P.y, A[k].x, A[k].y) < (r * T) ** 2;
+  if (bossActive && boss && !boss.dead) return bossShade() && by('court', 13) ? 'court' : null;
+  if (SAGA.fallen && !SAGA.mended && by('mend', 13)) return 'mend';
+  let best = null, bd = 1; for (const [k, on, r] of [['ember', !L[0], 11], ['vine', !L[1], 12.5], ['aurora', !L[2], 11], ['gate', !SAGA.seals && !bossDead, 6.5]]){ const d = Math.hypot(P.x - A[k].x, P.y - A[k].y) / (r * T); if (on && d < bd){ bd = d; best = k; } } return best;
+}
+function sagaGoal(){
+  const A = SAGA.at, L = SAGA.lights, g = (txt, p) => ({ txt, p }), gateShut = grid[ARENA.doorY * MW + ARENA.doorX] === DOOR; if (!A) return g('Follow the lantern trail', null);
+  if (SAGA.mended) return triforce ? g('Take the light. It is whole again', triforce) : g('The wood is safe, and hers to wander', null);
+  if (SAGA.fallen) return g('Stand around Balo, each on her own letter', A.mend);
+  if (boss && !boss.dead) return g(bossShade() ? 'Light the three letters in the court together' : 'The dark is torn! Strike Balo now', boss);
+  if (!L[0]) return g('Wake the Ember in the great meadow', A.ember); if (!L[1]) return g('Free the Vine from the ring of thorns', A.vine);
+  if (chest && !chest.opened && gateShut && !hasKey) return g(campsDone.chest ? 'Open the chest: the key is inside' : 'Win back the old key from the moblins', chest);
+  if (!L[2]) return g('Sing the Aurora awake at the grotto', A.aurora.s[0]); if (!SAGA.seals) return g('Stand on the three letters at the gate', A.gate);
+  return g(gateShut ? 'Open the ancient gate' : 'Find Balo in the old castle', { x: (ARENA.doorX + 0.5) * T, y: (ARENA.doorY + 0.5) * T });
+}
+
+/* ---------------- a sister's light ---------------- */
+function sagaEcho(h, id, quiet){
+  if (id) SAGA.echo[h] = id; else delete SAGA.echo[h]; COOP.tell('echo', { h, at: id || '' }); if (quiet) return;
+  const s = id && sagaSpot(id); AU.tone(id ? 620 : 880, 0.35, 'triangle', 0.10, id ? 930 : 590); if (s) spawnRing(s.x, s.y, 14, HEROES[h].glow, 1.8);
+}
+/* what E means near the places of the story */
+function sagaNear(C){
+  if (SAGA.mended && !triforce && SAGA.at) C(SAGA.at.mend.x, SAGA.at.mend.y, 78, 'Pat Balo', () => { SAGA.patT = 2.6; P.gladT = 2.4; AU.tone(96, 0.5, 'sine', 0.12, 128); AU.tone(128, 0.6, 'sine', 0.08, 104, AU.ac && AU.ac.currentTime + 0.4); toast(KEEPER_SAYS[SAGA.pats = ((SAGA.pats || 0) + 1) % KEEPER_SAYS.length]); });
+  const k = sagaNow(); if (!k) return; const A = SAGA.at[k], away = sagaAway(), used = Object.values(SAGA.echo);
+  for (const s of A.s){
+    const d = Math.hypot(s.x - P.x, s.y - P.y); if (d > (s.r + 0.4) * T) continue; const here = Object.keys(SAGA.echo).find(h => SAGA.echo[h] === s.id);
+    const h = s.hero ? (away.includes(s.hero) ? s.hero : null) : s.id === 'eye' && away.length < 2 ? null : away.find(q => !SAGA.echo[q]) || away.find(q => !A.s.some(z => z.id === SAGA.echo[q]));
+    if (here){ if (!s.hero) C(s.x, s.y, 48, 'Call ' + HEROES[here].name + '\u2019s light back', () => sagaEcho(here, '')); }
+    else if (h && !used.includes(s.id)) C(s.x, s.y, 160, 'Leave ' + HEROES[h].name + '\u2019s light here', () => sagaEcho(h, s.id));
+    else if (s.id === 'eye' && d < s.r * T && SAGA.song && SAGA.sparkT <= 0) C(s.x, s.y, 48, 'Send a spark to the next crystal', () => { SAGA.sparkT = 1.6; sagaSpark(SAGA.song[SAGA.got]); COOP.tell('spark', { i: SAGA.song[SAGA.got] }); });
+  }
+  if (k === 'aurora') A.c.forEach((c, i) => dist2(c[0], c[1], P.x, P.y) < 52 * 52 && C(c[0], c[1], 160, 'Ring the ' + SONG[i].name + ' crystal', () => { P.gladT = 0.4; if (sagaKeeper()) sagaRing(i); else COOP.tell('ring', { to: 'h', i }); }));
+}
+
+/* ---------------- the song ---------------- */
+const SONG = [{ name: 'sun', c: [1.0, 0.52, 0.16], css: '#ffa04a', hz: 392 }, { name: 'leaf', c: [0.40, 0.95, 0.36], css: '#8be077', hz: 494 }, { name: 'moon', c: [0.45, 0.62, 1.0], css: '#9db6ff', hz: 587 }, { name: 'star', c: [1.0, 0.45, 0.78], css: '#ff8fce', hz: 740 }];
+const verseLen = () => (SAGA.verse ? 5 : 3) - (diffKey === 'gentle' && SAGA.verse ? 1 : 0);
+function sagaSpark(i){ if (SONG[i]){ SAGA.spark[i] = 1.4; if (dist2(P.x, P.y, SAGA.at.aurora.x, SAGA.at.aurora.y) < (13 * T) ** 2) AU.tone(SONG[i].hz * 2, 0.5, 'sine', 0.05); } }
+function sagaChime(i, ok){ if (!SONG[i]) return; SAGA.ringT[i] = 0.9; const c = SAGA.at.aurora.c[i]; if (dist2(P.x, P.y, SAGA.at.aurora.x, SAGA.at.aurora.y) > (16 * T) ** 2) return; if (ok){ AU.tone(SONG[i].hz, 1.4, 'triangle', 0.14, null); AU.tone(SONG[i].hz * 2.01, 1.0, 'sine', 0.06, null); spawnRing(c[0], c[1], 12, SONG[i].c, 1.6); } else { AU.tone(180, 0.35, 'square', 0.06, 120); puff(c[0], c[1], col(120, 120, 140), 3); } }
+/* a crystal was rung; the keeper of the journey knows the song */
+function sagaRing(i){
+  if (SAGA.lights[2] || !SONG[i]) return;
+  if (!SAGA.song){ sagaChime(i, false); COOP.tell('note', { i, ok: 0, q: null, g: 0, v: SAGA.verse }); return; }
+  const ok = SAGA.song[SAGA.got] === i; let done = false;
+  if (ok){ SAGA.got++; if (SAGA.got >= SAGA.song.length){ SAGA.got = 0; if (SAGA.verse >= 1) done = true; else { SAGA.verse = 1; newSong(); } } } else { SAGA.got = 0; newSong(); }
+  sagaChime(i, ok); COOP.tell('note', { i, ok: ok ? 1 : 0, q: SAGA.song, g: SAGA.got, v: SAGA.verse }); if (done) sagaLight(2);
+}
+function newSong(){ const q = []; while (q.length < verseLen()){ const i = Math.floor(srand() * 4) % 4; if (q[q.length - 1] !== i) q.push(i); } SAGA.song = q; }
+
+/* ---------------- things that happen once ---------------- */
+const sagaGift = () => { P.maxhp = Math.min(20, P.maxhp + 1); if (!P.dead) P.hp = P.maxhp; };
+function sagaLight(i, told){
+  if (SAGA.lights[i]) return; SAGA.lights[i] = 1; if (!told) COOP.tell('light', { i });
+  const A = SAGA.at[['ember', 'vine', 'aurora'][i]]; AU.fanfare(); sagaGift(); for (const s of A.s) for (const h in SAGA.echo) if (SAGA.echo[h] === s.id) delete SAGA.echo[h];
+  if (i === 1){ briar = null; } if (dist2(P.x, P.y, A.x, A.y) < (20 * T) ** 2){ cam.shake = 0.25; spawnRing(A.x, A.y, 34, SAGA_C[i], 4); spawnParticles(A.x, A.y, 40, SAGA_C[i]); }
+  toast('The ' + SAGA_NAME[i] + ' is awake! Every heart grew stronger.'); tale(['ember', 'vine', 'aurora'][i]); saveGame(true);
+}
+function sagaSeals(told){ if (SAGA.seals) return; SAGA.seals = true; if (!told) COOP.tell('seals'); for (const h in SAGA.echo) if (/^g/.test(SAGA.echo[h])) delete SAGA.echo[h]; AU.unlock(); cam.shake = Math.max(cam.shake, 0.3); const A = SAGA.at.gate; A.s.forEach((s, i) => spawnRing(s.x, s.y, 16, SAGA_C[i], 2.4)); toast(hasKey ? 'E, V, A. Three seals fall, one after another. Now the key!' : 'E, V, A. Three seals fall. Only the old lock is left: find the key.'); saveGame(true); }
+function sagaTear(n, told){
+  if (SAGA.broken >= n) return; SAGA.broken = n; SAGA.rune = [0, 0, 0]; if (!told) COOP.tell('tear', { n }); for (const h in SAGA.echo) if (/^c/.test(SAGA.echo[h])) delete SAGA.echo[h];
+  if (!boss) return; if (!coopGhost(boss)) bossStun(3.4);
+  if (COOP.nearBoss()){ cam.shake = 0.6; AU.roar(); AU.fanfare(); flashT = 0; SAGA.at.court.s.forEach((s, i) => { spawnRing(s.x, s.y, 14, SAGA_C[i], 3); }); spawnRing(boss.x, boss.y, 34, [1, 0.95, 0.7], 4); spawnParticles(boss.x, boss.y, 40, [0.5, 0.35, 0.8]); }
+  toast('The light tears the dark open! Now, all together!');
+}
+/* he does not die. He was never the enemy; the dark was */
+function sagaFall(){ SAGA.fallen = true; SAGA.mendT = 0; for (const h in SAGA.echo) delete SAGA.echo[h]; toast('Balo sinks to his knees. The dark runs out of him like water.'); tale('fallen'); }
+function sagaMend(told){
+  if (SAGA.mended) return; SAGA.mended = SAGA.fallen = true; if (!told) COOP.tell('mended'); for (const h in SAGA.echo) delete SAGA.echo[h];
+  const M = SAGA.at.mend; triforce = { x: M.x + 0.4 * T, y: M.y + 2.1 * T, t: 0 }; AU.fanfare(); cam.shake = 0.3; SAGA_C.forEach((c, i) => { spawnRing(triforce.x, triforce.y, 26, c, 2 + i); spawnParticles(M.s[i].x, M.s[i].y, 24, c); }); toast('Ember, Vine and Aurora remember that they are one.'); saveGame(true);
+}
+/* the last page, and then the ending */
+function sagaWin(){ if (SAGA.won) return; SAGA.won = true; if (taleOpen) closeTale(); tale('end', () => { SAGA.won = false; gameState = 'win'; Music.stop(); AU.fanfare(); }, true); }
+Object.assign(CO_NEWS, {
+  echo(m){ if (!HEROES[m.h]) return; if (m.at && sagaSpot(m.at)) SAGA.echo[m.h] = m.at; else delete SAGA.echo[m.h]; },
+  spark(m){ sagaSpark(m.i); }, ring(m){ if (COOP.host){ const h = COOP.hush; COOP.hush = false; sagaRing(m.i); COOP.hush = h; } },
+  note(m){ SAGA.song = Array.isArray(m.q) ? m.q.filter(i => SONG[i]) : null; SAGA.got = m.g | 0; SAGA.verse = m.v | 0; sagaChime(m.i, !!m.ok); },
+  light(m){ if (SAGA_NAME[m.i]) sagaLight(m.i, true); }, seals(){ sagaSeals(true); }, tear(m){ sagaTear(m.n | 0, true); }, mended(){ sagaMend(true); },
+  saga(m){ SAGA.ember = +m.e || 0; SAGA.verse = m.v | 0; SAGA.got = m.g | 0; SAGA.song = Array.isArray(m.q) ? m.q.filter(i => SONG[i]) : null; if (Array.isArray(m.r)) SAGA.rune = [0, 1, 2].map(i => +m.r[i] || 0); SAGA.mendT = +m.m || 0; }
+});
+
+/* ---------------- every frame ---------------- */
+function sagaTick(dt){
+  const A = SAGA.at; if (!A || dt <= 0 || gameState === 'title' || gameState === 'create') return;
+  if (!SAGA.told.intro && !SAGA.quiet && gameState === 'play' && !COOP.panel){ tale('intro'); return; }
+  const L = SAGA.lights, key = sagaKeeper(), ease = (v, to, r) => v + clamp(to - v, -r * dt, r * dt), away = sagaAway();
+  for (const h in SAGA.echo) if (!away.includes(h) || !sagaSpot(SAGA.echo[h])){ delete SAGA.echo[h]; if (key) COOP.tell('echo', { h, at: '' }); }
+  for (let i = 0; i < 4; i++){ SAGA.spark[i] = Math.max(0, SAGA.spark[i] - dt); SAGA.ringT[i] = Math.max(0, SAGA.ringT[i] - dt); } SAGA.sparkT = Math.max(0, SAGA.sparkT - dt); SAGA.patT = Math.max(0, SAGA.patT - dt);
+
+  // the Ember: every fire needs somebody beside it
+  if (!L[0]){
+    const on = A.ember.s.map(spotBy); on.forEach((w, i) => { const f0 = SAGA.flame[i]; SAGA.flame[i] = ease(f0, w ? 1 : 0, w ? 2.4 : 0.85); if (f0 < 0.05 && SAGA.flame[i] >= 0.05 && coNear(A.ember.s[i].x, A.ember.s[i].y, 14 * T)) AU.noise(0.5, 0.16, 700); });
+    const all = SAGA.flame.every(f => f > 0.3), need = diffKey === 'gentle' ? 9 : 14; SAGA.ember = clamp(SAGA.ember + (all ? dt / need : -dt * 0.04), 0, 1);
+    if (key){
+      const w = SAGA.ember > 0.68 ? 3 : SAGA.ember > 0.34 ? 2 : SAGA.ember > 0.02 ? 1 : 0;
+      if (w > SAGA.wave){
+        SAGA.wave = w; const n = sagaGirls().length, kinds = [['bat', 'bat'], ['moblin', 'octorok'], ['moblin', 'bat']][w - 1].concat(['bat', 'moblin'].slice(0, n - 1)); toast(['The dark has seen the fires. Keep them burning!', 'More of them! Stay with your fire!', 'Almost! Do not leave it now!'][w - 1]); COOP.tell('say', { i: w - 1 });
+        kinds.forEach((k, j) => { const a = srand() * 6.283 + j * 2.1, [x, y] = openSpot(A.ember.x / T + Math.cos(a) * 9, A.ember.y / T + Math.sin(a) * 9, 0), e = makeFoe(k, x * T, y * T); e.alert = true; e.aware = 1; e.cd = 1.2; e.seenX = A.ember.s[j % 3].x; e.seenY = A.ember.s[j % 3].y; enemies.push(e); puff(e.x, e.y, col(90, 70, 100), 6); });
+      }
+      if (SAGA.ember >= 1) sagaLight(0);
+    }
+  }
+  // the Vine: a held stone holds the thorns apart. From the inside they always let go
+  if (!L[1] && briar){
+    const V = A.vine, girls = sagaGirls();
+    V.s.forEach((s, i) => {
+      const g = V.gate[i], held = !!spotBy(s), near = girls.some(q => Math.hypot(q.x - g[0], q.y - g[1]) < 1.7 * T && (briarOpen[i] || Math.hypot(q.x - V.x, q.y - V.y) < V.R[i] * T)), was = briarOpen[i];
+      briarOpen[i] = held || near; SAGA.open[i] = ease(SAGA.open[i], briarOpen[i] ? 1 : 0, 2.2); if (was !== briarOpen[i] && coNear(g[0], g[1], 13 * T)) AU.noise(0.6, 0.14, briarOpen[i] ? 500 : 260);
+    });
+    const bx = Math.floor(P.x / T), by = Math.floor(P.y / T); if (gridAt(P.x, P.y) === WALL && briar[by * MW + bx]){ const [x, y] = openSpot(P.x / T, P.y / T, 0); P.x = x * T; P.y = y * T; }
+    if (key && girls.some(q => dist2(q.x, q.y, V.x, V.y) < T * T)) sagaLight(1);
+  } else if (L[1]) SAGA.wither = Math.min(1, SAGA.wither + dt * 0.5);
+  // the Aurora: there is a song as long as somebody listens
+  if (!L[2] && key){
+    const by = spotBy(A.aurora.s[0]); SAGA.songT = by ? 4 : Math.max(0, SAGA.songT - dt); const had = !!SAGA.song;
+    if (by && !SAGA.song){ SAGA.got = 0; newSong(); } else if (SAGA.songT <= 0){ SAGA.song = null; SAGA.got = 0; } if (had !== !!SAGA.song) SAGA.sayT = 0;
+    if (by && SAGA.echo[by] === 'eye' && SAGA.song && (SAGA.autoT = (SAGA.autoT || 0) + dt) > 2.3){ SAGA.autoT = 0; sagaSpark(SAGA.song[SAGA.got]); COOP.tell('spark', { i: SAGA.song[SAGA.got] }); }
+  }
+  // three letters at the gate
+  if (!SAGA.seals && !bossDead && key){ const all = L.every(Boolean) && A.gate.s.every(spotBy); SAGA.sealT = all ? SAGA.sealT + dt : 0; if (SAGA.sealT > 1.1) sagaSeals(); }
+  // three letters in the court: a girl who stands there lights hers, and it burns on for a while
+  if (bossActive && boss && !boss.dead){
+    // when the dark has just closed it is too thick for a moment: hold on to your letter until he has done raging
+    SAGA.shadeT = bossShade() ? (SAGA.shadeT || 0) + dt : 0;
+    if (bossShade()){ const hold = diffKey === 'gentle' ? 20 : 13, thick = SAGA.shadeT < (boss.phase2 ? 4 : 1.2); A.court.s.forEach((s, i) => { const r0 = SAGA.rune[i]; SAGA.rune[i] = spotBy(s) && !thick ? 1 : Math.max(0, r0 - dt / hold); if (r0 <= 0 && SAGA.rune[i] > 0 && COOP.nearBoss()){ AU.tone(440 + i * 110, 0.8, 'triangle', 0.13, null); spawnRing(s.x, s.y, 14, SAGA_C[i], 2); } }); if (key && SAGA.rune.every(r => r > 0)) sagaTear(boss.phase2 ? 2 : 1); }
+  } else if (SAGA.broken && !bossDead) { SAGA.broken = 0; SAGA.rune = [0, 0, 0]; }
+  if (SAGA.fallen && !P.dead){ const M = A.mend, dx = P.x - M.x, dy = P.y - M.y, d = Math.hypot(dx, dy); if (d < 40 && d > 0.1 && P.roll <= 0){ const s = (40 - d) / d; if (!boxSolid(P.x + dx * s, P.y + dy * s, 9)){ P.x += dx * s; P.y += dy * s; } } }
+  if (SAGA.fallen && !SAGA.mended && key){ SAGA.mendT = A.mend.s.every(spotBy) ? SAGA.mendT + dt : 0; if (SAGA.mendT > 1.6) sagaMend(); }
+  // the keeper tells the others how things stand
+  if (COOP.on && COOP.host && COOP.mates.size !== SAGA.crowd){ SAGA.crowd = COOP.mates.size; SAGA.saySig = ''; for (const h in SAGA.echo) COOP.tell('echo', { h, at: SAGA.echo[h] }); }
+  if (COOP.on && COOP.host && (SAGA.sayT -= dt) <= 0){ SAGA.sayT = 0.4; const m = { e: r3(SAGA.ember), v: SAGA.verse, g: SAGA.got, q: SAGA.song, r: SAGA.rune.map(r3), m: r1(SAGA.mendT) }, sig = JSON.stringify(m); if (sig !== SAGA.saySig){ SAGA.saySig = sig; COOP.tell('saga', m); } }
+}
+CO_NEWS.say = m => { const s = ['The dark has seen the fires. Keep them burning!', 'More of them! Stay with your fire!', 'Almost! Do not leave it now!'][m.i]; if (s) coSay(s); };
+/* side by side: once the Ember is awake, a sister within reach makes every blow count for more */
+function sagaBond(){ if (!COOP.on || !SAGA.lights[0]) return null; for (const m of COOP.mates.values()) if (!m.dead && dist2(m.x, m.y, P.x, P.y) < (5.5 * T) ** 2) return m; return null; }
+
+/* ---------------- what it looks like ---------------- */
+function buildSagaMeshes(){
+  if (MESH.sagaPlate0) return; const M0 = CUR_MAT, STONE = col(116, 112, 104), GOLD = col(206, 170, 96), T_ = { clean: true, radial: 6, per: 3 };
+  const slab = a => { CUR_MAT = 4; sphere(a, 0, 0.02, 0, 0.62, STONE, 22, 7, 0, [1, 0.16, 1], { geoJit: 0.03 }); sphere(a, 0, 0.055, 0, 0.50, mul3(STONE, 1.14), 20, 6, 0, [1, 0.14, 1], { geoJit: 0.02 }); CUR_MAT = 9; };
+  const stroke = (a, l) => tube(a, l.map(([x, z]) => [x, 0.135, z]), l.map(() => 0.034), GOLD, null, T_);
+  bakeMesh('sagaPlate0', a => { slab(a); const q = []; for (let i = 0; i <= 16; i++) q.push([Math.cos(i / 8 * Math.PI) * 0.26, Math.sin(i / 8 * Math.PI) * 0.26]); stroke(a, q); });
+  bakeMesh('sagaPlate1', a => { slab(a); for (const l of [[[-0.15, -0.24], [-0.15, 0], [-0.15, 0.24]], [[-0.15, -0.24], [0.17, -0.24]], [[-0.15, 0], [0.11, 0]], [[-0.15, 0.24], [0.17, 0.24]]]) stroke(a, l); });
+  bakeMesh('sagaPlate2', a => { slab(a); for (const l of [[[-0.19, -0.25], [0, 0.25]], [[0.19, -0.25], [0, 0.25]]]) stroke(a, l); });
+  bakeMesh('sagaPlate3', a => { slab(a); for (const l of [[[-0.19, 0.25], [0, -0.25]], [[0.19, 0.25], [0, -0.25]], [[-0.11, 0.06], [0.11, 0.06]]]) stroke(a, l); });
+  // thorns: arching canes knotted round each other, drawn as four pieces so the gates can sink on their own
+  const V = SAGA.at.vine, cx = V.x / T, cy = V.y / T, g0 = groundAt(V.x, V.y), CANE = col(104, 74, 58), CANE_L = col(140, 116, 72), LEAF = col(84, 122, 56), BUD = col(206, 72, 104), hs = n => fr1(Math.sin(n * 12.9898) * 43758.5453);
+  for (const [name, want] of [['sagaBriar1', 1], ['sagaBriar2', 2], ['sagaBriar3', 3]]) bakeMesh(name, a => {
+    for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++){
+      if (!briar || briar[y * MW + x] !== want) continue; const wx = x + 0.5 - cx, wz = y + 0.5 - cy, gy = groundAt((x + 0.5) * T, (y + 0.5) * T) - g0, n = LITE ? 3 : 4;
+      for (let k = 0; k < n; k++){
+        const s = x * 7.1 + y * 3.7 + k * 1.93, A0 = hs(s) * 6.283, R = 0.30 + hs(s + 1) * 0.34, h = 0.75 + hs(s + 2) * 0.75, ox = (hs(s + 3) - 0.5) * 0.7, oz = (hs(s + 4) - 0.5) * 0.7, c = Math.cos(A0), d = Math.sin(A0);
+        CUR_MAT = 3; tube(a, [[wx + ox - c * R, gy - 0.05, wz + oz - d * R], [wx + ox - c * R * 0.7 + d * 0.1, gy + h * 0.7, wz + oz - d * R * 0.7 - c * 0.1], [wx + ox + c * 0.1, gy + h, wz + oz + d * 0.1], [wx + ox + c * R * 1.3, gy + h * 0.45, wz + oz + d * R * 1.3], [wx + ox + c * R * 1.6, gy - 0.05, wz + oz + d * R * 1.6]], [0.052, 0.044, 0.036, 0.028, 0.014], CANE, CANE_L, { clean: true, radial: 5, per: 2 });
+        for (let q = 0; q < (LITE ? 2 : 4); q++){ const u = 0.2 + q * 0.2, px = wx + ox + c * R * (u * 2.4 - 1), pz = wz + oz + d * R * (u * 2.4 - 1), py = gy + h * Math.sin(Math.min(1, u * 1.25) * 1.9) * 0.98; tube(a, [[px, py, pz], [px + d * 0.09, py + 0.07, pz - c * 0.09]], [0.016, 0.001], CANE_L, null, { clean: true, radial: 3, per: 1 }); if (q % 2 === 0){ CUR_MAT = 1; sphere(a, px - d * 0.07, py + 0.03, pz + c * 0.07, 0.062, hs(s + q + 9) > 0.86 ? BUD : LEAF, 5, 4, A0, [1.2, 0.35, 0.8], null); CUR_MAT = 3; } }
+      }
+    }
+  });
+  bakeMesh('sagaCrystal', a => {
+    CUR_MAT = 4; sphere(a, 0, 0.04, 0, 0.50, STONE, 12, 6, 0, [1, 0.34, 1], { geoJit: 0.14 }); CUR_MAT = 9;
+    for (const [x, z, h, r, lx, lz] of [[0, 0, 1.25, 0.17, 0, 0], [0.22, 0.06, 0.78, 0.115, 0.16, 0.03], [-0.20, 0.10, 0.70, 0.11, -0.15, 0.06], [0.02, -0.22, 0.60, 0.10, 0.02, -0.16]]) tube(a, [[x, 0.05, z], [x + lx * 0.4, h * 0.55, z + lz * 0.4], [x + lx * 0.8, h * 0.84, z + lz * 0.8], [x + lx, h, z + lz]], [r, r * 1.05, r * 0.86, 0.004], [0.80, 0.80, 0.80], [1, 1, 1], { clean: true, radial: 6, per: 1 });
+  });
+  bakeMesh('sagaEar', a => { CUR_MAT = 4; sphere(a, 0, 0.62, -0.62, 0.36, STONE, 14, 10, 0, [0.95, 1.9, 0.5], { geoJit: 0.07 }); CUR_MAT = 9; const q = []; for (let i = 0; i <= 22; i++){ const u = i / 22, r = 0.20 * (1 - u * 0.8), w = u * 9.4; q.push([Math.cos(w) * r, 0.92 + Math.sin(w) * r, -0.425 + u * 0.01]); } tube(a, q, q.map(() => 0.017), [0.62, 0.74, 1.0], null, T_); });
+  CUR_MAT = M0;
+}
+const mul3 = (c, k) => c.map(v => v * k), fr1s = v => v - Math.floor(v);
+function sagaDraw(t){
+  const A = SAGA.at; if (!A || gameState === 'title' || gameState === 'create') return; buildSagaMeshes();
+  const U = 1 / T, L = SAGA.lights, near = (p, r) => dist2(p.x, p.y, P.x, P.y) < (r * T) ** 2, plate = (s, n, c, k) => { const x = s.x * U, z = s.y * U, gy = groundAt(s.x, s.y); drawMesh('sagaPlate' + n, x, gy, z, 0, 1.12, n ? [0.7 + c[0] * (0.4 + k), 0.7 + c[1] * (0.4 + k), 0.7 + c[2] * (0.4 + k)] : null); fxRing(x, gy + 0.09, z, 0.95 + 0.04 * Math.sin(t * 2), c, 0.16 + 0.75 * k); if (k > 0.05){ fxGlow(x, gy + 0.5, z, 0.9, c, 0.22 * k); ptAdd(x, gy + 0.8, z, 4.5, c[0] * k, c[1] * k, c[2] * k); } };
+  const orb = (x, y, z, c, s) => { fxGlow(x, y, z, 0.62 * s, c, 0.55); fxGlow(x, y, z, 0.22 * s, [1, 1, 0.92], 0.9); ptAdd(x, y, z, 7, c[0] * 1.2 * s, c[1] * 1.2 * s, c[2] * 1.2 * s); for (let i = 0; i < 5; i++){ const a = t * (0.9 + i * 0.13) + i * 1.26; fxGlow(x + Math.cos(a) * 0.5 * s, y + Math.sin(t * 1.7 + i * 2) * 0.22, z + Math.sin(a) * 0.5 * s, 0.05, c, 0.8); } };
+  // the next thing on the road wears a tall soft light, so it can be found from across the wood
+  { const g = sagaGoal(), p = g.p; if (p && p !== boss && !near(p, 9)){ const i = p === A.ember ? 0 : p === A.vine ? 1 : p === A.aurora.s[0] ? 2 : -1, c = i < 0 ? [1.0, 0.86, 0.5] : SAGA_C[i], gy = groundAt(p.x, p.y); fxStreak(p.x * U, gy + 34, p.y * U, 0, 34, 0, 0.60, c, 0.42 + 0.08 * Math.sin(t * 1.4)); fxStreak(p.x * U, gy + 34, p.y * U, 0, 34, 0, 0.16, [1, 1, 0.92], 0.42); } }
+  if (near(A.ember, 34)){
+    A.ember.s.forEach((s, i) => { const f = L[0] ? 1 : SAGA.flame[i], x = s.x * U, z = s.y * U, gy = groundAt(s.x, s.y); drawMesh('brazier', x, gy, z, i * 2.1, 1.2, null); if (f > 0.05){ fire(x, gy + 1.22, z, 0.10 + 0.16 * f, t, i + 31); fxGlow(x, gy + 1.5, z, 1.5, [1.0, 0.55, 0.2], 0.34 * f); ptAdd(x, gy + 1.6, z, 8, 2.0 * f, 1.05 * f, 0.42 * f); } else fxSmoke(x, gy + 1.4 + (t * 0.3 % 1) * 0.6, z, 0.16, envLit([0.4, 0.4, 0.42]), 0.10, 0.3); if (!L[0]) fxRing(x, gy + 0.05, z, SPOT_R, SAGA_C[0], 0.10 + 0.35 * f); });
+    const gy = groundAt(A.ember.x, A.ember.y); if (!L[0]){ plate(A.ember, 0, SAGA_C[0], SAGA.ember); orb(A.ember.x * U, gy + 0.55 + SAGA.ember * 0.7, A.ember.y * U, SAGA_C[0], 0.35 + SAGA.ember * 0.9); if (SAGA.flame.every(f => f > 0.3)) for (const s of A.ember.s){ const sx = s.x * U, sz = s.y * U, ex = A.ember.x * U, ez = A.ember.y * U, u = fr1s(t * 0.6 + s.x); fxStreak((sx + ex) / 2, gy + 1.3, (sz + ez) / 2, (ex - sx) / 2, 0, (ez - sz) / 2, 0.05, SAGA_C[0], 0.45); fxGlow(lerp(sx, ex, u), gy + 1.3, lerp(sz, ez, u), 0.18, SAGA_C[0], 0.9); } }
+  }
+  if (near(A.vine, 34) && SAGA.wither < 1){
+    const V = A.vine, x = V.x * U, z = V.y * U, gy = groundAt(V.x, V.y), w = SAGA.wither, sink = k => -1.75 * (k * k * (3 - 2 * k)); drawMesh('sagaBriar1', x, gy + sink(w), z, 0, 1, null); drawMesh('sagaBriar2', x, gy + sink(Math.max(w, SAGA.open[0])), z, 0, 1, null); drawMesh('sagaBriar3', x, gy + sink(Math.max(w, SAGA.open[1])), z, 0, 1, null);
+    if (!L[1]){ V.s.forEach((s, i) => { plate(s, 0, SAGA_C[1], spotBy(s) ? 1 : 0.1); const g = V.gate[i]; if (briarOpen[i]) fxGlow(g[0] * U, gy + 0.4, g[1] * U, 0.9, SAGA_C[1], 0.25); }); orb(x, gy + 0.8 + Math.sin(t * 1.6) * 0.08, z, SAGA_C[1], 1); }
+  }
+  if (near(A.aurora, 36)){
+    const e = A.aurora.s[0], ex = e.x * U, ez = e.y * U, gy = groundAt(e.x, e.y), on = !L[2] && !!spotBy(e); if (!L[2]) plate(e, 0, SAGA_C[2], on ? 1 : 0.1); drawMesh('sagaEar', ex, gy, ez, -Math.PI / 2, 1.15, on ? [1.1, 1.15, 1.3] : null);
+    A.aurora.c.forEach((c, i) => { const x = c[0] * U, z = c[1] * U, g = groundAt(c[0], c[1]), k = Math.max(SAGA.ringT[i] / 0.9, Math.min(1, SAGA.spark[i]) * (0.6 + 0.4 * Math.sin(t * 16)), L[2] ? 0.35 : 0.10), q = SONG[i].c; drawMesh('sagaCrystal', x, g, z, i * 1.3, 1.25, [q[0] * (0.42 + k * 1.2), q[1] * (0.42 + k * 1.2), q[2] * (0.42 + k * 1.2)]); fxGlow(x, g + 1.0, z, 0.9 + k * 0.6, q, 0.10 + 0.55 * k); if (k > 0.2) ptAdd(x, g + 1.2, z, 6, q[0] * k * 1.6, q[1] * k * 1.6, q[2] * k * 1.6); });
+    if (!L[2]) orb(ex, gy + 2.35, ez, SAGA_C[2], 0.6);
+  }
+  if (!SAGA.seals && !bossDead && near(A.gate, 30)) for (let i = 0; i < 3; i++) fxGlow(ARENA.doorX + 0.5 + (i - 1) * 0.40, FORT_GND + 1.55 + (i === 1 ? 0.35 : 0), ARENA.doorY + 0.78, L[i] ? 0.34 + 0.04 * Math.sin(t * 2 + i) : 0.16, SAGA_C[i], L[i] ? 0.95 : 0.3);
+  if (!SAGA.seals && !bossDead && near(A.gate, 30)) A.gate.s.forEach((s, i) => plate(s, i + 1, SAGA_C[i], L[i] ? spotBy(s) ? 1 : 0.22 : 0));
+  if (bossActive && boss && !boss.dead && near(A.court, 30)){
+    const sh = bossShade(); A.court.s.forEach((s, i) => { plate(s, i + 1, SAGA_C[i], sh ? SAGA.rune[i] > 0 ? 0.35 + 0.65 * SAGA.rune[i] : 0.12 + 0.06 * Math.sin(t * 3) : 0.05); if (sh && SAGA.rune[i] > 0) fxStreak(s.x * U, FORT_GND + 2.2, s.y * U, 0, 2.2, 0, 0.10 + 0.20 * SAGA.rune[i], SAGA_C[i], 0.6); });
+    if (sh){ const x = boss.x * U, z = boss.y * U, gy = groundAt(boss.x, boss.y); for (let i = 0; i < 9; i++){ const a = t * (0.8 + i * 0.07) + i * 0.7; fxSmoke(x + Math.cos(a) * 1.7, gy + 0.9 + Math.sin(t * 1.3 + i) * 0.7, z + Math.sin(a) * 1.7, 0.85, [0.10, 0.05, 0.16], 0.55, i / 9); } fxRing(x, gy + 0.08, z, 2.4, [0.55, 0.25, 0.9], 0.5); }
+  }
+  if (SAGA.fallen && near(A.mend, 40)){ drawKeeper(t); if (!SAGA.mended) A.mend.s.forEach((s, i) => plate(s, i + 1, SAGA_C[i], spotBy(s) ? 1 : 0.25 + 0.1 * Math.sin(t * 3 + i))); }
+  // lights that stand in for sisters: they look like them, but you can tell
+  const L2 = Object.keys(SAGA.echo); if (L2.length) lendP(me => { for (const h of L2){ const s = sagaSpot(SAGA.echo[h]); if (!s || dist2(s.x, s.y, me.x, me.y) > (40 * T) ** 2) continue; const f = SAGA.fig[h] || (SAGA.fig[h] = Object.assign(newFigure(h), { echo: true, look: LOOKS[h] || null })), g = HEROES[h].glow; const q = /^f/.test(s.id) ? 0.24 : 0; f.x = lerp(s.x, SAGA.at.ember.x, q); f.y = lerp(s.y, SAGA.at.ember.y, q); const to = me; f.faceA = f.f0 = f.at === s.id ? wrapA(f.f0 + wrapA(Math.atan2(to.y - s.y, to.x - s.x) - f.f0) * 0.05) : Math.atan2(to.y - s.y, to.x - s.x); f.at = s.id; f.callT = Math.max(0, 2.3 - fr1s(t / 9 + HERO_IDS.indexOf(h) * 0.37) * 9); drawAs(t, f); const gy = groundAt(s.x, s.y); fxGlow(f.x * U, gy + 0.9, f.y * U, 1.25, g, 0.22 + 0.05 * Math.sin(t * 2)); for (let i = 0; i < 6; i++){ const u = fr1s(t * 0.35 + i / 6); fxGlow(f.x * U + Math.cos(i * 1.05 + t) * 0.42, gy + u * 2.1, f.y * U + Math.sin(i * 1.05 + t) * 0.42, 0.06, g, 0.9 * Math.sin(u * 3.14)); } } });
+  // side by side, a golden thread runs between them
+  const m = sagaBond(); if (m && !P.dead){ const x = (P.x + m.x) / 2 * U, z = (P.y + m.y) / 2 * U, y = (groundAt(P.x, P.y) + groundAt(m.x, m.y)) / 2 + 0.95; fxStreak(x, y, z, (m.x - P.x) / 2 * U, 0, (m.y - P.y) / 2 * U, 0.035, [1.0, 0.85, 0.45], 0.30 + 0.10 * Math.sin(t * 3)); }
+}
+/* Balo, once the dark has left him: a big tired animal lying down, and glad of the company */
+function drawKeeper(t){
+  const M = SAGA.at.mend, U = 1 / T, x = M.x * U, z = M.y * U, gy = groundAt(M.x, M.y), br = Math.sin(t * 1.1), S = 2.05 * (1 + br * 0.008), pet = SAGA.patT > 0 ? Math.sin(t * 9) * 0.03 : 0, pre = mJoint(0, 0.2, -0.4, 0.04 + br * 0.012, pet), tint = SAGA.mended ? [1.30, 1.22, 1.10] : [0.92, 0.88, 0.95];
+  const at = (n, pv, p) => drawMesh(n, x, gy - 0.72, z, Math.PI / 2, S, tint, { pre, pivot: pv, pitch: p || 0 }); at('boar', [0, 0, 0]); at('boar_leg0', [-0.44, 0.62, 0.62], -1.25); at('boar_leg1', [-0.44, 0.62, -0.6], 1.2); at('boar_leg2', [0.44, 0.62, 0.62], -1.25); at('boar_leg3', [0.44, 0.62, -0.6], 1.2);
+  if (SAGA.mended){ fxGlow(x, gy + 1.4, z, 2.0, [1.0, 0.85, 0.5], 0.10 + 0.02 * br); if (SAGA.patT > 0) for (let i = 0; i < 3; i++){ const u = fr1s(t * 0.6 + i / 3); fxGlow(x + 1.4 + (i - 1) * 0.5, gy + 1.9 + u, z + 0.6, 0.10, [1.0, 0.45, 0.6], 1 - u); } }
+}
+const KEEPER_SAYS = ['\u201CThree of you,\u201D says Balo. \u201CSo that is how it is done.\u201D', '\u201CI keep the wood again,\u201D says Balo. \u201CBut now I ask for help. It is much lighter.\u201D', 'Balo grunts, and leans his great head against her hand.', '\u201CCome back whenever you like,\u201D says Balo. \u201CBring your sisters.\u201D'];
+
+/* ---------------- telling her what to do ---------------- */
+function songGlyph(g, i, x, y, r, on){
+  g.save(); g.translate(x, y); g.fillStyle = g.strokeStyle = SONG[i].css; g.globalAlpha *= on ? 1 : 0.32; g.lineWidth = r * 0.16; g.lineCap = 'round'; g.beginPath();
+  if (i === 0){ g.arc(0, 0, r * 0.45, 0, 7); g.fill(); g.beginPath(); for (let k = 0; k < 8; k++){ const a = k * 0.7854; g.moveTo(Math.cos(a) * r * 0.66, Math.sin(a) * r * 0.66); g.lineTo(Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95); } g.stroke(); }
+  else if (i === 1){ g.moveTo(0, -r * 0.95); g.quadraticCurveTo(r * 0.95, -r * 0.1, 0, r * 0.75); g.quadraticCurveTo(-r * 0.95, -r * 0.1, 0, -r * 0.95); g.fill(); g.beginPath(); g.moveTo(0, r * 0.2); g.lineTo(0, r); g.stroke(); }
+  else if (i === 2){ g.arc(0, 0, r * 0.82, 0.9, 5.4); g.quadraticCurveTo(-r * 0.05, 0, Math.cos(0.9) * r * 0.82, Math.sin(0.9) * r * 0.82); g.fill(); }
+  else { for (let k = 0; k < 10; k++){ const a = k * 0.62832 - 1.5708, q = k % 2 ? 0.42 : 0.98; g[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r * q, Math.sin(a) * r * q); } g.closePath(); g.fill(); }
+  g.restore();
+}
+let sagaStrip = false, sagaFoot = 0;      // is the strip showing, and where it ends
+function sagaHUD(t){
+  sagaStrip = false; if (gameState !== 'play' || dlgOpen || invOpen || taleOpen || !SAGA.at) return;
+  // which way the story goes from here: a small golden pointer, until she is nearly there
+  { const g = sagaGoal().p, d = g ? Math.hypot(g.x - P.x, g.y - P.y) / T : 0; if (g && g !== boss && d > 9 && !inCombat() && !sagaNow()){
+    const i = g === SAGA.at.ember ? 0 : g === SAGA.at.vine ? 1 : g === SAGA.at.aurora.s[0] ? 2 : -1, c = i < 0 ? '#ffe27a' : SAGA_CSS[i], v = HU(), [px, py, b] = projectToScreen(g.x / T, groundAt(g.x, g.y) + 3.2, g.y / T), up = upright(), a = wrapA(Math.atan2(g.y - P.y, g.x - P.x) - cam.yaw), on = !b && px > VW * 0.06 && px < VW * 0.94 && Math.abs(a) < 1.2;
+    const x = on ? px : VW / 2 + Math.sin(a) * VW * (up ? 0.42 : touchUI ? 0.24 : 0.33), y = on ? clamp(py, VH * 0.24 + SAFE.t, VH * 0.6) : VH * 0.47 - Math.cos(a) * VH * (up ? 0.22 : 0.29), q = 1 + 0.06 * Math.sin(t * 3);
+    hud.save(); hud.globalAlpha = 0.88; hud.translate(x, y); if (!on){ hud.save(); hud.rotate(a); hud.fillStyle = c; hud.beginPath(); hud.moveTo(0, -23 * v); hud.lineTo(6 * v, -14 * v); hud.lineTo(-6 * v, -14 * v); hud.closePath(); hud.fill(); hud.restore(); }
+    hud.save(); hud.rotate(Math.PI / 4); hud.fillStyle = 'rgba(8,10,14,0.72)'; hud.strokeStyle = c; hud.lineWidth = 2; hud.beginPath(); hud.rect(-9.5 * v * q, -9.5 * v * q, 19 * v * q, 19 * v * q); hud.fill(); hud.stroke(); hud.restore(); hud.textAlign = 'center'; if (i >= 0){ hud.font = 'bold ' + Math.round(14 * v) + 'px Georgia'; hud.fillStyle = c; hud.fillText('EVA'[i], 0, 5 * v); } else { hud.fillStyle = c; hud.beginPath(); hud.arc(0, 0, 3.4 * v, 0, 7); hud.fill(); }
+    hud.font = Math.round(11 * v) + 'px Georgia'; shadowText(Math.round(d) + '', 0, 27 * v, '#e8dcc0'); hud.restore(); } }
+  const k = sagaNow(), u = Math.min(HU(), 1.15), A = SAGA.at, away = sagaAway().length; if (!k) return; sagaStrip = true;
+  const eye = k === 'aurora' && dist2(P.x, P.y, A.aurora.s[0].x, A.aurora.s[0].y) < (SPOT_R * T) ** 2, all = SAGA.lights.every(Boolean), lamp = k === 'vine' ? A.vine.s.map(s => !!spotBy(s)) : k === 'aurora' ? null : k === 'ember' ? SAGA.flame.map(f => f > 0.3) : k === 'court' ? SAGA.rune.map(r => r > 0) : A[k].s.map(s => !!spotBy(s));
+  const text = k === 'ember' ? SAGA.flame.every(f => f > 0.3) ? 'All three are burning! Keep them alight!' : away ? 'Three fires must burn at once. Stand beside one, and leave a sister\u2019s light beside the others.' : 'Three fires must burn at once. One girl beside each!'
+    : k === 'vine' ? 'Whoever stands on a round stone holds the thorns apart for the others. The Vine waits in the middle.'
+    : k === 'aurora' ? eye ? SAGA.song ? 'You can see the song! ' + (away === 2 ? 'Remember it, or leave a sister\u2019s light here to send sparks.' : 'Tell your sister what to ring, or send her a spark.') : 'Listen\u2026' : SAGA.song ? 'Ring the crystals in the right order. Only the girl at the listening stone can see it.' : 'The crystals are asleep. Somebody must stand at the listening stone.'
+    : k === 'gate' ? all ? 'Three letters, three girls. Each stands on her own.' : 'Three seals hold the gate. They want the Ember, the Vine and the Aurora first.'
+    : k === 'court' ? 'No blow will land! Each girl must light her own letter.' : 'Stand around him, each on her own letter.';
+  hud.save(); const up = upright(), small = touchUI && VW < 1000, x0 = SAFE.l + 34 + Math.min(perRow(), Math.ceil(P.maxhp)) * 22, x1 = mapRect().x - (touchUI ? 172 : 74), room = up ? VW * 0.86 : clamp(x1 - x0, 210, 620), cx = up ? VW / 2 : Math.abs((x0 + x1) / 2 - VW / 2) < 1 || VW / 2 + room / 2 < x1 && VW / 2 - room / 2 > x0 ? VW / 2 : (x0 + x1) / 2, fs = (small ? 13 : 15) * u; hud.font = fs + 'px Georgia'; hud.textAlign = 'center';
+  const lines = ['']; for (const w of text.split(' ')){ const l = lines[lines.length - 1]; if (l && hud.measureText(l + ' ' + w).width > room - 30) lines.push(w); else lines[lines.length - 1] = l ? l + ' ' + w : w; }
+  const icons = k === 'aurora' && eye && SAGA.song, extra = icons ? 40 * u : k === 'aurora' && SAGA.song ? 20 * u : lamp ? 20 * u : 0, bar = k === 'ember' && SAGA.ember > 0.005 ? 9 * u : 0, w = Math.max(icons ? SAGA.song.length * 40 * u + 26 : 120, ...lines.map(l => hud.measureText(l).width)) + 34, lh = fs * 1.28, h = 12 + lines.length * lh + extra + bar + 6, y0 = up ? (k === 'court' ? 262 : 206) + SAFE.t : 12 + SAFE.t; sagaFoot = y0 + h;
+  hud.fillStyle = 'rgba(8,10,14,0.74)'; rrect2(hud, cx - w / 2, y0, w, h, 12); hud.fill(); hud.strokeStyle = 'rgba(232,184,74,0.45)'; hud.lineWidth = 1.2; hud.stroke(); hud.fillStyle = '#f2ead0'; lines.forEach((l, i) => hud.fillText(l, cx, y0 + 8 + (i + 0.85) * lh)); let y = y0 + 12 + lines.length * lh;
+  if (icons) SAGA.song.forEach((n, i) => { const x = cx + (i - (SAGA.song.length - 1) / 2) * 40 * u; if (i === SAGA.got){ hud.fillStyle = 'rgba(255,255,255,0.14)'; rrect2(hud, x - 18 * u, y - 1, 36 * u, 36 * u, 9); hud.fill(); hud.strokeStyle = '#ffe9a0'; hud.stroke(); } songGlyph(hud, n, x, y + 17 * u, 13 * u, i >= SAGA.got); });
+  else if (k === 'aurora' && SAGA.song) SAGA.song.forEach((n, i) => { const x = cx + (i - (SAGA.song.length - 1) / 2) * 17 * u; hud.fillStyle = i < SAGA.got ? '#ffe9a0' : 'rgba(240,226,182,0.25)'; hud.beginPath(); hud.arc(x, y + 7 * u, 5 * u, 0, 7); hud.fill(); });
+  else if (lamp) lamp.forEach((on, i) => { const x = cx + (i - (lamp.length - 1) / 2) * 30 * u, c = k === 'ember' ? SAGA_CSS[0] : k === 'vine' ? SAGA_CSS[1] : SAGA_CSS[i], own = A[k].s[i].hero; hud.globalAlpha = on ? 1 : 0.38; hud.fillStyle = on ? c : 'rgba(0,0,0,0)'; hud.strokeStyle = c; hud.lineWidth = 2; hud.beginPath(); hud.arc(x, y + 7 * u, 8 * u, 0, 7); hud.fill(); hud.stroke(); if (own){ hud.font = 'bold ' + Math.round(11 * u) + 'px Georgia'; hud.fillStyle = on ? '#1a1408' : c; hud.fillText(HEROES[own].letter, x, y + 11 * u); } hud.globalAlpha = 1; });
+  if (bar){ const bw = w - 40, by = y0 + h - 11 * u; hud.fillStyle = 'rgba(255,255,255,0.12)'; hud.fillRect(cx - bw / 2, by, bw, 4 * u); hud.fillStyle = SAGA_CSS[0]; hud.fillRect(cx - bw / 2, by, bw * SAGA.ember, 4 * u); }
+  // each crystal shows its sign, and each letter its owner
+  if (k === 'aurora') A.aurora.c.forEach((c, i) => { const [x, yy, b] = projectToScreen(c[0] / T, groundAt(c[0], c[1]) + 2.1, c[1] / T); if (!b && !(yy < y0 + h + 14 * u && Math.abs(x - cx) < w / 2 + 14 * u)) songGlyph(hud, i, x, yy, 11 * u, true); });
+  if (k === 'gate' || k === 'court' || k === 'mend') A[k].s.forEach((s, i) => { if (spotBy(s) || k === 'court' && SAGA.rune[i] > 0) return; const [x, yy, b] = projectToScreen(s.x / T, groundAt(s.x, s.y) + 0.75, s.y / T); if (!b){ hud.font = 'bold ' + Math.round(15 * u) + 'px Georgia'; hud.textAlign = 'center'; shadowText(HEROES[s.hero].name, x, yy, SAGA_CSS[i]); } });
+  hud.restore();
+}
+function sagaPins(mx, my){
+  const A = SAGA.at; if (!A || !SAGA.told.intro) return; hud.textAlign = 'center'; hud.font = 'bold 9px Georgia';
+  [['ember', 0], ['vine', 1], ['aurora', 2]].forEach(([k, i]) => { const p = i === 2 ? A.aurora.s[0] : A[k], x = mx + p.x / T * 2, y = my + p.y / T * 2; hud.globalAlpha = SAGA.lights[i] ? 0.55 : 1; hud.fillStyle = 'rgba(8,10,14,0.8)'; hud.beginPath(); hud.arc(x, y, 6, 0, 7); hud.fill(); hud.strokeStyle = SAGA_CSS[i]; hud.lineWidth = 1.4; hud.stroke(); hud.fillStyle = SAGA_CSS[i]; hud.fillText('EVA'[i], x, y + 3.2); hud.globalAlpha = 1; });
+  const g = sagaGoal().p; if (g){ const x = mx + g.x / T * 2, y = my + g.y / T * 2, r = 7 + 2 * Math.sin(performance.now() / 260); hud.strokeStyle = '#ffe27a'; hud.lineWidth = 1.3; hud.beginPath(); hud.arc(x, y, r, 0, 7); hud.stroke(); } hud.textAlign = 'left';
+}
+
+/* ---------------- the storybook ---------------- */
+const TALES = {
+  intro: { t: 'The light with three hearts', p: ['Long ago the Hidden Wood had a light of its own, and the light had three hearts. The Ember kept things warm. The Vine helped things grow. The Aurora showed the way in the dark.', 'Balo was its keeper, big and proud. \u201CI need no help,\u201D he said, and he carried it all by himself. It was too heavy for one. It broke in three, and the dark crept into his heart.', 'Now the wood grows a little dimmer every night. But three sisters heard the pieces calling. E\u2026 V\u2026 A\u2026 Nobody can carry the light alone. Luckily, nobody here is alone.'] },
+  ember: { t: 'The Ember', p: ['\u201CI went out because nobody stayed,\u201D whispered the Ember. \u201CYou stayed. All of you, at once.\u201D And it was warm again, right down to the roots.'] },
+  vine: { t: 'The Vine', p: ['\u201COne held the way open, one held the door, and one reached in,\u201D said the Vine. \u201CThat is how everything grows, you know.\u201D And the thorns lay down like tired cats.'] },
+  aurora: { t: 'The Aurora', p: ['\u201COne could see and could not reach,\u201D sang the Aurora. \u201COne could reach and could not see. Together you are the whole sky.\u201D And far in the north, a gate began to hum.'] },
+  fallen: { t: 'Balo', p: ['Balo did not roar this time. \u201CI thought a keeper had to be strong all alone,\u201D he said. \u201CI am so tired. How did you carry it?\u201D', 'Emy looked at Vilda, and Vilda looked at Athena. \u201CTogether,\u201D they said. \u201CCome. We will show you.\u201D'] },
+  end: { t: 'Whole again', p: ['Emy held the Ember, Vilda held the Vine and Athena held the Aurora. And because they stood close, the three pieces remembered that they were one.', 'Balo keeps the wood again. But now, when something is heavy, he asks. And on clear nights you can see it above the trees: one light, with three hearts.'] }
+};
+let taleOpen = null; const taleEl = $id('tale'), taleNext = [];
+function tale(id, after, again){
+  if (!TALES[id] || SAGA.told[id] && !again) return; SAGA.told[id] = 1; if (taleOpen){ taleNext.push([id, after]); return; }
+  taleOpen = { id, n: 0, after: after || null, at: 0 }; dropTouches(); for (const k in keys) keys[k] = false; mouseL = mouseR = false; P.vx = P.vy = 0; P.draw = -1; P.charge = 0; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); if (!COOP.hush) COOP.sleep(); showTale();
+}
+function showTale(){
+  taleOpen.at = performance.now(); const q = TALES[taleOpen.id], i = taleOpen.n, last = i >= q.p.length - 1, lit = SAGA.lights, whole = taleOpen.id === 'end', ns = 'http://www.w3.org/2000/svg'; taleEl.innerHTML = ''; taleEl.classList.remove('hidden');
+  const add = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; taleEl.appendChild(e); return e; };
+  const s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 200 92'); const el = (n, o, txt) => { const e = document.createElementNS(ns, n); for (const k in o) e.setAttribute(k, o[k]); if (txt) e.textContent = txt; s.appendChild(e); return e; };
+  [['E', 62, 56], ['V', 100, 32], ['A', 138, 56]].forEach(([l, x, y], j) => { if (whole){ x = 100 + (x - 100) * 0.52; y = 46 + (y - 46) * 0.6; } const on = lit[j] || whole; el('circle', { cx: x, cy: y, r: 23, fill: SAGA_CSS[j], opacity: on ? 0.30 : 0.05 }); el('circle', { cx: x, cy: y, r: 23, fill: 'none', stroke: SAGA_CSS[j], 'stroke-width': 2.4, opacity: on ? 1 : 0.4, 'stroke-dasharray': on ? '' : '4 5' }); el('text', { x, y: y + 8, 'text-anchor': 'middle', fill: SAGA_CSS[j], 'font-size': 24, 'font-weight': 'bold', 'font-family': 'Georgia, serif', opacity: on ? 1 : 0.55 }, l); }); taleEl.appendChild(s);
+  add('h2', '', q.t); add('p', '', q.p[i]); if (q.p.length > 1) add('div', 'dots', q.p.map((_, j) => j === i ? '\u25CF' : '\u25CB').join(' '));
+  const b = add('button', 'btn big', last ? taleOpen.id === 'intro' ? 'Set out \u2794' : 'Go on \u2794' : 'Turn the page \u2794'); b.addEventListener('click', () => { wakeAudio(); turnTale(); }); if (!last){ const k = add('button', 'btn skip', 'Skip'); k.addEventListener('click', closeTale); }
+  if (!AU.muted){ Speak.stop(); Speak.say(q.p[i], 1.05, 0.92); }
+}
+/* a girl in the middle of a fight must not hit her way through the page before she has seen it */
+function taleKey(code){ if (performance.now() - taleOpen.at < 700) return; if (code === 'Enter' || code === 'Space' || code === 'KeyE' || code === 'ArrowRight') turnTale(); else if (code === 'Escape') closeTale(); }
+function turnTale(){ if (!taleOpen) return; if (taleOpen.n >= TALES[taleOpen.id].p.length - 1) closeTale(); else { taleOpen.n++; showTale(); } }
+function closeTale(){ const f = taleOpen; if (!f) return; taleOpen = null; taleEl.classList.add('hidden'); taleEl.innerHTML = ''; Speak.stop(); if (f.after) f.after(); if (taleNext.length){ const [id, after] = taleNext.shift(); delete SAGA.told[id]; tale(id, after); return; } if (gameState === 'play' && everLocked) setTimeout(() => { if (wantsLock()) grabMouse(); }, 60); }
+/* the light itself, whole: three hearts turning round one bright middle */
+function drawWhole(t, x, y, z){ fxGlow(x, y, z, 1.5, [1.0, 0.92, 0.65], 0.45); fxGlow(x, y, z, 0.42, [1, 1, 0.95], 1); ptAdd(x, y, z, 11, 2.2, 1.9, 1.3); for (let i = 0; i < 3; i++){ const a = t * 1.3 + i * 2.0944; fxGlow(x + Math.cos(a) * 0.46, y + Math.sin(t * 2 + i * 2) * 0.12, z + Math.sin(a) * 0.46, 0.42, SAGA_C[i], 0.9); } fxStreak(x, y + 5, z, 0, 5, 0, 0.30, [1.0, 0.9, 0.6], 0.32); }
+
 $id('btnUpright').addEventListener('click', () => { document.body.classList.add('upright'); wakeAudio(); });
 $id('invClose').addEventListener('click', () => { if (invOpen) toggleInv(); });
 $id('btnBack').addEventListener('click', () => closeCreator());
@@ -13511,7 +13870,7 @@ try{
   if (q.has('timing')) DBG_TIMING = true;
   if (q.has('phmix')) DBG_PH_FORCE = true;
   if (q.has('frames')) DBG_MAX_FRAMES = clamp(parseInt(q.get('frames'), 10) || 1, 1, 2000);
-  if (q.has('autostart')){
+  if (q.has('autostart')){ SAGA.quiet = true;
     startGame();
     if (q.has('x')){ P.x = parseFloat(q.get('x')) * T + 16; P.y = parseFloat(q.has('y') ? q.get('y') : q.get('x')) * T + 16; }
     if (q.has('fp')) firstPerson = true;
