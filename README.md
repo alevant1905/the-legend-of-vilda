@@ -56,7 +56,10 @@ each has the game open and is online.
 - The journey is kept on the machine of the girl who started it. If the line breaks, the game finds its way back by itself.
 
 How it works: the public PeerJS meeting server introduces the machines, using only the code. After that they talk
-directly to each other (WebRTC), or through PeerJS's relay when a network does not allow it. Nobody types messages, and no photographs or names other
+directly to each other (WebRTC). Where a router, phone or computer does not allow that, the messages go the long way
+round, through a free public message exchange (EMQX or HiveMQ). They are encrypted with a key made from the code, so the
+exchange cannot read them. Those exchanges are meant for light use and promise nothing, so it is the second choice. If joining fails, the page
+says why, with a line of details in small print. Nobody types messages, and no photographs or names other
 than Emy, Vilda and Athena are sent. Each creature is run by the machine of the nearest player, so dodging and
 blocking never wait for the network. The code is in the section `TOGETHER`.
 

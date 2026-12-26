@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,shrink-to-fit=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -119,6 +119,7 @@
   #dlgHint{ cursor:pointer; }
 
   /* ---- fingers ---- */
+  #tall{ position:fixed; top:0; left:0; width:0; height:100vh; visibility:hidden; pointer-events:none; }
   #safe{ position:fixed; visibility:hidden; pointer-events:none; padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px); }
   #touch{ --b:clamp(48px,15vmin,84px); --r:calc(12px + env(safe-area-inset-right,0px)); --d:calc(10px + env(safe-area-inset-bottom,0px)); position:fixed; inset:0; z-index:3; pointer-events:none; }
   .tb{ position:absolute; pointer-events:auto; touch-action:none; width:var(--b); height:var(--b); border-radius:50%; padding:0; box-sizing:border-box; display:flex; align-items:center; justify-content:center;
@@ -166,8 +167,9 @@
   }
   #coop{ left:50%; top:50%; transform:translate(-50%,-50%); width:min(430px, calc(100vw - 24px)); max-height:calc(100dvh - 16px); z-index:8; padding:16px 20px; text-align:center; background:linear-gradient(165deg, rgba(26,34,28,0.98), rgba(12,16,14,0.98)); }
   #coop p{ font-size:14px; line-height:1.4; margin:6px 0 10px; color:#d8c9a0; } #coop p.note{ color:#ffd9a0; min-height:19px; font-style:italic; user-select:text; -webkit-user-select:text; overflow-wrap:anywhere; }
+  #coop p.detail{ font-size:10.5px; color:#8d8671; margin:8px 0 0; user-select:text; -webkit-user-select:text; }
   #coop .row{ justify-content:center; } #coop .row .lbl{ width:auto; margin-right:6px; } #coop .btn{ min-height:38px; } #coop .btn small{ display:block; font-size:12px; color:#c6b98c; letter-spacing:0; margin-top:1px; }
-  #coop .btn.main{ background:rgba(232,184,74,0.34); border-color:#e8b84a; } #coop > .btn:last-child:not(.big){ margin-top:10px; }
+  #coop .btn.main{ background:rgba(232,184,74,0.34); border-color:#e8b84a; } #coop > .btn:not(.big){ margin-top:10px; }
   #coop .code{ font:bold 44px/1.2 ui-monospace,Menlo,Consolas,monospace; letter-spacing:5px; color:#ffe9a0; margin:4px 0; user-select:text; -webkit-user-select:text; }
   #coop input{ width:100%; box-sizing:border-box; font:bold 30px ui-monospace,Menlo,Consolas,monospace; letter-spacing:6px; text-align:center; text-transform:uppercase; padding:8px; margin:6px 0 4px; border-radius:10px; border:1.5px solid rgba(232,184,74,0.6); background:rgba(0,0,0,0.35); color:#ffe9a0; }
   #coop .here{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px 14px; font-size:15px; margin:10px 0 4px; } #coop .here .wait{ color:#9a8f6a; font-style:italic; }
@@ -266,6 +268,7 @@
   <div id="tmenu" class="hidden"></div>
 </div></div>
 <div id="safe"></div>
+<div id="tall"></div>
 <div id="turn"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="15" y="4" width="18" height="32" rx="3"/><path d="M6 30 C6 40 14 44 24 44 M20 40 L25 44 L20 48"/></svg>Turn your phone on its side.<br>The wood is wide.<small>Nothing happens? Switch off the rotation lock in Control Center.</small><button class="btn" id="btnUpright">Play upright instead</button></div>
 <div id="boot"><b>THE LEGEND OF E.V.A.</b><span>the wood is waking&hellip;</span></div>
 <script>/*__PH_MANIFEST_START__*/
@@ -328,7 +331,11 @@ let shotMode = false; /* cont100: photo mode flag (H key) */
 
 function fitCanvas(){
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  VW = Math.max(320, innerWidth); VH = Math.max(240, innerHeight);
+  let iw = innerWidth, ih = innerHeight;
+  // turned upright, Safari may keep the page as wide as it was and show it at half size: the screen itself knows better
+  if (LITE && ih > iw){ const s = Math.min(screen.width, screen.height), l = Math.max(screen.width, screen.height); if (s >= 300 && iw > s + 2){ ih = Math.min(l, Math.round(ih * s / iw)); iw = s; clearTimeout(fitCanvas.again); if ((fitCanvas.tries = (fitCanvas.tries || 0) + 1) < 12) fitCanvas.again = setTimeout(fitCanvas, 350); } else fitCanvas.tries = 0; }
+  VW = Math.max(320, iw); VH = Math.max(240, ih);
+  if (navigator.standalone){ const p = document.getElementById('tall').offsetHeight; if (p > VH && p < VH + 80){ VH = p; document.documentElement.style.minHeight = document.body.style.minHeight = p + 'px'; } }
   const gd = LITE ? Math.min(dpr, Math.sqrt(1.6e6 / (VW * VH))) : dpr;
   GLW = Math.round(VW * gd); GLH = Math.round(VH * gd);
   const hw = Math.round(VW * dpr), hh = Math.round(VH * dpr);
@@ -13007,7 +13014,7 @@ window.onFit = () => {
   placeTop();
 };
 const placeTop = () => { if (miniMap) document.documentElement.style.setProperty('--topbtn', Math.round(VW - mapRect().x + 66) + 'px'); };
-addEventListener('orientationchange', () => { setTimeout(fitCanvas, 80); setTimeout(fitCanvas, 450); });
+addEventListener('orientationchange', () => { for (const c of [glc, huc]) c.style.width = '10px';      /* nothing wide left to hold the page open */ setTimeout(fitCanvas, 80); setTimeout(fitCanvas, 450); });
 if (window.visualViewport) visualViewport.addEventListener('resize', fitCanvas);
 
 /* ================================================================================
@@ -13018,6 +13025,10 @@ if (window.visualViewport) visualViewport.addEventListener('resize', fitCanvas);
    straight to each other. What travels is where each hero stands, what she does, and what changes in the wood.
    No photographs, no typed words, no names but the three in the story.
 
+   Some routers, phones and computers will not let two machines talk to each other, not even in the same room.
+   Then the messages go the long way round, through a public message exchange. They are locked with a key made
+   from the code first, so the exchange carries them without being able to read them.
+
    The machine that started it is the keeper: it saves the journey, minds the clock and passes messages on.
    Creatures are not kept in one place. Each is run by the machine of the girl it stands nearest to, so a dodge
    or a parry is judged where her hands are and never waits for the network; when a sister comes closer, the
@@ -13027,9 +13038,10 @@ const COOP = {
   on: false, host: false, me: 'h', code: '', state: '', note: '', panel: '', borrowed: false,
   mates: new Map(), links: new Map(), mine: new Map(), n: 1, hush: false, rolls: 0, roll0: 0, sendT: 0, foeT: 0, handT: 0, skyT: 0, skyHold: 0, emptyT: 0, tries: 0
 };
-const CO_PROTO = 1, CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
+const CO_PROTO = 1, CO_VER = 3,      // the number on the panel: both machines should show the same
+  CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
 const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
-const CO_ICE = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }];
+const CO_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const CO_MEET = (() => { const m = /[?&]meet=(ws:\/\/(?:localhost|127\.0\.0\.1):\d+)/.exec(location.search); return m ? m[1] : 'wss://0.peerjs.com'; })();      // a meeting server on this very machine, for testing
 const coDraw = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return Array.from(a, v => CO_ABC[v % CO_ABC.length]).join(''); };
 const coCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -13070,28 +13082,89 @@ function meetClose(){ MEET.want = false; clearInterval(MEET.beat); const w = MEE
 
 /* ---------------- a line to one other machine ---------------- */
 function coLink(peer, cid){
-  const pc = new RTCPeerConnection({ iceServers: CO_ICE }), L = { peer, cid, pc, r: null, u: null, id: null, open: false, last: coNow(), born: coNow(), ice: [], parts: {}, pn: 0 };
-  pc.onicecandidate = e => { if (e.candidate) meetSend({ type: 'CANDIDATE', dst: peer, payload: { type: 'data', connectionId: cid, candidate: { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } } }); };
-  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') coLost(L); };
+  const pc = new RTCPeerConnection({ iceServers: CO_ICE }), L = { kinds: new Set(), theirs: new Set(), answered: false, peer, cid, pc, r: null, u: null, id: null, open: false, last: coNow(), born: coNow(), ice: [], parts: {}, pn: 0 };
+  pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate) L.kinds.add(coKind(e.candidate.candidate)); if (e.candidate && e.candidate.candidate) meetSend({ type: 'CANDIDATE', dst: peer, payload: { type: 'data', connectionId: cid, candidate: { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } } }); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') coLost(L, 'blocked'); };
   L.take = ch => {
     L[ch.label === 'u' ? 'u' : 'r'] = ch;
-    ch.onopen = () => { if (!L.open && L.r && L.u && L.r.readyState === 'open' && L.u.readyState === 'open'){ L.open = true; L.last = coNow(); if (!COOP.host) coSend(L, { k: 'hi', v: CO_PROTO, hero: LOOK.hero, look: myLook(), back: COOP.back ? COOP.me : '' }); } };
+    ch.onopen = () => { if (!L.open && L.r && L.u && L.r.readyState === 'open' && L.u.readyState === 'open'){ L.open = true; L.last = coNow(); if (!COOP.host) coPick(L); } };
     ch.onmessage = e => { L.last = coNow(); try { coHear(L, e.data); } catch (err){ console.error('together:', err); } };
     ch.onclose = () => coLost(L);
+    if (ch.readyState === 'open') ch.onopen();        // some browsers hand it over already open and say no more about it
   };
   pc.ondatachannel = e => L.take(e.channel);
   COOP.links.set(cid, L); return L;
 }
+const coKind = c => /\.local /.test(c) ? 'mdns' : (/ typ (\w+)/.exec(c) || [0, '?'])[1];
+/* one bad address must not spoil the others, and none that arrives early may be lost */
+async function coIce(L, c){ if (c.candidate) L.theirs.add(coKind(c.candidate)); if (!L.ready){ L.ice.push(c); return; } try { await L.pc.addIceCandidate(c); } catch (e){} }
+async function coDescribed(L){ L.ready = true; while (L.ice.length) await coIce(L, L.ice.shift()); }
 async function coSignal(m){
   const p = m.payload || {}, cid = String(p.connectionId || '');
+  if (p.type === 'round'){ if (m.type === 'OFFER'){ if (COOP.host) roundHost(m.src, cid, p); } else if (ROUND.wait){ COOP.heard = true; ROUND.wait(cid, !p.no); } return; }
   if (m.type === 'OFFER'){
     if (!COOP.host || COOP.links.size > 7) return;
-    const L = coLink(m.src, cid); await L.pc.setRemoteDescription(p.sdp); for (const c of L.ice.splice(0)) await L.pc.addIceCandidate(c); L.ready = true;
+    const L = coLink(m.src, cid); await L.pc.setRemoteDescription(p.sdp); await coDescribed(L);
     await L.pc.setLocalDescription(await L.pc.createAnswer()); meetSend({ type: 'ANSWER', dst: m.src, payload: { type: 'data', connectionId: cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } }); return;
   }
   const L = COOP.links.get(cid); if (!L || L.peer !== m.src) return;
-  if (m.type === 'ANSWER'){ await L.pc.setRemoteDescription(p.sdp); L.ready = true; for (const c of L.ice.splice(0)) await L.pc.addIceCandidate(c); }
-  else if (p.candidate){ if (L.ready) await L.pc.addIceCandidate(p.candidate); else L.ice.push(p.candidate); }
+  if (m.type === 'ANSWER'){ if (L.answered) return; L.answered = true; COOP.heard = true; await L.pc.setRemoteDescription(p.sdp); await coDescribed(L); }
+  else if (p.candidate) await coIce(L, p.candidate);
+}
+/* ---------------- the long way round ----------------
+   MQTT, the small language of message exchanges, just enough of it: say hello, listen to one topic, publish. The
+   name of the topic and the key both come out of the code, by a slow road that makes guessing expensive. */
+const RND_TEST = /[?&]round=(ws:\/\/(?:localhost|127\.0\.0\.1):\d+)/.exec(location.search), RND_AT = RND_TEST ? [RND_TEST[1]] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const utf = new TextEncoder(), unutf = new TextDecoder();
+async function roundKey(code){
+  if (ROUND.code === code && ROUND.key) return ROUND; const base = await crypto.subtle.importKey('raw', utf.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf.encode('the light with three hearts'), iterations: 200000 }, base, 384));
+  ROUND.key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); ROUND.topic = 'evawood1/' + Array.from(bits.slice(32), b => b.toString(16).padStart(2, '0')).join('') + '/'; ROUND.code = code; return ROUND;
+}
+const ROUND = { code: '', key: null, topic: '', wait: null };
+function mqttOpen(url, topic, hear, gone){
+  return new Promise((ok, no) => {
+    let ws, buf = new Uint8Array(0), up = false, beat = 0, dead = false; const str = t => { const b = utf.encode(t); return [b.length >> 8, b.length & 255, ...b]; }, len = n => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 128; o.push(b); } while (n); return o; };
+    const end = why => { if (dead) return; dead = true; clearTimeout(wait); clearInterval(beat); try { ws.close(); } catch (e){} if (up) gone(); else no(new Error(why)); }, wait = setTimeout(() => end('slow'), 9000);
+    const line = { ws: null, send(t, body){ if (dead || ws.readyState !== 1) return; const h = str(t), n = len(h.length + body.length), o = new Uint8Array(1 + n.length + h.length + body.length); o[0] = 0x30; o.set(n, 1); o.set(h, 1 + n.length); o.set(body, 1 + n.length + h.length); ws.send(o); }, get queued(){ return ws.bufferedAmount; }, close(){ up = false; dead = true; clearInterval(beat); clearTimeout(wait); try { ws.close(); } catch (e){} } };
+    try { ws = line.ws = new WebSocket(url, 'mqtt'); } catch (e){ dead = true; clearTimeout(wait); no(e); return; } ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { const v = [...str('MQTT'), 4, 2, 0, 40, ...str('eva' + coDraw(14))]; ws.send(new Uint8Array([0x10, ...len(v.length), ...v])); }; ws.onerror = ws.onclose = () => end('shut');
+    ws.onmessage = e => {
+      const a = new Uint8Array(e.data), b = new Uint8Array(buf.length + a.length); b.set(buf); b.set(a, buf.length); buf = b;
+      while (buf.length > 1){
+        let n = 0, i = 1, k = 1, c; do { if (i >= buf.length) return; c = buf[i++]; n += (c & 127) * k; k *= 128; } while (c & 128); if (buf.length < i + n) return;
+        const type = buf[0] >> 4, body = buf.slice(i, i + n); buf = buf.slice(i + n);
+        if (type === 2){ if (body[1]){ end('refused'); return; } const v = [0, 1, ...str(topic), 0]; ws.send(new Uint8Array([0x82, ...len(v.length), ...v])); }
+        else if (type === 9 && body[2] === 0x80){ end('refused'); return; }
+        else if (type === 9){ up = true; clearTimeout(wait); beat = setInterval(() => { if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0])); }, 20000); ok(line); }
+        else if (type === 3){ const tl = body[0] << 8 | body[1]; hear(body.slice(2 + tl)); }
+      }
+    };
+  });
+}
+/* the same two channels a direct line has, made out of an exchange: one that repeats itself until it was heard, and in order, and one that only ever says the latest thing */
+async function roundLink(peer, cid, at, g, side){
+  await roundKey(COOP.code); const inT = ROUND.topic + g + (side === 'up' ? '/dn' : '/up'), outT = ROUND.topic + g + '/' + side, key = ROUND.key, aad = utf.encode(inT), aadOut = utf.encode(outT);
+  const L = { peer, cid, round: true, id: null, open: false, last: coNow(), ice: [], parts: {}, pn: 0, kinds: new Set(), theirs: new Set() }, out = new Map(), early = new Map(), quick = new Map(); let sn = 0, rn = 0, seq = 0, seen = 0, qn = 0, ackDue = false, enc = Promise.resolve(), dec = Promise.resolve(), timer = 0, shut = false;
+  const hear = m => {
+    if (shut || m.q <= seen) return; seen = m.q; L.last = coNow(); for (const n of [...out.keys()]) if (n <= m.a) out.delete(n);
+    for (const [n, t] of m.r){ ackDue = true; if (n > rn) early.set(n, t); } const say = t => { try { coHear(L, t); } catch (e){ console.error('together:', e); } };
+    while (early.has(rn + 1)){ const t = early.get(++rn); early.delete(rn); say(t); } for (const t of m.u) say(t);
+  };
+  const line = await mqttOpen(RND_AT[at], inT, body => { dec = dec.then(async () => { try { hear(JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(0, 12), additionalData: aad }, key, body.slice(12))))); } catch (e){} }); }, () => coLost(L));
+  const flush = () => {
+    if (shut) return; const now = coNow(), again = []; let size = 0; for (const [n, q] of out) if (now - q.at > 1600 && size < 40000){ q.at = now; again.push([n, q.t]); size += q.t.length; }
+    const u = [...quick.values()]; quick.clear(); if (!again.length && !u.length && !ackDue) return; ackDue = false; const text = utf.encode(JSON.stringify({ q: ++seq, a: rn, r: again, u }));
+    enc = enc.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aadOut }, key, text)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); line.send(outT, o); }).catch(() => {});
+  };
+  const chan = send => ({ get readyState(){ return shut ? 'closed' : 'open'; }, get bufferedAmount(){ return line.queued; }, send });
+  L.r = chan(t => { out.set(++sn, { t, at: 0 }); }); L.u = chan(t => { const k = t.slice(0, 7); quick.set(k === '{"k":"p' ? k + t.slice(-14) : ++qn, t); while (quick.size > 6) quick.delete(quick.keys().next().value); });
+  L.pc = { close(){ if (shut) return; flush(); shut = true; clearInterval(timer); setTimeout(() => line.close(), 400); } }; timer = setInterval(flush, 120);
+  COOP.links.set(cid, L); return L;
+}
+async function roundHost(src, cid, p){
+  const say = no => meetSend({ type: 'ANSWER', dst: src, payload: { type: 'round', connectionId: cid, no } });
+  if (COOP.links.size > 7 || COOP.links.has(cid) || !RND_AT[p.at] || !/^[a-z0-9]{8}$/.test(p.g)) return;
+  try { const L = await roundLink(src, cid, p.at, p.g, 'dn'); L.open = true; say(0); } catch (e){ say(1); }
 }
 function coSend(L, m, fast){
   const s = JSON.stringify(m);
@@ -13116,13 +13189,15 @@ function coHear(L, raw){
     if (L.id) coTake(m);
   }
 }
+/* a road is open: say who is there, and give up looking for others */
+function coPick(L){ if (COOP.picked || COOP.state !== 'calling'){ setTimeout(() => coLost(L), 0); return; } COOP.picked = L; coSend(L, { k: 'hi', v: CO_PROTO, hero: LOOK.hero, look: myLook(), back: COOP.back ? COOP.me : '' }); }
 const coLinkOf = id => { for (const L of COOP.links.values()) if (L.id === id && L.open) return L; return null; };
 function coAll(m, fast, but){ if (m.to && COOP.host){ const L = coLinkOf(m.to); if (L) coSend(L, m, fast); return; } for (const L of COOP.links.values()) if (L.open && L.id && L.id !== but) coSend(L, m, fast); }
 function coPost(m, fast){ m.from = COOP.me; coAll(m, fast); }
-function coLost(L){
+function coLost(L, why){
   if (!COOP.links.has(L.cid)) return; COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){}
   if (COOP.host){ if (L.id) coGone(L.id, 'lost'); return; }
-  if (L.id && COOP.on) coAdrift(); else if (COOP.state === 'calling') coopFail('path');
+  if (L.id && COOP.on) coAdrift(); else if (COOP.state === 'calling'){ if (why === 'blocked') COOP.blocked = true; if (COOP.picked === L){ COOP.picked = null; coopFail('path'); } }
 }
 
 /* ---------------- starting, joining, leaving ---------------- */
@@ -13140,25 +13215,37 @@ function coopJoin(code){
   code = coCode(code); if (code.length < 6){ COOP.note = 'The code has six letters and numbers.'; coPanel(); return; }
   if (COOP.state === 'calling') return;
   if (!COOP.back){ coCut(); COOP.host = false; }
-  COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = COOP.back ? '' : 'Looking for your sister\u2026'; coPanel();
-  const id = CO_ROOM + code + '-' + coDraw(8).toLowerCase();
-  meetOpen(id, async () => {
-    try {
-      const L = coLink(CO_ROOM + code, id); L.take(L.pc.createDataChannel('r')); L.take(L.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 }));
-      await L.pc.setLocalDescription(await L.pc.createOffer());
-      meetSend({ type: 'OFFER', dst: L.peer, payload: { type: 'data', connectionId: id, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } });
-    } catch (e){ console.warn('together:', e); coopFail('path'); }
-  }, () => coopFail('net'));
+  COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = COOP.back ? '' : 'Looking for your sister\u2026'; COOP.detail = ''; coPanel();
+  const id = CO_ROOM + code + '-' + coDraw(8).toLowerCase(); COOP.run = (COOP.run || 0) + 1; COOP.picked = null; COOP.heard = COOP.blocked = false; COOP.trace = [];
+  meetOpen(id, () => coRoads(COOP.run, id).catch(e => { console.warn('together:', e); coopFail('path'); }), () => coopFail('net'));
+}
+/* first the short road, straight across; if nobody answers, knock again; if it is blocked, the long way round */
+async function coRoads(run, me){
+  const host = CO_ROOM + COOP.code, live = () => COOP.run === run && COOP.state === 'calling', wait = (ms, done) => new Promise(ok => { const t0 = coNow(), h = setInterval(() => { if (!live() || done() || coNow() - t0 > ms){ clearInterval(h); ok(); } }, 80); }), tell = t => { if (!COOP.back && live()){ COOP.note = t; coPanel(); } };
+  if (globalThis.crypto && crypto.subtle) roundKey(COOP.code).catch(() => {});      // cut the key while knocking, in case it is needed
+  if (!COOP.longWay) for (let k = 0; k < 3 && live() && !COOP.picked && !COOP.heard; k++){
+    const cid = me + '-' + k, L = coLink(host, cid); L.take(L.pc.createDataChannel('r')); L.take(L.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 })); await L.pc.setLocalDescription(await L.pc.createOffer());
+    meetSend({ type: 'OFFER', dst: host, payload: { type: 'data', connectionId: cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } }); COOP.blocked = false;
+    await wait(k ? 8000 : 5500, () => COOP.picked || COOP.blocked);
+    if (!COOP.picked){ COOP.trace.push((L.answered ? 'direct ' : 'no answer ') + [...L.kinds].join('+') + '/' + [...L.theirs].join('+')); if (!L.answered) tell('Her game has not answered yet. Is it open on her screen? Knocking again\u2026'); }
+  }
+  if (live() && !COOP.picked && globalThis.crypto && crypto.subtle) for (let at = 0; at < RND_AT.length && live() && !COOP.picked; at++){
+    tell('The short way is blocked. Taking the long way round\u2026'); const cid = me + '-r' + at, g = coDraw(8).toLowerCase(); let L;
+    try { L = await roundLink(host, cid, at, g, 'up'); } catch (e){ COOP.trace.push('round ' + at + ' ' + e.message); continue; } if (!live() || COOP.picked){ coLost(L); return; }
+    let res = 0; ROUND.wait = (c, ok) => { if (c === cid) res = ok ? 1 : 2; }; meetSend({ type: 'OFFER', dst: host, payload: { type: 'round', connectionId: cid, at, g } }); await wait(12000, () => res || COOP.picked); ROUND.wait = null;
+    if (res === 1 && live() && !COOP.picked){ L.open = true; L.last = coNow(); COOP.longWay = true; coPick(L); return; } COOP.trace.push('round ' + at + (res ? ' refused' : ' no answer')); COOP.links.delete(cid); L.pc.close();
+  }
+  if (live() && !COOP.picked) coopFail(COOP.heard ? 'path' : 'asleep');
 }
 const CO_WHY = {
   nobody: 'Nobody is waiting with that code. Check the letters, and that her game is still open.', net: 'The meeting place cannot be reached. Is this machine online?',
-  path: 'Her machine was found but the two could not connect. The same Wi-Fi usually helps.', full: 'All three sisters are already in that wood.', old: 'One of you has an older copy of the game. Reload the page on both machines.'
+  path: 'Her game answered, but no road between you worked. Try once more, or try with both of you on the same Wi-Fi.', asleep: 'Her game does not answer. It must be open on her screen, not behind another app. Then try again.', full: 'All three sisters are already in that wood.', old: 'One of you has an older copy of the game. Reload the page on both machines.'
 };
 function coopFail(why){
   if (COOP.state !== 'calling') return;
-  COOP.state = ''; meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} }
+  COOP.state = ''; COOP.longWay = false; meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} }
   if (COOP.back){ if (why === 'full' || why === 'old' || coNow() - COOP.back > 240000){ COOP.back = 0; coopLeave(); coSay('Her journey could not be found again.'); } else COOP.nextTry = coNow() + 3500; return; }
-  COOP.note = CO_WHY[why] || CO_WHY.path; coPanel();
+  COOP.note = CO_WHY[why] || CO_WHY.path; COOP.detail = why === 'path' || why === 'asleep' ? COOP.trace.join(' \u00b7 ') : ''; coPanel();
 }
 function coCut(){ for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } meetClose(); }
 /* step out of the shared wood. A visitor keeps what she sees, but it is not her journey to save */
@@ -13199,7 +13286,7 @@ function addMate(id, hero, look, x, y){
 }
 function coArrive(m){
   const back = COOP.back, keep = back ? { x: P.x, y: P.y, faceA: P.faceA, hp: P.hp, arrows: P.arrows, dead: P.dead, bag, meals, rupees, tally, hinted, questDone, stock, seen, st: gameState } : null;
-  COOP.back = 0; COOP.state = 'on'; COOP.note = ''; COOP.me = m.id; COOP.host = false; meetClose();
+  COOP.back = 0; COOP.state = 'on'; COOP.note = ''; COOP.me = m.id; COOP.host = false; meetClose(); for (const L of [...COOP.links.values()]) if (L !== COOP.picked){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} }
   if (!back){ COOP.on = false; startGame(); if (m.hero !== LOOK.hero){ chooseHero(m.hero); coSay('That sister is already in the wood, so you are ' + heroName() + '.'); } }
   const s = m.snap;
   s.weapons = WEAPONS.map(w => w.id).filter(w => s.weapons.includes(w)); s.magic = MAGIC.map(w => w.id).filter(w => s.magic.includes(w)); s.meals = s.meals.filter(recipe); for (const k in s.bag) s.bag[k] = +s.bag[k] || 0; s.rupees = +s.rupees || 0;
@@ -13416,12 +13503,15 @@ function coopTick(dt){
 setInterval(() => {
   const now = coNow();
   for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); if (now - L.last > (L.open ? 12000 : 25000)) coLost(L); }
-  if (COOP.state === 'calling' && now - COOP.callT > 22000) coopFail('path');
+  if (COOP.state === 'calling' && now - COOP.callT > 75000) coopFail(COOP.heard ? 'path' : 'asleep');
   if (COOP.on && COOP.host && !MEET.ws && ++MEET.again % 4 === 0) meetOpen(CO_ROOM + COOP.code, () => { COOP.state = 'open'; COOP.note = ''; coPanel(); }, () => { COOP.state = 'shut'; });
 }, 1000);
 /* a phone in a pocket: say so at once, and let the others look after the creatures */
 COOP.sleep = () => { if (COOP.on && COOP.mates.size){ handOver(); coState(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const L of COOP.links.values()) L.last = coNow() - 6000; });
+/* a phone that looked at something else for a moment comes back with a dead line to the meeting place, and is not told so: always take a new one */
+const coWake = () => { if (COOP.on && COOP.host && !document.hidden && coNow() - (COOP.wokeT || -9e9) > 1500){ COOP.wokeT = coNow(); meetOpen(CO_ROOM + COOP.code, () => { COOP.state = 'open'; COOP.note = ''; coPanel(); }, () => { COOP.state = 'shut'; }); } };
+document.addEventListener('visibilitychange', coWake); addEventListener('pageshow', e => { if (e.persisted) coWake(); }); addEventListener('online', coWake);
 addEventListener('pagehide', () => { if (COOP.on) coPost({ k: 'bye' }); });
 
 /* ---------------- seeing each other ---------------- */
@@ -13482,14 +13572,15 @@ function coPanel(fresh){
   } else if (pg === 'join'){
     add('h2', '', 'JOIN A SISTER'); who(); const i = add('input'); i.maxLength = 8; i.placeholder = 'CODE'; i.value = typed; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('autocapitalize', 'characters'); i.setAttribute('aria-label', 'Code');
     i.addEventListener('input', () => { const c = coCode(i.value); COOP.typed = i.value = c.length > 3 ? coShow(c) : c; }); for (const ev of ['keydown', 'keyup']) i.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'keydown' && e.key === 'Enter') coopJoin(i.value); });
-    const b = btn(COOP.state === 'calling' ? 'Looking\u2026' : 'Join \u2794', '', () => coopJoin(i.value), 'big'); b.disabled = COOP.state === 'calling'; add('p', 'note', COOP.note); btn('Back', '', () => { if (COOP.state === 'calling'){ COOP.state = ''; coCut(); } coOpen('home'); });
+    const b = btn(COOP.state === 'calling' ? 'Looking\u2026' : 'Join \u2794', '', () => coopJoin(i.value), 'big'); b.disabled = COOP.state === 'calling'; add('p', 'note', COOP.note); if (COOP.detail && COOP.state !== 'calling') add('p', 'detail', COOP.detail); btn('Back', '', () => { if (COOP.state === 'calling'){ COOP.state = ''; coCut(); } coOpen('home'); });
     if (fresh && !touchUI && !typed) i.focus();
   } else if (pg === 'code'){
-    add('h2', '', 'YOUR CODE'); add('div', 'code', COOP.state === 'opening' ? '\u2026' : coShow(COOP.code)); add('p', '', 'Your sisters open the game, choose \u201CPlay together\u201D and type this code. Or send them the link: it carries the code.');
+    add('h2', '', 'YOUR CODE'); add('div', 'code', COOP.state === 'opening' ? '\u2026' : coShow(COOP.code)); add('p', '', 'Your sisters open the game, choose \u201CPlay together\u201D and type this code. Or send them the link: it carries the code. Keep this page open on your screen while they come in.');
     btn(touchUI && navigator.share ? 'Send the link' : 'Copy the link', '', coShare, 'big'); if (COOP.note) add('p', 'note', COOP.note);
     const l = add('div', 'here'); add('span', '', heroName() + ' (you)', l).style.color = HEROES[LOOK.hero].tag; for (const m of COOP.mates.values()) add('span', '', m.name, l).style.color = HEROES[m.hero].tag; if (COOP.mates.size < CO_MAX - 1) add('span', 'wait', 'waiting\u2026', l);
     btn(COOP.fresh ? 'Set out \u2794' : 'Back to the wood \u2794', 'sisters can join at any time', () => { COOP.fresh = false; COOP.panel = ''; coPanel(); gameState = 'play'; if (everLocked) grabMouse(); }, 'big main');
   }
+  add('p', 'detail', 'version ' + CO_VER + (pg === 'home' ? '' : ' \u00b7 both of you need the same one'));
 }
 function coStart(saved){ const h = LOOK.hero; if (saved && continueGame()) chooseHero(h); else startGame(); gameState = 'pause'; COOP.fresh = true; COOP.panel = 'code'; coopHost(); }
 /* from the pause screen: open the wood she is already walking in */
