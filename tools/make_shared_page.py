@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build docs/index.html, the copy of the game that is safe to share by link.
 
-It is the same game as index.html, without the photograph: the hero has the painted face, and notes in the
-code about the real person are left out. Run it after changing index.html:
+It is the same game as index.html, with the same drawn Vilda, but without the photograph that the original
+offers as a second face, and without any notes in the code about a real person. Run it after changing index.html:
 
     python3 tools/make_shared_page.py
 """
@@ -22,10 +22,7 @@ face = re.search(r'const VILDA_FACE_SRC = "(data:image/jpeg;base64,[^"]+)";', sr
 if not face: sys.exit('the face image was not found')
 src = src.replace(face.group(0), 'const VILDA_FACE_SRC = "";')
 rep('  img.src = VILDA_FACE_SRC;\n', '  if (VILDA_FACE_SRC) img.src = VILDA_FACE_SRC;\n')
-rep("hoodie: [146, 188, 158], face: 'photo' };", "hoodie: [146, 188, 158], face: 'painted' };")
-rep("const FACE_SRC = [['photo', 'Her photo face'], ['painted', 'Painted face']];", "const FACE_SRC = [['painted', 'Painted face']];")
-rep("LOOK.face !== 'painted') LOOK.face = 'photo';", "LOOK.face !== 'painted') LOOK.face = 'painted';")
-rep("  LOOK.style = VILDA_LOOK.style;\n  LOOK.face = 'photo';\n", "  LOOK.style = VILDA_LOOK.style;\n  LOOK.face = 'painted';\n")
+rep("const FACE_SRC = [['painted', 'Vilda\\u2019s smile'], ['photo', 'Photo']];", "const FACE_SRC = [['painted', 'Vilda\\u2019s smile']];")
 
 # ---- no notes about the real person ----
 ABOUT = re.compile(r"IMG_\d|year-old|\b(her|the user's|real|from the|on the|off the|in the) photo(?!graph(ic|s))|\bher (real|actual) |her face in|her portrait|photo's tones|swim cap|photo face patch|the portrait|photo pixels|photo melts|photoX|child leg|child's feet|child skull", re.I)

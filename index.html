@@ -199,6 +199,7 @@
     <div class="row" id="crHair"><span class="lbl">Hair</span></div>
     <div class="row" id="crStyle"><span class="lbl">Style</span></div>
     <div class="row" id="crHood"><span class="lbl">Hoodie</span></div>
+    <div class="row" id="crCape"><span class="lbl">Cape</span></div>
     <div class="row" id="crFace"><span class="lbl">Face</span></div>
     <div class="row" id="crWeap"><span class="lbl">Weapon</span></div>
     <div class="row" id="crDiff"><span class="lbl">Challenge</span></div>
@@ -921,48 +922,32 @@ const RIDDLES = [
 /* ---------------- character look: creator + inventory ----------------
    One shared LOOK object drives the player mesh; the creator screen and the
    in-game inventory both edit it, and it persists via localStorage. */
-/* defaults sampled from her real photo (IMG_0841), pre-darkened to compensate for the
-   engine's bright ACES lighting so rendered colours land on the photo's tones */
-// Calibrated against a white-albedo render: this engine's light lands linear
-// (0.839, 0.745, 0.638) on cloth, so these albedos make the RENDERED pixel values match her
-// photo (hoodie 132,179,157 / skin 161,138,106 / hair 92,56,30) instead of guessing.
-// Hair albedo lifted toward the value measured off her photo: 64,47,41 is near-black, and lit by
-// the weak light under her hood it rendered as dark cord rather than as brown hair.
-/* Sampled straight out of her photo: her fleece is (147,183,156)/(154,192,160) depending on how the
-   shop light falls on it, and her hair is (72,53,43) at the sides, (88,67,52) on top. The old values
-   were a third brighter than reality, which is why every screenshot washed her hoodie out to white
-   and turned her hair orange. */
-const VILDA_LOOK = { skin: [196, 146, 104], hair: [80, 56, 40], style: 'wavy', hoodie: [146, 188, 158], face: 'photo' };
+/* Her palette. Albedos sit a little under what the eye expects, because the daylight here is generous. */
+const VILDA_LOOK = { skin: [192, 118, 86], hair: [48, 32, 24], style: 'wavy', hoodie: [66, 158, 156], face: 'painted' };
 const LOOK = { skin: VILDA_LOOK.skin.slice(), hair: VILDA_LOOK.hair.slice(), style: VILDA_LOOK.style, hoodie: VILDA_LOOK.hoodie.slice(), face: VILDA_LOOK.face };
-const SKINS = [[247, 224, 203], [96, 44, 26], [198, 134, 99], [196, 146, 104], [116, 72, 45], [78, 48, 30]];
-const HAIRS = [[24, 18, 17], [64, 47, 41], [44, 31, 25], [128, 92, 60], [180, 134, 84], [114, 54, 36]];
-const HOODS = [[146, 188, 158], [240, 168, 190], [150, 190, 235], [240, 210, 120], [190, 160, 225], [168, 200, 120]];
+const SKINS = [[192, 118, 86], [222, 172, 138], [160, 104, 70], [128, 80, 52], [96, 58, 37], [66, 40, 26]];
+const HAIRS = [[48, 32, 24], [20, 15, 14], [82, 54, 34], [150, 108, 62], [104, 42, 24], [128, 124, 120]];
+const HOODS = [[66, 158, 156], [196, 104, 134], [128, 104, 170], [186, 148, 62], [122, 38, 42], [78, 82, 90]];
 const STYLES = [['wavy', 'Long wavy'], ['straight', 'Straight'], ['short', 'Short']];
-const FACE_SRC = [['photo', 'Her photo face'], ['painted', 'Painted face']];
+const FACE_SRC = [['painted', 'Vilda\u2019s smile'], ['photo', 'Photo']];
 let invOpen = false;
 let rebuildVildaMesh = null;
-var FACE_PX = null; // top-level var (global, no TDZ): her photo pixels, painted onto
-// the skin sphere by faceCol so the face can never be lost to a missing patch mesh
-const LOOKKEY = 'vildaLook7';   // bumped: a saved look from the old, too-bright palette must not win
+var FACE_PX = null;               // an uploaded photograph's pixels, if there is one
+let HERO_TEX = null;              // her faces and the print on her hoodie, painted once per look
+const faceO = [0, 0];             // which of the faces is showing
+const LOOKKEY = 'vildaLook8';   // bumped: a saved look from the old, too-bright palette must not win
 function saveLook(){ try{ localStorage.setItem(LOOKKEY, JSON.stringify(LOOK)); }catch(e){} }
 (function(){ try{ const s = localStorage.getItem(LOOKKEY); if (s) Object.assign(LOOK, JSON.parse(s)); }catch(e){} })();
 // sanitize the persisted look: a stale/corrupt saved state must never remove Vilda's
-// face or hair (an invalid LOOK.face silently skipped the photo face patch)
+// face or hair
 (function(){
   const okArr = v => Array.isArray(v) && v.length === 3 && v.every(n => typeof n === 'number' && isFinite(n));
   if (!okArr(LOOK.hair)) LOOK.hair = VILDA_LOOK.hair.slice();
   if (!okArr(LOOK.skin)) LOOK.skin = VILDA_LOOK.skin.slice();
   if (!okArr(LOOK.hoodie)) LOOK.hoodie = VILDA_LOOK.hoodie.slice();
-  // the teal hoodie of earlier builds was wrong: her real fleece is a muted sage
-  if (LOOK.hoodie[1] - LOOK.hoodie[2] > 34 && LOOK.hoodie[0] < 110) LOOK.hoodie = VILDA_LOOK.hoodie.slice();
-  if (LOOK.face !== 'photo' && LOOK.face !== 'painted') LOOK.face = 'photo';
+  if (LOOK.face !== 'photo' && LOOK.face !== 'painted') LOOK.face = 'painted';
   if (!STYLES.some(s => s[0] === LOOK.style)) LOOK.style = VILDA_LOOK.style;
-  // Vilda's canonical look on every launch: long wavy hair + her photo face.
-  // A stale saved style (e.g. 'short') was cropping her hair between sessions.
-  LOOK.style = VILDA_LOOK.style;
-  LOOK.face = 'photo';
-  LOOK.skin = VILDA_LOOK.skin.slice();
-  LOOK.hair = VILDA_LOOK.hair.slice();
+  if (LOOK.face === 'photo') LOOK.face = 'painted';      // an uploaded picture is not kept, so neither is the choice
 })();
 function rebuildPlayer(){ if (rebuildVildaMesh) rebuildVildaMesh(); }
 
@@ -1166,7 +1151,8 @@ void main(){
   float w = aWave;
   float alv = aAlpha * uPk;
   float mtc = (alv - 1.0) * 4.0;
-  vec3 c = aColor * uPk * uTint;
+  bool drawn = (mtc > 0.33 && mtc < 0.35) || (mtc > 0.20 && mtc < 0.21);     // these carry picture coordinates, not a colour
+  vec3 c = aColor * uPk * (drawn ? vec3(1.0) : uTint);
   if (mtc > 4.5 && mtc < 5.6){
     // water surface: two swell octaves plus a fine chop. The old per-vertex brightness
     // shimmer painted blocky squares on the coarse tile quads — the fragment shader's
@@ -1229,6 +1215,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec3 vColor;
+vec3 baseC;
 varying vec3 vNormal;
 varying vec3 vWorld;
 varying float vAlpha;
@@ -1242,6 +1229,8 @@ uniform mat4 uShadowMat;
 uniform sampler2D uShadowTex;
 uniform sampler2D uPHG, uPHGN, uPHGRD, uPHGRN, uPHB, uPHBN, uPHR, uPHRN, uPHF, uPHFN, uPHSKY;
 uniform sampler2D uLEAF, uNEEDLE;
+uniform sampler2D uFACE;    // four pictures in one: awake, blinking, delighted, and the print on her hoodie
+uniform vec2 uFaceO;
 uniform float uMatID;
 uniform float uPHMix;
 uniform float uNF;
@@ -1363,6 +1352,15 @@ float shadowTap(vec3 wpos, vec3 n){
 void main(){
   vec3 n = normalize(vNormal);
   float mat = (vAlpha - 1.0) * 4.0;
+  baseC = vColor;
+  if (mat > 0.33 && mat < 0.35) baseC = texture2D(uFACE, clamp(vColor.xy, 0.004, 0.996) * 0.5 + uFaceO).rgb * vColor.z;
+  else if (mat > 0.20 && mat < 0.21){
+    vec4 pr = texture2D(uFACE, vColor.xy);
+    if (pr.a < 0.5) discard;
+    baseC = pr.rgb / pr.a * 0.86;
+  }
+  // hair is a sheet: seen from inside, it is the dark underside of itself
+  if (mat > 0.38 && mat < 0.46 && dot(n, uCam - vWorld) < 0.0){ n = -n; baseC *= 0.42; }
   // ?matid=1 diagnostic: paint one flat colour per material code so a bad material can be
   // identified on screen. Bright red = material code outside the known range.
   if (uMatID > 0.5){
@@ -1391,7 +1389,7 @@ void main(){
   // self-lit surfaces — coals, runes, a lamp behind a window — owe nothing to the hour
   if (mat > 8.5){
     float ef = clamp((dView - uFogNear) / (uFogFar - uFogNear), 0.0, 1.0);
-    gl_FragColor = vec4(mix(vColor * (0.86 + 0.14 * max(dot(n, vd), 0.0)), uFog, ef * ef), 1.0);
+    gl_FragColor = vec4(mix(baseC * (0.86 + 0.14 * max(dot(n, vd), 0.0)), uFog, ef * ef), 1.0);
     return;
   }
   // rain soaks what faces the sky: wet earth, bark and stone go darker and start to shine
@@ -1447,7 +1445,7 @@ void main(){
   if (mat > 6.5){
     // ---- alpha-tested foliage cards: individual leaves / needle sprigs, not solid blobs ----
     float isNeedle = mat > 7.5 ? 1.0 : 0.0;
-    vec4 lf = isNeedle > 0.5 ? texture2D(uNEEDLE, vColor.xy) : texture2D(uLEAF, vColor.xy);
+    vec4 lf = isNeedle > 0.5 ? texture2D(uNEEDLE, baseC.xy) : texture2D(uLEAF, baseC.xy);
     float dCard = length(vWorld - uCam);
     // near: every leaf is its own silhouette with sky showing through the gaps;
     // far: the cards blend into averaged canopy mass, which is what a distant forest really looks like
@@ -1460,7 +1458,7 @@ void main(){
     cut = max(cut, 1.02 * (1.0 - smoothstep(0.50, 1.75, dCard)));
     if (lf.a < cut) discard;
     vec3 fn = gl_FrontFacing ? n : -n;   // a leaf is thin: its underside is lit too
-    float seed = fract(vColor.z * 7.13);
+    float seed = fract(baseC.z * 7.13);
     vec3 albedo = mix(lf.rgb * 0.90, vec3(0.105, 0.225, 0.088), farK * 0.86);
     albedo *= mix(vec3(0.86, 0.94, 0.80), vec3(1.16, 1.04, 0.78), seed);
     // each card sits at a different depth in the crown, so each catches a different amount of
@@ -1490,7 +1488,7 @@ void main(){
     float nds = dot(rn, uSun);
     float face = 0.22 + 0.56 * (nds * 0.5 + 0.5);
     float vert = 0.48 + 0.34 * clamp(rn.y, 0.0, 1.0);   // crests catch more sky than cliffs do
-    col = vColor * face * vert * (uAmbCol * 0.55 + uSunCol * 0.45);
+    col = baseC * face * vert * (uAmbCol * 0.55 + uSunCol * 0.45);
     col = mix(col, col * vec3(0.72, 0.83, 1.07), clamp(-nds, 0.0, 1.0) * 0.62);
     float vdR = dot(normalize(vWorld - uCam), sunH);
     col *= 1.0 + 0.13 * max(vdR, 0.0);
@@ -1536,7 +1534,7 @@ void main(){
     // shore shading: the vertex blue channel carries distance-to-shore (1 at the waterline,
     // 0 in deep water) from the smooth pond sheet. Real pond edges are bright green-teal
     // shallows with a lapping foam seam — painted here from smooth data, never tile decals.
-    float shoreK = smoothstep(0.0, 0.95, vColor.b);
+    float shoreK = smoothstep(0.0, 0.95, baseC.b);
     vec3 shallow = vec3(0.055, 0.21, 0.185) * mix(0.8, 1.0, cloud) * (uAmbCol * 0.7 + uSunCol * 0.3);
     col = mix(col, shallow, shoreK * shoreK * 0.78);
     float fn = texture2D(uDet, vWorld.xz * 1.6 + vec2(uTime * 0.05, -uTime * 0.045)).r;
@@ -1629,14 +1627,14 @@ void main(){
   // scene look like a render. Cloth, skin and hair keep the warm key light; ground and stone do not.
   float landK = (mat > 0.5 && mat < 1.5) ? 0.78 : mat > 3.5 ? 0.46 : 0.0;
   vec3 sunTint = mix(vec3(1.0, 0.94, 0.82), vec3(0.97, 0.97, 0.94), landK);
-  col = vColor * phAlb * (hemi * uAmbCol * ambGain + uSunCol * sunTint * diff * 1.30 * sunGain * leak * cloudK + ptLights(vWorld, n));
+  col = baseC * phAlb * (hemi * uAmbCol * ambGain + uSunCol * sunTint * diff * 1.30 * sunGain * leak * cloudK + ptLights(vWorld, n));
   // soft camera-side fill so faces/backlit sides never go black
   float fill = max(dot(n, vd), 0.0);
   col *= 1.0 + fill * (0.04 + 0.12 * isChar);
   // ground bounce: in real photography the character always picks up a soft coloured bounce off
   // the surface below — grass and earth here. It lifts the shaded side of her legs, hem and hood
   // off pure black the way a real lens sees it.
-  col += vColor * vec3(0.30, 0.38, 0.18) * max(-n.y, 0.0) * 0.16 * isChar * uAmbCol;
+  col += baseC * vec3(0.30, 0.38, 0.18) * max(-n.y, 0.0) * 0.16 * isChar * uAmbCol;
   // ---- meadow patchiness: real sward is never one even green. It carries sun-bleached dry
   // patches, damp darker hollows, and slow species-change bands. Large-scale only, so it never
   // reads as texture noise — it is the field-scale colour drift a real lens picks up. Living
@@ -1701,7 +1699,7 @@ void main(){
     }
     // subsurface warmth where the sun grazes her skin — the red line real skin shows at the
     // terminator (ears, nose, the edge of the cheek under the hood)
-    col += vColor * vec3(0.85, 0.30, 0.18) * smoothstep(0.30, 0.0, abs(dot(n, uSun))) * 0.10 * isSkin * sh * uSunCol;
+    col += baseC * vec3(0.85, 0.30, 0.18) * smoothstep(0.30, 0.0, abs(dot(n, uSun))) * 0.10 * isSkin * sh * uSunCol;
   }
   // physically-based specular: Cook-Torrance GGX with per-material roughness + Fresnel.
   // Grass/foliage stay matte, stone/bone get a sheen, water is a mirror — real material response.
@@ -1730,7 +1728,7 @@ void main(){
   // grazes the brushed nap at oblique angles (retro-reflective fuzz). Plastic gets a tight
   // highlight; cloth gets this halo. So the fleece carries almost no GGX lobe and all sheen.
   float sheen = pow(1.0 - max(dot(n, vd), 0.0), 2.4) * (0.30 + 0.70 * max(dot(n, uSun), 0.0));
-  col += uSunCol * vColor * vec3(1.0, 0.98, 0.92) * sheen * 0.34 * isCloth * cloudK;
+  col += uSunCol * baseC * vec3(1.0, 0.98, 0.92) * sheen * 0.34 * isCloth * cloudK;
   col += uSunCol * vec3(1.0, 0.97, 0.88) * spec * (0.22 - 0.16 * isCloth) * sh * cloudK;
   // (the old blanket +10 % cloth lift is gone: it was re-inflating exactly what the gain held back)
   // cool sky rim + warm sun rim: separates the hero from busy backgrounds
@@ -1740,9 +1738,9 @@ void main(){
   // real fibre response: brushed fleece scatters a soft sheen at grazing angles (retro-reflection,
   // what makes cotton look fuzzy rather than latex); skin gets a waxy lobe plus a little warmth
   // where light transmits through the thin parts (ears, nose, under her chin)
-  col += vColor * vec3(1.0, 0.98, 0.93) * pow(rim, 2.4) * 0.09 * isCloth * uAmbCol;
+  col += baseC * vec3(1.0, 0.98, 0.93) * pow(rim, 2.4) * 0.09 * isCloth * uAmbCol;
   col += uSunCol * vec3(1.0, 0.90, 0.76) * pow(max(dot(n, hv), 0.0), 26.0) * 0.22 * isSkin * sh * cloudK;
-  col += uSunCol * vColor * vec3(0.62, 0.20, 0.10) * pow(clamp(dot(vd, uSun), 0.0, 1.0), 2.0) * 0.10 * isSkin;
+  col += uSunCol * baseC * vec3(0.62, 0.20, 0.10) * pow(clamp(dot(vd, uSun), 0.0, 1.0), 2.0) * 0.10 * isSkin;
   // procedural surface detail (triplplanar), gated by the material code in alpha
   if (mat > 0.5){
     vec3 tw = pow(abs(n), vec3(4.0)); tw /= (tw.x + tw.y + tw.z + 1e-5);
@@ -2168,6 +2166,10 @@ function bindPH(){
   gl.activeTexture(gl.TEXTURE0 + 12);
   gl.bindTexture(gl.TEXTURE_2D, PH_TEX.sky || DET_TEX);
   gl.uniform1i(loc.uPHSKY, 12);
+  gl.activeTexture(gl.TEXTURE15);
+  gl.bindTexture(gl.TEXTURE_2D, HERO_TEX || DET_TEX);
+  gl.uniform1i(loc.uFACE, 15);
+  gl.uniform2f(loc.uFaceO, faceO[0], faceO[1]);
   gl.uniform1f(loc.uPHMix, PHMIX);
   gl.uniform1f(loc.uNF, 1.0);
 }
@@ -2968,6 +2970,8 @@ const loc = {
   aAlpha: gl.getAttribLocation(prog, 'aAlpha'),
   uVP: gl.getUniformLocation(prog, 'uVP'),
   uPk: gl.getUniformLocation(prog, 'uPk'),
+  uFACE: gl.getUniformLocation(prog, 'uFACE'),
+  uFaceO: gl.getUniformLocation(prog, 'uFaceO'),
   uEyeV: gl.getUniformLocation(prog, 'uEyeV'),
   uGrassR: gl.getUniformLocation(prog, 'uGrassR'),
   uTime: gl.getUniformLocation(prog, 'uTime'),
@@ -3857,7 +3861,7 @@ const shadeC = (c, f) => c.map(v => clamp(Math.round(v * f), 0, 255));
    twig and buttress root in the wood was being painted black by this, which is where the black
    voids inside every canopy and the black spikes at the foot of every trunk came from. */
 const shadeN = (c, f) => c.map(v => clamp(v * f, 0, 1));
-// her hoodie's real mint/seafoam, sampled from the photo
+// mint and seafoam
 const TEAL = col(150, 210, 190), TEAL_D = col(105, 168, 150), TEAL_L = col(182, 236, 216);
 const SKIN = col(242, 201, 164), HAIR = col(107, 74, 50), HAIR_D = col(84, 55, 31);
 const WHITE = col(245, 242, 232), DARK = col(58, 74, 85);
@@ -3904,6 +3908,7 @@ function heightCorner(ix, iy){
   return h;
 }
 function groundAt(px, py){ // pixel coords -> world height (bilinear)
+  if (gridAt(px, py) === BRIDGE) return 0.135;          // planks, not the pond bed beneath them
   const gx = clamp(px / T, 0, MW - 0.001), gy = clamp(py / T, 0, MH - 0.001);
   const ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy;
   const H = (x, y) => heights[clamp(y, 0, MH) * (MW + 1) + clamp(x, 0, MW)];
@@ -6600,761 +6605,297 @@ function bakeMesh(name, fn){
   if (MESHGL[name]){ gl.deleteBuffer(MESHGL[name].buf); delete MESHGL[name]; }   // rebuilt look → fresh upload
 }
 function buildEntityMeshes(){
-  // Vilda — faces +Z, origin at feet. Built from her photo: 8-year-old girl,
-  // long wavy brown hair, oversized turquoise hoodie, white sandals, warm smile.
-  let LEG_BUILD = null, ARM_BUILD = null;
-  function buildVildaMesh(){ LEG_BUILD = ARM_BUILD = null;
-  bakeMesh('vilda', a => {
-    // every colour derives from LOOK (creator / inventory), re-read on every
-    // rebuild so a custom hero renders with her chosen palette live
-    const SKIN_T = col3(LOOK.skin);
-    const HAIR_M = col3(LOOK.hair);
-    /* The hair was being rendered almost black: HAIR_D was 0.62x and it was the colour used on
-       most of the visible surface, so her hair came out as dark cords rather than the warm mid-
-       brown it is in her photo. Real hair is a band of values — lit strands, mid strands, shadow
-       strands — and it is the band, not a single dark tone, that reads as hair. */
-    const HAIR = col3(shadeC(LOOK.hair, 1.02));
-    const HAIR_D = col3(shadeC(LOOK.hair, 0.74));
-    const HAIR_L = col3(shadeC(LOOK.hair, 1.26));
-    const HOOD = col3(LOOK.hoodie), HOOD_D = col3(shadeC(LOOK.hoodie, 0.70)), HOOD_L = col3(shadeC(LOOK.hoodie, 1.10));
-    // Her bare legs read far darker than her face in her photo: they get no bounce from the fleece
-    // above them and they are in the shadow of the hoodie. Measured leg tone is about half the
-    // face tone, so the leg albedo has to be lowered on purpose instead of reusing SKIN_T.
-    const LEG = col(LOOK.skin[0] * 0.66, LOOK.skin[1] * 0.55, LOOK.skin[2] * 0.52);
-    const STY = LOOK.style;
-    const WAV = STY === 'straight' ? 0.22 : STY === 'short' ? 0.5 : 1;
-    const FALL_Y = STY === 'short' ? [1.16, 1.08, 1.03, 0.98] : STY === 'straight' ? [1.10, 0.94, 0.80, 0.68] : [1.14, 0.96, 0.82, 0.70];
-    const BACK_Y = STY === 'short' ? [1.12, 1.05, 1.00, 0.96] : STY === 'straight' ? [1.04, 0.88, 0.74, 0.62] : [1.06, 0.90, 0.78, 0.66];
-    const D2R = Math.PI / 180;
-    // Three real materials, not one: CUR_MAT becomes the code the shader reads as `mat`, and any
-    // code below 0.5 keeps the clean hero albedo (the terrain's photographic texture layers start
-    // above 0.5). Fleece is matte, skin is waxy, hair is glossy.
-    const M_CLOTH = 0.14, M_SKIN = 0.28, M_HAIR = 0.42;
-    CUR_MAT = M_CLOTH;
-    // ---- legs + sandals: baked per side into their own meshes so the walk cycle can
-    //     swing each leg at the hip instead of the whole body sliding around rigidly ----
-    // FOOT is her leg spacing: a child's feet are about hip-width apart, not shoulder-width
-    const FOOT = 0.074;
-    const LEG_SHADE = [LEG[0] * 0.70, LEG[1] * 0.70, LEG[2] * 0.72];  // shadow under the fleece hem
-    const KNEE_T = [SKIN_T[0] * 0.82, SKIN_T[1] * 0.66, SKIN_T[2] * 0.60]; // knees flush a touch warm
-    LEG_BUILD = (a, s) => {
-      // white sandals worn ON bare feet: foot inside, chunky cream platform, two wide straps
+  /* ================================================================
+     VILDA — a storybook girl in an aqua hoodie. Faces +Z, origin at her feet, her right side is −X.
+     Her face is drawn, not modelled: a painter with a canvas gives her eyes, brows and a smile, and the
+     shader lays that picture on the sculpted head. Three pictures (awake, blinking, delighted) are kept
+     side by side so she can blink and beam. Hair is one combed surface split into locks, not cords.
+     ================================================================ */
+  const M_CLOTH = 0.14, M_PRINT = 0.205, M_SKIN = 0.28, M_FACE = 0.34, M_HAIR = 0.42;
+  const HC = [0, 1.232, 0.004], HA = 0.115, HB = 0.150, FACE_W = 0.36;      // head centre, half width, half height, the span one picture covers
+  const bump = (d2, s) => Math.exp(-d2 / (2 * s * s)), sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const hsh = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  /* the shape of her head: a point on the skin in the direction (x, y, z), lifted by `lift` */
+  function skull(x, y, z, lift){
+    const jaw = y < 0 ? 1 - 0.23 * Math.pow(-y, 2.3) : 1 + 0.02 * y;
+    let X = HA * x * jaw, Y = (y < 0 ? 0.139 : HB) * y, Z = (z > 0 ? 0.116 * Math.pow(z, 0.86) : -0.130 * Math.pow(-z, 0.94));
+    if (z > 0 && !lift){
+      const ax = Math.abs(X);
+      Z += 0.0175 * bump(X * X * 1.25 + (Y + 0.052) ** 2, 0.0098);                             // nose: small and round
+      Z += 0.0052 * bump(X * X, 0.0085) * sm((Y + 0.060) / 0.03) * sm((0.030 - Y) / 0.05);      // its bridge
+      Z += 0.0075 * bump((ax - 0.055) ** 2 + (Y + 0.056) ** 2, 0.023);                          // full cheeks
+      Z -= 0.0045 * bump((ax - 0.043) ** 2 + (Y + 0.014) ** 2, 0.017);                          // eye sockets
+      Z += 0.0032 * bump(X * X * 0.35 + (Y + 0.091) ** 2, 0.010);                               // lips
+      Z += 0.0070 * bump(X * X * 0.5 + (Y + 0.126) ** 2, 0.016);                                // chin
+    }
+    if (lift){ const L = Math.hypot(X / HA, Y / HB, Z / 0.12) || 1; X += X / HA / L * lift; Y += Y / HB / L * lift; Z += Z / 0.12 / L * lift; }
+    return [HC[0] + X, HC[1] + Y, HC[2] + Z];
+  }
+
+  /* ---------------- the painter ---------------- */
+  const FACE_PX_SIZE = LITE ? 1024 : 2048;
+  let faceTex = null;
+  function paintFaces(){
+    const S = FACE_PX_SIZE, T2 = S / 2, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const g = cv.getContext('2d'), rgb = (c, k, a) => 'rgba(' + c.map(v => clamp(Math.round(v * (k || 1)), 0, 255)).join() + ',' + (a === undefined ? 1 : a) + ')';
+    const SK = LOOK.skin, HR = LOOK.hair, dark = SK[0] < 130;
+    const soft = (x, y, rx, ry, c, a) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, rgb(c, 1, a)); q.addColorStop(0.5, rgb(c, 1, a * 0.55)); q.addColorStop(1, rgb(c, 1, 0)); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
+    const line = (w, c, a, f) => { g.lineWidth = w; g.strokeStyle = rgb(c, 1, a); g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); f(); g.stroke(); };
+    const shape = (c, a, f) => { g.fillStyle = typeof c === 'string' ? c : rgb(c, 1, a); g.beginPath(); f(); g.closePath(); g.fill(); };
+    const LASH = [38, 24, 20], face = (ox, oy, mood) => {
+      g.save(); g.beginPath(); g.rect(ox, oy, T2, T2); g.clip();
+      g.fillStyle = rgb(SK); g.fillRect(ox, oy, T2, T2);
+      g.translate(ox + T2 / 2, oy + T2 / 2); g.scale(T2 / FACE_W, -T2 / FACE_W);          // from here on: metres from the middle of her head, y up
+      // light and warmth under the skin
+      soft(0, 0.055, 0.085, 0.050, [255, 238, 214], 0.26); soft(0, -0.120, 0.046, 0.022, [255, 226, 200], 0.16);
+      for (const s of [-1, 1]){
+        soft(s * 0.112, -0.02, 0.040, 0.13, [150, 78, 48], 0.26);
+        soft(s * 0.058, -0.054, 0.036, 0.028, [214, 66, 58], dark ? 0.28 : 0.40); soft(s * 0.056, -0.036, 0.020, 0.012, [255, 232, 214], 0.30);
+        soft(s * 0.045, 0.012, 0.034, 0.020, [150, 84, 58], 0.20);
+      }
+      soft(0, -0.055, 0.017, 0.013, [240, 116, 96], 0.28); soft(0, -0.158, 0.085, 0.038, [140, 74, 48], 0.42);
+      if (LOOK.face === 'photo' && FACE_IMG){
+        // somebody's own photograph, feathered into the skin
+        const c2 = document.createElement('canvas'); c2.width = 420; c2.height = 502; const h = c2.getContext('2d'); h.drawImage(FACE_IMG, 0, 0, 420, 502);
+        h.globalCompositeOperation = 'destination-in'; h.translate(210, 262); h.scale(200, 238); const q = h.createRadialGradient(0, 0, 0.62, 0, 0, 1); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); h.fillStyle = q; h.fillRect(-2, -2, 4, 4);
+        g.save(); g.scale(1, -1); g.drawImage(c2, -0.098, -0.092, 0.196, 0.242); g.restore(); g.restore(); return;
+      }
+      // brows: soft, almost straight, fuller toward the nose
+      for (const s of [-1, 1]){
+        const lift = (mood === 2 ? 0.0040 : 0) - 0.0065;
+        const br = (k, a) => shape([HR[0] * 1.05, HR[1] * 1.0, HR[2] * 0.95], a, () => {
+          g.moveTo(s * 0.0165, 0.0330 + lift + 0.0006 * k); g.bezierCurveTo(s * 0.030, 0.0395 + lift + k * 0.001, s * 0.048, 0.0432 + lift + k * 0.001, s * 0.0740, 0.0345 + lift);
+          g.bezierCurveTo(s * 0.052, 0.0362 + lift - k * 0.001, s * 0.034, 0.0300 + lift - k * 0.001, s * 0.0180, 0.0235 + lift - 0.0006 * k); g.quadraticCurveTo(s * 0.0140, 0.0280 + lift, s * 0.0165, 0.0330 + lift);
+        });
+        br(1.8, 0.24); br(0, 0.66);
+        for (let i = 0; i < 16; i++){ const t = i / 15, x = lerp(0.0165, 0.066, t), y = lerp(0.0250, 0.0350, Math.sin(t * 2.1)) + lift; line(0.0010, HR, 0.42, () => { g.moveTo(s * x, y); g.lineTo(s * (x + 0.0055), y + lerp(0.0085, 0.0012, t)); }); }
+      }
+      // eyes: big and dark, the upper lid resting on the iris the way it does in a smile
+      const EY = -0.0150;
+      for (const s of [-1, 1]){
+        const cx = s * 0.0425, up = () => { g.moveTo(cx - s * 0.0225, EY - 0.0050); g.bezierCurveTo(cx - s * 0.0150, EY + 0.0150, cx + s * 0.0125, EY + 0.0198, cx + s * 0.0250, EY + 0.0006); };
+        const low = () => { g.bezierCurveTo(cx + s * 0.0170, EY - 0.0150, cx - s * 0.0105, EY - 0.0170, cx - s * 0.0225, EY - 0.0050); };
+        if (mood === 0){
+          g.save(); g.beginPath(); up(); low(); g.closePath(); g.clip();
+          g.fillStyle = '#efe6de'; g.fillRect(cx - 0.04, EY - 0.04, 0.08, 0.08);
+          soft(cx - s * 0.021, EY - 0.005, 0.006, 0.006, [214, 128, 118], 0.55);
+          const ix = cx + s * 0.0004, iy = EY - 0.0006, R = 0.0166, q = g.createRadialGradient(ix, iy - 0.007, 0.001, ix, iy, R);
+          q.addColorStop(0, '#432311'); q.addColorStop(0.45, '#27120a'); q.addColorStop(0.82, '#150906'); q.addColorStop(1, '#0a0403');
+          g.fillStyle = q; g.beginPath(); g.arc(ix, iy, R, 0, 7); g.fill();
+          for (let i = 0; i < 26; i++){ const a = i / 26 * 6.283; line(0.0006, [112, 62, 32], a > 3.3 && a < 6.1 ? 0.40 : 0.10, () => { g.moveTo(ix + Math.cos(a) * 0.0090, iy + Math.sin(a) * 0.0090); g.lineTo(ix + Math.cos(a) * 0.0145, iy + Math.sin(a) * 0.0145); }); }
+          g.fillStyle = '#070303'; g.beginPath(); g.arc(ix, iy, 0.0084, 0, 7); g.fill();
+          soft(ix, iy - 0.0118, 0.0105, 0.0050, [116, 62, 30], 0.55);
+          soft(cx, EY + 0.0172, 0.032, 0.0115, [24, 10, 8], 0.78);
+          g.fillStyle = 'rgba(255,255,255,0.98)'; g.beginPath(); g.ellipse(ix - 0.0058, iy + 0.0056, 0.0044, 0.0047, 0.3, 0, 7); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.72)'; g.beginPath(); g.arc(ix + 0.0064, iy - 0.0068, 0.0021, 0, 7); g.fill();
+          g.restore();
+          shape(LASH, 0.94, () => { g.moveTo(cx - s * 0.0232, EY - 0.0058); g.bezierCurveTo(cx - s * 0.0156, EY + 0.0154, cx + s * 0.0122, EY + 0.0206, cx + s * 0.0254, EY + 0.0006); g.lineTo(cx + s * 0.0286, EY + 0.0038); g.bezierCurveTo(cx + s * 0.0175, EY + 0.0232, cx - s * 0.0130, EY + 0.0194, cx - s * 0.0232, EY - 0.0058); });
+          line(0.0012, LASH, 0.7, () => { g.moveTo(cx + s * 0.0222, EY + 0.0086); g.quadraticCurveTo(cx + s * 0.0258, EY + 0.0102, cx + s * 0.0284, EY + 0.0132); });
+          line(0.0012, [104, 50, 34], 0.55, () => { g.moveTo(cx + s * 0.0240, EY - 0.0014); g.bezierCurveTo(cx + s * 0.0166, EY - 0.0157, cx - s * 0.0100, EY - 0.0177, cx - s * 0.0206, EY - 0.0072); });
+          line(0.0012, [122, 62, 42], 0.50, () => { g.moveTo(cx - s * 0.0180, EY + 0.0132); g.bezierCurveTo(cx - s * 0.0075, EY + 0.0268, cx + s * 0.0150, EY + 0.0275, cx + s * 0.0272, EY + 0.0130); });
+          line(0.0020, [146, 78, 54], 0.26, () => { g.moveTo(cx - s * 0.0165, EY - 0.0194); g.quadraticCurveTo(cx + s * 0.0030, EY - 0.0262, cx + s * 0.0205, EY - 0.0178); });
+        } else {
+          const m = mood === 2 ? 1 : -1, y0 = EY - (m > 0 ? 0.0060 : 0.0040);              // delighted eyes curve up like little hills; a blink curves down
+          line(0.0040, LASH, 0.95, () => { g.moveTo(cx - s * 0.0208, y0); g.quadraticCurveTo(cx + s * 0.002, y0 + m * (m > 0 ? 0.0262 : 0.0140), cx + s * 0.0242, y0 + 0.0012); });
+          line(0.0014, LASH, 0.80, () => { g.moveTo(cx + s * 0.0225, y0 + (m > 0 ? 0.0040 : -0.0010)); g.lineTo(cx + s * 0.0290, y0 + (m > 0 ? 0.0082 : -0.0050)); });
+          line(0.0012, [122, 62, 42], 0.35, () => { g.moveTo(cx - s * 0.017, y0 + 0.016); g.quadraticCurveTo(cx + s * 0.004, y0 + (m > 0 ? 0.031 : 0.023), cx + s * 0.024, y0 + 0.014); });
+          line(0.0020, [146, 78, 54], 0.28, () => { g.moveTo(cx - s * 0.0165, EY - 0.0190); g.quadraticCurveTo(cx + s * 0.0030, EY - 0.0262, cx + s * 0.0205, EY - 0.0175); });
+        }
+      }
+      // nose: only its shadow, its light and two small nostrils
+      soft(0, -0.0660, 0.0165, 0.0062, [138, 66, 44], 0.50); soft(-0.0008, -0.0500, 0.0062, 0.0056, [255, 226, 204], 0.42); soft(0, -0.018, 0.0052, 0.024, [255, 240, 222], 0.30);
+      for (const s of [-1, 1]){ g.fillStyle = 'rgba(92,38,26,0.62)'; g.beginPath(); g.ellipse(s * 0.0072, -0.0628, 0.0030, 0.0016, s * 0.35, 0, 7); g.fill(); line(0.0011, [146, 72, 48], 0.36, () => { g.moveTo(s * 0.0132, -0.0532); g.quadraticCurveTo(s * 0.0170, -0.0590, s * 0.0128, -0.0640); }); }
+      // the smile
+      const W = mood === 2 ? 0.0375 : 0.0325, yc = mood === 2 ? -0.0795 : -0.0820, up2 = yc - 0.0046, dn = mood === 2 ? -0.1080 : -0.1005;
+      const LIP = [196, 84, 78], mouth = () => { g.moveTo(-W, yc); g.bezierCurveTo(-W * 0.55, up2 - 0.0036, -W * 0.22, up2 - 0.0016, 0, up2 - 0.0026); g.bezierCurveTo(W * 0.22, up2 - 0.0016, W * 0.55, up2 - 0.0036, W, yc); g.bezierCurveTo(W * 0.66, dn + 0.0010, W * 0.32, dn - 0.0020, 0, dn - 0.0020); g.bezierCurveTo(-W * 0.32, dn - 0.0020, -W * 0.66, dn + 0.0010, -W, yc); };
+      soft(0, dn - 0.0125, 0.024, 0.0065, [138, 70, 50], 0.34);
+      shape(LIP, 0.92, () => { g.moveTo(-W - 0.0012, yc + 0.0004); g.bezierCurveTo(-W * 0.56, up2 + 0.0022, -W * 0.30, up2 + 0.0050, -W * 0.11, up2 + 0.0050); g.quadraticCurveTo(0, up2 + 0.0026, W * 0.11, up2 + 0.0050); g.bezierCurveTo(W * 0.30, up2 + 0.0050, W * 0.56, up2 + 0.0022, W + 0.0012, yc + 0.0004); g.bezierCurveTo(W * 0.70, dn - 0.0055, W * 0.36, dn - 0.0096, 0, dn - 0.0096); g.bezierCurveTo(-W * 0.36, dn - 0.0096, -W * 0.70, dn - 0.0055, -W - 0.0012, yc + 0.0004); });
+      soft(0, dn - 0.0052, 0.0135, 0.0024, [255, 206, 198], 0.62);
+      g.save(); g.beginPath(); mouth(); g.clip(); g.fillStyle = '#5c1f22'; g.fillRect(-0.06, -0.13, 0.12, 0.08); soft(0, dn + 0.001, 0.020, 0.0075, [226, 104, 108], 0.95);
+      const tb = up2 - (mood === 2 ? 0.0155 : 0.0118);
+      shape('#fffaf0', 1, () => { g.moveTo(-W, yc + 0.004); g.lineTo(W, yc + 0.004); g.lineTo(W * 0.92, yc - 0.004); g.bezierCurveTo(W * 0.55, tb + 0.0018, W * 0.30, tb, 0, tb); g.bezierCurveTo(-W * 0.30, tb, -W * 0.55, tb + 0.0018, -W * 0.92, yc - 0.004); });
+      for (const x of [0.0098, 0.0178, 0.0246]) for (const s of [-1, 1]) line(0.0006, [168, 128, 112], 0.42, () => { g.moveTo(s * x, up2 + 0.002); g.lineTo(s * x * 0.985, tb + 0.0012); });
+      line(0.0012, [120, 66, 60], 0.62, () => { g.moveTo(0, up2 + 0.002); g.lineTo(0, tb + 0.0004); });              // the little gap in the middle
+      soft(0, up2 + 0.0010, W, 0.0050, [90, 36, 34], 0.40); g.restore();
+      for (const s of [-1, 1]){ line(0.0019, [142, 66, 48], 0.52, () => { g.moveTo(s * (W + 0.0008), yc - 0.0030); g.quadraticCurveTo(s * (W + 0.0052), yc + 0.0008, s * (W + 0.0040), yc + 0.0058); }); line(0.0020, [160, 88, 62], 0.20, () => { g.moveTo(s * 0.0225, -0.056); g.quadraticCurveTo(s * 0.0400, -0.066, s * (W + 0.0065), yc + 0.004); }); }
+      g.restore();
+    };
+    face(0, 0, 0); face(T2, 0, 1); face(0, T2, 2);
+    // the print on her hoodie: a bear's paw over the pines, in a rounded diamond
+    g.save(); g.translate(T2 * 1.5, T2 * 1.5); g.scale(T2 / 2.2, T2 / 2.2); const INK = '#f6efd9'; g.strokeStyle = g.fillStyle = INK; g.lineJoin = 'round'; g.lineCap = 'round';
+    g.lineWidth = 0.105; g.beginPath(); const c = 0.94, e = 0.20; for (const [x, y, nx, ny] of [[0, -c, 1, 1], [c, 0, -1, 1], [0, c, -1, -1], [-c, 0, 1, -1]]){ const px = x - (x ? Math.sign(x) * e : 0), py = y - (y ? Math.sign(y) * e : 0); if (x === 0){ const d = Math.sign(-y); g[y < 0 ? 'moveTo' : 'lineTo'](x - d * e, py); g.quadraticCurveTo(x, y, x + d * e, py); } else { const d = Math.sign(x); g.lineTo(px, y - d * e); g.quadraticCurveTo(x, y, px, y + d * e); } } g.closePath(); g.stroke();
+    g.beginPath(); g.ellipse(0, -0.30, 0.235, 0.125, 0, 0, 7); g.fill(); for (let i = -2; i <= 2; i++){ const x = i * 0.118, y = -0.50 + Math.abs(i) * 0.040; g.beginPath(); g.ellipse(x, y, 0.047, 0.062, i * 0.12, 0, 7); g.fill(); g.beginPath(); g.moveTo(x - 0.026, y - 0.075); g.quadraticCurveTo(x + i * 0.012, y - 0.20, x + i * 0.022, y - 0.215); g.quadraticCurveTo(x + 0.030, y - 0.14, x + 0.026, y - 0.075); g.closePath(); g.fill(); }
+    g.font = '900 0.30px "Arial Black", Impact, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.scale(1.0, 1.18); const tw = g.measureText('MUSKOKA').width; g.scale(1.30 / tw, 1); g.fillText('MUSKOKA', 0, 0.035); g.restore();
+    g.beginPath(); for (let i = -6; i <= 6; i++){ const x = i * 0.072, h = 0.13 + 0.07 * hsh(i + 9), y = 0.46 - Math.abs(i) * 0.012; if (Math.abs(x) + 0.42 > 0.82) continue; g.moveTo(x - 0.042, y); g.lineTo(x, y - h); g.lineTo(x + 0.042, y); } g.fill(); g.beginPath(); g.moveTo(-0.36, 0.45); g.quadraticCurveTo(0, 0.50, 0.36, 0.45); g.lineTo(0, 0.74); g.closePath(); g.fill(); g.restore();
+    if (!faceTex) faceTex = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, faceTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    if (useAniso()) gl.texParameteri(gl.TEXTURE_2D, ANISO.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    window.FACE_CANVAS = cv; HERO_TEX = faceTex;
+  }
+
+  /* ---------------- small tools ---------------- */
+  const v3 = { sub: (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cross: (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], norm: p => { const L = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / L, p[1] / L, p[2] / L]; } };
+  /* any grid of points becomes a smooth surface; `out` says which way is outside, `tone` colours a corner */
+  function sheet(a, nu, nv, at, tone, out, wrap){
+    const P = []; for (let j = 0; j <= nv; j++){ const r = []; for (let i = 0; i <= nu; i++) r.push(at(i / nu, j / nv, i, j)); P.push(r); }
+    const N = P.map((r, j) => r.map((p, i) => {
+      const i0 = wrap ? (i + nu - 1) % nu : Math.max(0, i - 1), i1 = wrap ? (i + 1) % nu : Math.min(nu, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nv, j + 1);
+      let n = v3.norm(v3.cross(v3.sub(P[j][i1], P[j][i0]), v3.sub(P[j1][i], P[j0][i]))); const o = out(p); if (n[0] * o[0] + n[1] * o[1] + n[2] * o[2] < 0) n = [-n[0], -n[1], -n[2]]; return n;
+    }));
+    const C = P.map((r, j) => r.map((p, i) => tone(i / nu, j / nv, p, N[j][i])));
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++){
+      pushTriVNC(a, P[j][i], P[j + 1][i], P[j + 1][i + 1], N[j][i], N[j + 1][i], N[j + 1][i + 1], C[j][i], C[j + 1][i], C[j + 1][i + 1], 1);
+      pushTriVNC(a, P[j][i], P[j + 1][i + 1], P[j][i + 1], N[j][i], N[j + 1][i + 1], N[j][i + 1], C[j][i], C[j + 1][i + 1], C[j][i + 1], 1);
+    }
+  }
+  const awayFrom = c => p => [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+
+  function buildVildaMesh(){
+    paintFaces();
+    const q = LITE ? 0.72 : 1, n = k => Math.max(4, Math.round(k * q));
+    const SKIN_T = col3(LOOK.skin), mul = (c, r, g, b) => [c[0] * r, c[1] * (g === undefined ? r : g), c[2] * (b === undefined ? r : b)];
+    const LEGC = mul(SKIN_T, 0.90, 0.82, 0.77), HOOD = col3(LOOK.hoodie), HOOD_D = mul(HOOD, 0.74, 0.77, 0.79), HOOD_L = mul(HOOD, 1.10), HAIR = col3(LOOK.hair);
+    const CREAM = col(236, 224, 196), GOLD_T = col(214, 190, 142), CORK = col(196, 160, 112);
+
+    // ---------------- body: the oversized hoodie ----------------
+    const PROF = [[1.052, 0.058, 0.050], [1.030, 0.108, 0.084], [0.990, 0.146, 0.104], [0.90, 0.157, 0.114], [0.78, 0.156, 0.117], [0.64, 0.158, 0.119], [0.52, 0.160, 0.120], [0.455, 0.156, 0.117], [0.430, 0.148, 0.111], [0.395, 0.146, 0.110]];
+    const prof = y => { if (y >= PROF[0][0]) return [PROF[0][1], PROF[0][2]]; for (let i = 0; i < PROF.length - 1; i++) if (y <= PROF[i][0] && y >= PROF[i + 1][0]){ const e = sm((PROF[i][0] - y) / (PROF[i][0] - PROF[i + 1][0])); return [lerp(PROF[i][1], PROF[i + 1][1], e), lerp(PROF[i][2], PROF[i + 1][2], e)]; } const l = PROF[PROF.length - 1]; return [l[1], l[2]]; };
+    const fold = (th, y) => { const w = clamp((1.0 - y) / 0.5, 0, 1); return (0.0046 * Math.sin(th * 3 + y * 7 + 0.4) + 0.0032 * Math.sin(th * 5 - y * 11 + 2.2) + 0.0018 * Math.sin(th * 9 + y * 19 + 1.1)) * (0.35 + 0.9 * w) * (y < 0.44 ? 0.3 : 1) + 0.0045 * Math.sin(y * 58 + th * 2) * sm((0.60 - y) / 0.10) * sm((y - 0.445) / 0.05); };
+    const bodyAt = (th, y, lift) => { const [aa, bb] = prof(y), c = Math.cos(th), s = Math.sin(th), e = 0.80; let x = aa * Math.sign(s) * Math.pow(Math.abs(s), e), z = bb * Math.sign(c) * Math.pow(Math.abs(c), e); const L = Math.hypot(x, z) || 1, d = fold(th, y) + (lift || 0); return [x + x / L * d, y, z + z / L * d]; };
+    const onChest = (x, y, lift) => { let lo = -1.5, hi = 1.5; for (let i = 0; i < 26; i++){ const m = (lo + hi) / 2; if (bodyAt(m, y, 0)[0] < x) lo = m; else hi = m; } return bodyAt((lo + hi) / 2, y, lift); };
+    const cloth = (th, y, k) => { const s = clamp(1 + fold(th, y) * 26, 0.80, 1.16) * (k || 1), t = clamp((1.05 - y) / 0.65, 0, 1) * 0.42; return [lerp(HOOD[0], HOOD_D[0], t) * s, lerp(HOOD[1], HOOD_D[1], t) * s, lerp(HOOD[2], HOOD_D[2], t) * s]; };
+    bakeMesh('vilda', a => {
       CUR_MAT = M_CLOTH;
-      sphere(a, s * FOOT, 0.050, 0.028, 0.050, LEG, 10, 8, 0, [0.95, 0.72, 1.65], { clean: true });
-      sphere(a, s * FOOT, 0.040, 0.033, 0.062, WHITE, 14, 9, 0, [0.8, 0.34, 1.5], { clean: true });
-      sphere(a, s * FOOT, 0.018, 0.036, 0.060, col(214, 206, 186), 14, 8, 0, [0.88, 0.24, 1.58], { clean: true });
-      sphere(a, s * FOOT, 0.060, 0.046, 0.050, col(232, 226, 208), 12, 8, 0, [1.30, 0.78, 0.42], { clean: true });
-      sphere(a, s * FOOT, 0.058, 0.086, 0.048, col(232, 226, 208), 12, 8, 0, [1.22, 0.75, 0.40], { clean: true });
-      sphere(a, s * FOOT, 0.046, 0.104, 0.024, SKIN_T, 9, 7, 0, [1.5, 0.8, 1.0], { clean: true }); // toes
-      // bare child leg: curved centreline loft with per-station radii, calf, warm knee cap, ankle bones
+      const Y0 = 1.052, Y1 = 0.395;
+      sheet(a, n(72), n(54), (u, v) => bodyAt(u * 6.28319, lerp(Y0, Y1, v)), (u, v, p) => { const rib = p[1] < 0.44 ? (Math.round(u * 144) % 2 ? 0.80 : 0.96) : 1; return cloth(u * 6.28319, p[1], rib); }, p => [p[0], 0, p[2]], true);
+      sheet(a, n(40), 3, (u, v) => { const p = bodyAt(u * 6.28319, Y1), k = 1 - v; return [p[0] * k, Y1 + 0.004 + v * 0.03, p[2] * k]; }, () => mul(HOOD_D, 0.45), () => [0, -1, 0], true);          // nothing to see up inside but shade
+      line3(a, [0.0022, 0.0022], HOOD_D, [...Array(33)].map((_, i) => bodyAt(i / 32 * 6.28319, 0.4425, 0.0012)));
+      // the pocket: a panel that stands a little proud of the front, open at both sides
+      const pk = (u, v, l) => { const y = lerp(0.655, 0.462, v), w = lerp(0.076, 0.128, sm(v * 1.35)); return onChest(lerp(-w, w, u), y, l === undefined ? 0.0085 - 0.006 * Math.pow(Math.abs(u * 2 - 1), 6) : l); };
+      sheet(a, n(26), n(18), (u, v) => pk(u, v), (u, v, p) => mul(cloth(Math.atan2(p[0], p[2]), p[1]), 0.965 - 0.10 * Math.pow(Math.abs(u * 2 - 1), 5)), p => [p[0] * 0.3, 0, 1]);
+      for (const e of [0, 1]) line3(a, [0.0030, 0.0030], mul(HOOD_D, 0.86), [...Array(12)].map((_, i) => pk(e, i / 11, 0.0075)));
+      line3(a, [0.0022, 0.0022], HOOD_D, [...Array(12)].map((_, i) => pk(i / 11, 0.0, 0.0085)));
+      // the print
+      CUR_MAT = M_PRINT;
+      const L = 0.098, ly = 0.812;
+      sheet(a, n(22), n(22), (u, v) => onChest(lerp(-L, L, u), ly + lerp(L, -L, v), 0.0022), (u, v) => [0.5 + u * 0.5, 0.5 + v * 0.5, 1], p => [p[0] * 0.3, 0, 1]);
+      CUR_MAT = M_CLOTH;
+      // the hood, down: a soft roll round her neck and a pouch that hangs between her shoulders
+      sheet(a, n(30), n(20), (u, v) => { const th = (u - 0.5) * 3.5, ph = v * 3.14159, bag = Math.cos(th * 0.5); return [Math.sin(th) * (0.066 + 0.048 * Math.sin(ph)), 1.072 - 0.185 * v * (0.42 + 0.58 * bag) - 0.010 * Math.sin(ph * 2), -0.040 - Math.cos(th) * (0.052 + 0.062 * Math.sin(ph * 0.92)) - 0.010 * v]; }, (u, v, p) => mul(HOOD, 0.98 - 0.22 * v + 0.05 * Math.sin(u * 21 + v * 7)), awayFrom([0, 1.02, 0.02]));
+      for (const s of [-1, 1]) line3(a, [0.0165, 0.0240, 0.0290, 0.0300, 0.0290], s > 0 ? HOOD_L : HOOD, [[-s * 0.012, 0.972, 0.112 + (s > 0 ? 0.004 : 0)], [s * 0.040, 1.022, 0.092], [s * 0.083, 1.060, 0.030], [s * 0.066, 1.080, -0.050], [0, 1.084, -0.078]], n(12), 6);
+      for (const s of [-1, 1]) line3(a, [0.0155, 0.0190, 0.0190], mul(HOOD_D, 0.62), [[s * 0.030, 1.026, 0.078], [s * 0.062, 1.062, 0.024], [s * 0.040, 1.074, -0.046]], n(8), 5);       // its shaded lining
       CUR_MAT = M_SKIN;
-      const fx = s * FOOT;
-      tube(a, [
-        [fx, 0.475, 0.002],
-        [fx, 0.360, 0.010],
-        [fx, 0.212, 0.014],
-        [fx, 0.110, 0.002],
-        [fx, 0.050, -0.002],
-      ], [0.056, 0.047, 0.040, 0.033, 0.030], LEG_SHADE, LEG, { clean: true, radial: 12, per: 6 });
-      sphere(a, fx, 0.335, -0.016, 0.045, LEG, 10, 8, 0, [0.84, 1.60, 0.78], { clean: true });
-      sphere(a, fx, 0.216, 0.022, 0.037, KNEE_T, 10, 8, 0, [1.0, 1.12, 0.82], { clean: true });
-      sphere(a, fx - s * 0.019, 0.084, 0.002, 0.013, LEG, 7, 5, 0, [1, 1, 1], { clean: true });
-      sphere(a, fx + s * 0.017, 0.087, 0.006, 0.011, LEG, 7, 5, 0, [1, 1, 1], { clean: true });
-    };
-    CUR_MAT = M_CLOTH;
-    // ---- sculpted hoodie shell: boxy superellipse loft with fabric-fold displacement,
-    //     drape that deepens toward the hem, ribbed hem band, folded sleeves ----
-    const vsub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
-    const vcross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-    const vnorm = p => { const L = Math.hypot(p[0], p[1], p[2]) || 1; return [p[0] / L, p[1] / L, p[2] / L]; };
-    // torso loft (y, half-width, half-depth). The old profile was 0.41 m across at the hem --
-    // wider than an adult's, which is why she read as a sleeping bag with no arms. These are an
-    // 8-year-old's measurements with one oversized hoodie on top of them.
-    // Oversized fleece on a small frame: shoulders 27 cm across, body 30 cm, hem 27 cm. The old
-    // loft was 33 cm at the hem and 33 cm at the hips with no taper, which is what made her read
-    // as one soft barrel with no arms and no waist.
-    const PROF = [[1.06, 0.088, 0.080], [1.00, 0.149, 0.112], [0.92, 0.159, 0.120], [0.80, 0.150, 0.121],
-                  [0.68, 0.141, 0.117], [0.56, 0.145, 0.120], [0.47, 0.137, 0.114], [0.400, 0.127, 0.106]];
-    const profAt = y => {
-      if (y >= PROF[0][0]) return [PROF[0][1], PROF[0][2]];
-      for (let i = 0; i < PROF.length - 1; i++){
-        if (y <= PROF[i][0] && y >= PROF[i + 1][0]){
-          const t = (PROF[i][0] - y) / (PROF[i][0] - PROF[i + 1][0]);
-          const e = t * t * (3 - 2 * t);
-          return [lerp(PROF[i][1], PROF[i + 1][1], e), lerp(PROF[i][2], PROF[i + 1][2], e)];
-        }
-      }
-      return [PROF[PROF.length - 1][1], PROF[PROF.length - 1][2]];
-    };
-    // fabric folds: a few sine creases, amplitude growing toward the hem like real drape
-    // Fabric, not stripes: two slow draping creases (a hoodie hangs in a handful of long folds) and
-    // one fine weave ripple, all gentle enough to read as cloth under the shader's own shading.
-    const fold = (th, y) => {
-      const w = clamp((1.06 - y) / 0.66, 0, 1);
-      return (0.0052 * Math.sin(th * 3 + y * 1.4 + 0.4) + 0.0034 * Math.sin(th * 5 - y * 2.1 + 2.2) +
-              0.0014 * Math.sin(th * 7 + y * 4.1 + 1.1)) * (0.55 + 0.95 * w);
-    };
-    const NC = 52;
-    // Front surface of the loft at (x, y): the exact shell silhouette plus its own fabric fold,
-    // so anything printed on her (logo, pocket seam) lies ON the cloth instead of floating off it.
-    const bodyFront = (x, y) => {
-      const [aa, bb] = profAt(y);
-      const cp = Math.abs(x) / aa;
-      if (cp >= 0.97) return null;
-      const sp = Math.pow(Math.max(0, 1 - Math.pow(cp, 2.6)), 1 / 2.6);
-      const pz = bb * sp;
-      const L = Math.hypot(cp * aa, pz) || 1;
-      return pz + (fold(Math.atan2(Math.pow(sp, 1.3), Math.pow(cp, 1.3)), y) + 0.0045) * pz / L;
-    };
-    const shellRing = y => {
-      const [aa, bb] = profAt(y); const pts = [];
-      for (let i = 0; i < NC; i++){
-        const th = i / NC * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
-        const e = 2 / 2.6;                              // rounder superellipse: soft fleece, not a box
-        let px = aa * Math.sign(c) * Math.pow(Math.abs(c), e);
-        let pz = bb * Math.sign(s) * Math.pow(Math.abs(s), e);
-        const L = Math.hypot(px, pz) || 1;
-        let d = fold(th, y);
-        // ribbed hem band: a wide flat band that turns slightly inward where it ends
-        if (y < 0.452) d -= 0.006 * clamp((0.452 - y) / 0.057, 0, 1);
-        px += px / L * d; pz += pz / L * d;
-        pts.push([px, y, pz]);
-      }
-      return pts;
-    };
-    const NR = 26;
-    const rings = []; for (let k = 0; k < NR; k++) rings.push(shellRing(1.06 - 0.665 * k / (NR - 1)));
-    const shellN = (k, i) => {
-      const kp = Math.min(NR - 1, k + 1), km = Math.max(0, k - 1);
-      const ip = (i + 1) % NC, im = (i + NC - 1) % NC;
-      const du = vsub(rings[k][ip], rings[k][im]);
-      const dv = vsub(rings[kp][i], rings[km][i]);
-      let n = vnorm(vcross(dv, du));
-      if (n[0] * rings[k][i][0] + n[2] * rings[k][i][2] < 0) n = [-n[0], -n[1], -n[2]];
-      return n;
-    };
-    const foldCol = (th, y) => {
-      // creases shade themselves (see hoodCol): the fold term that moves the surface also moves the
-      // light on it. And the body is ONE mid-tone fleece from shoulder to hem, not a bright top
-      // fading down -- HOOD_L at her shoulders plus the sun gain was what blew her torso out white.
-      const sh = clamp(1 + fold(th, y) * 30, 0.76, 1.18);
-      const t = clamp((1.06 - y) / 0.665, 0, 1);
-      const c0 = HOOD, c1 = HOOD_D;
-      return [lerp(c0[0], c1[0], 0.22 + 0.66 * t) * sh, lerp(c0[1], c1[1], 0.22 + 0.66 * t) * sh,
-              lerp(c0[2], c1[2], 0.22 + 0.66 * t) * sh];
-    };
-    CUR_MAT = M_CLOTH;
-    for (let k = 0; k < NR - 1; k++){
-      for (let i = 0; i < NC; i++){
-        const j = (i + 1) % NC;
-        const n00 = shellN(k, i), n01 = shellN(k, j), n10 = shellN(k + 1, i), n11 = shellN(k + 1, j);
-        const cA = foldCol(i / NC * Math.PI * 2, rings[k][i][1]), cB = foldCol(j / NC * Math.PI * 2, rings[k][j][1]);
-        const cC = foldCol(j / NC * Math.PI * 2, rings[k + 1][j][1]), cD = foldCol(i / NC * Math.PI * 2, rings[k + 1][i][1]);
-        pushTriVN(a, rings[k][i], rings[k][j], rings[k + 1][j], n00, n01, n11, cA, 1, 1);
-        pushTriVN(a, rings[k][i], rings[k + 1][j], rings[k + 1][i], n00, n11, n10, cD, 1, 1);
-        void cB;
-      }
-    }
-    // shoulder yoke cap so the neck opening never shows the shell interior
-    {
-      const top = rings[0];
-      for (let i = 0; i < NC; i++){
-        const j = (i + 1) % NC;
-        pushTriVN(a, top[i], top[j], [0, 1.045, -0.005], [0, 1, 0], [0, 1, 0], [0, 1, 0], HOOD_D, 1, 1);
-      }
-    }
-    // Kangaroo pocket: a flat panel lying along the front of the shell (1.8 cm proud), not a ball
-    // glued to her stomach, with the stitch line that runs across its top edge
-    sphere(a, 0, 0.58, 0.118, 0.100, HOOD_D, 16, 10, 0, [1.16, 0.62, 0.22], { clean: true, geoJit: 0.05 });
-    {
-      const sp = [], sr = [];
-      for (let i = 0; i <= 8; i++){
-        const t = i / 8, x = lerp(-0.100, 0.100, t);
-        const y = 0.648 - 0.020 * Math.sin(t * Math.PI);
-        const zz = bodyFront(x, y) + 0.011;
-        sp.push([x, y, zz]); sr.push(0.0032);
-      }
-      tube(a, sp, sr, HOOD_D, HOOD_D, { clean: true, radial: 5, per: 7 });
-    }
-    sphere(a, 0, 0.986, -0.016, 0.106, HOOD_D, 18, 9, 0, [1.18, 0.36, 0.96], { clean: true, geoJit: 0.07 });  // collar band: wraps her neck, its top stays below her chin
-    // hood drawstrings: two cords hanging from the collar with knotted tips, each station lying
-    // ON the fleece loft (bodyFront projects onto the same surface the shell is built from)
-    for (const s of [-1, 1]){
-      const cx0 = s * 0.030;
-      const p0 = bodyFront(cx0, 0.962) || 0.112;
-      tube(a, [[cx0, 0.964, p0 + 0.003], [cx0 + s * 0.006, 0.906, p0 + 0.009], [cx0 + s * 0.003, 0.852, p0 + 0.005]],
-        [0.0042, 0.0038, 0.0042], col(214, 208, 190), null, { clean: true, radial: 6, per: 6 });
-      sphere(a, cx0 + s * 0.003, 0.845, p0 + 0.005, 0.0058, col(188, 180, 160), 6, 5, 0, [1, 1.6, 1], { clean: true }); // knotted aglet
-    }
-    ARM_BUILD = (a, s) => {
-      // (shoulder -> elbow -> wrist at her side)
-      // with circumferential folds and bunching wrinkles at the cuff, like her real sleeves.
-      // Arms hang OUTSIDE the torso silhouette so her arms read as arms.
-      // Elbow out, forearm angled forward and inward: this is the pose she is actually holding,
-      // hands tucked into the kangaroo pocket. The old curve hung straight down the side of the
-      // shell, so the sleeve merged into the body and she looked armless.
-      // The shoulder of the sleeve starts INSIDE the torso shell (0.112 against a shell half-width of
-      // 0.141), so the join is buried and the sleeve emerges from the body the way a set-in sleeve
-      // does. Starting it out at 0.131 left a ring of sleeve sticking out past her shoulder with a
-      // cut rim on it, which is what rendered as two little fins at her shoulders.
-      const CTRL = [[s * 0.112, 1.014, -0.012], [s * 0.183, 0.852, 0.012], [s * 0.170, 0.704, 0.070], [s * 0.110, 0.578, 0.112]];
-      const cr = (p0, p1, p2, p3, t) => {
-        const t2 = t * t, t3 = t2 * t;
-        return [0, 1, 2].map(k => 0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t +
-          (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3));
-      };
-      const NS = 11, SG = 12;
-      const spts = [];
-      for (let k = 0; k < NS; k++){
-        const t = k / (NS - 1) * (CTRL.length - 1);
-        const i = Math.min(CTRL.length - 2, Math.floor(t));
-        spts.push(cr(CTRL[Math.max(0, i - 1)], CTRL[i], CTRL[i + 1], CTRL[Math.min(CTRL.length - 1, i + 2)], t - i));
-      }
-      const sring = (k, i) => {
-        const t = k / (NS - 1);
-        const T = vnorm(vsub(spts[Math.min(NS - 1, k + 1)], spts[Math.max(0, k - 1)]));
-        const B = vnorm(vcross(T, [0, 0, 1]));
-        const N = vnorm(vcross(B, T));
-        const th = i / SG * Math.PI * 2;
-        const bunch = clamp((t - 0.6) / 0.4, 0, 1);
-        const rs = lerp(0.055, 0.035, t * t * 0.35 + t * 0.65);
-        const rr = rs * (1 + 0.10 * Math.sin(th * 5 + t * 9) * (0.3 + 0.7 * t) + 0.10 * bunch * Math.sin(th * 8 + t * 26));
-        const c = spts[k];
-        return [c[0] + N[0] * Math.cos(th) * rr + B[0] * Math.sin(th) * rr,
-                c[1] + N[1] * Math.cos(th) * rr + B[1] * Math.sin(th) * rr,
-                c[2] + N[2] * Math.cos(th) * rr + B[2] * Math.sin(th) * rr];
-      };
-      const sN = (k, i) => {
-        const kp = Math.min(NS - 1, k + 1), km = Math.max(0, k - 1);
-        const ip = (i + 1) % SG, im = (i + SG - 1) % SG;
-        const du = vsub(sring(k, ip), sring(k, im));
-        const dv = vsub(sring(kp, i), sring(km, i));
-        let n = vnorm(vcross(dv, du));
-        const c = spts[k];
-        const p = sring(k, i);
-        if (n[0] * (p[0] - c[0]) + n[1] * (p[1] - c[1]) + n[2] * (p[2] - c[2]) < 0) n = [-n[0], -n[1], -n[2]];
-        return n;
-      };
-      for (let k = 0; k < NS - 1; k++){
-        const t = k / (NS - 1);
-        const sh = clamp(1.04 - 0.14 * t, 0.88, 1.06);   // cuffs a touch darker, not brighter
-        for (let i = 0; i < SG; i++){
-          const j = (i + 1) % SG;
-          const n00 = sN(k, i), n01 = sN(k, j), n10 = sN(k + 1, i), n11 = sN(k + 1, j);
-          const c0 = [lerp(HOOD[0], HOOD_D[0], t) * sh, lerp(HOOD[1], HOOD_D[1], t) * sh, lerp(HOOD[2], HOOD_D[2], t) * sh];
-          const c1 = [lerp(HOOD[0], HOOD_D[0], (k + 1) / (NS - 1)) * sh, lerp(HOOD[1], HOOD_D[1], (k + 1) / (NS - 1)) * sh, lerp(HOOD[2], HOOD_D[2], (k + 1) / (NS - 1)) * sh];
-          pushTriVN(a, sring(k, i), sring(k, j), sring(k + 1, j), n00, n01, n11, c0, 1, 1);
-          pushTriVN(a, sring(k, i), sring(k + 1, j), sring(k + 1, i), n00, n11, n10, c1, 1, 1);
-        }
-      }
-      // ribbed cuff, then her hand: the hand sits just inside the pocket panel, so the wrist and
-      // the back of the hand read out of the sleeve the way they do in her photo
-      CUR_MAT = M_CLOTH;
-      sphere(a, s * 0.116, 0.615, 0.098, 0.038, HOOD_D, 12, 9, 0, [1.0, 0.62, 1.0], { clean: true });
+      line3(a, [0.046, 0.041, 0.044], mul(SKIN_T, 0.90, 0.82, 0.78), [[0, 1.000, -0.004], [0, 1.070, -0.002], [0, 1.120, 0.002]], n(18), 4);
+      CUR_MAT = 0;
+    });
+
+    // ---------------- head ----------------
+    bakeMesh('vilda_head', a => {
+      CUR_MAT = M_FACE;
+      sheet(a, n(76), n(64), (u, v) => { const th = (u - 0.5) * 6.28319, ph = v * 3.14159; return skull(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th), 0); },
+        (u, v, p) => { const X = p[0] - HC[0], Y = p[1] - HC[1], Z = p[2] - HC[2]; return [0.5 + X / FACE_W, 0.5 - Y / FACE_W, 1 - 0.34 * sm((-Z + 0.01) / 0.06) - 0.20 * sm((-0.108 - Y) / 0.03) - 0.10 * sm((Y - 0.060) / 0.03)]; }, awayFrom(HC), true);
       CUR_MAT = M_SKIN;
-      // a wrist of bare skin bridges cuff to hand, so the hand is not a ball floating off the sleeve
-      tube(a, [[s * 0.114, 0.612, 0.100], [s * 0.106, 0.578, 0.110], [s * 0.103, 0.558, 0.113]],
-        [0.019, 0.021, 0.024], col(LOOK.skin[0] * 0.80, LOOK.skin[1] * 0.72, LOOK.skin[2] * 0.70), null,
-        { clean: true, radial: 8, per: 5 });
-      // only the back of her hand shows over the top of the pocket, exactly as in her photo
-      sphere(a, s * 0.104, 0.562, 0.112, 0.032, col(LOOK.skin[0] * 0.92, LOOK.skin[1] * 0.88, LOOK.skin[2] * 0.86), 12, 9, 0, [0.86, 1.12, 0.92], { clean: true });
-      // a hint of thumb and fingers curled over the pocket rim
-      sphere(a, s * 0.126, 0.556, 0.106, 0.011, col(LOOK.skin[0] * 0.88, LOOK.skin[1] * 0.82, LOOK.skin[2] * 0.80), 7, 5, 0, [1.4, 0.9, 0.9], { clean: true });
-      sphere(a, s * 0.088, 0.548, 0.118, 0.010, col(LOOK.skin[0] * 0.88, LOOK.skin[1] * 0.82, LOOK.skin[2] * 0.80), 7, 5, 0, [0.9, 0.9, 1.5], { clean: true });
+      for (const s of [-1, 1]){
+        sphere(a, s * 0.1125, HC[1] - 0.014, -0.004, 0.030, mul(SKIN_T, 0.98, 0.88, 0.82), 12, 10, 0, [0.42, 1.0, 0.66], { clean: true });
+        sphere(a, s * 0.1215, HC[1] - 0.012, 0.0035, 0.018, mul(SKIN_T, 0.78, 0.56, 0.50), 9, 7, 0, [0.34, 1.0, 0.58], { clean: true });
+        sphere(a, s * 0.1150, HC[1] - 0.041, 0.001, 0.0085, mul(SKIN_T, 1.0, 0.84, 0.78), 7, 6, 0, [0.8, 1.1, 1], { clean: true });
+      }
+      // under the locks: a cap of hair, so no scalp ever shows but the parting
+      CUR_MAT = M_HAIR;
+      sheet(a, n(56), n(26), (u, v) => { const th = (u - 0.5) * 6.28319, d = Math.abs(th - 0.13), end = d < 1.25 ? lerp(0.90, 1.62, sm((d - 0.10) / 1.15)) : lerp(1.62, 2.35, sm((d - 1.25) / 0.6)), ph = v * end; return skull(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th), 0.0016 + 0.0075 * sm((1 - v) * 5)); },
+        (u, v) => mul(HAIR, 0.84 + 0.34 * hsh(Math.round(u * 56) * 1.3) * (0.4 + 0.6 * v)), awayFrom(HC), true);
+      CUR_MAT = 0;
+    });
+
+    // ---------------- hair ----------------
+    const STY = LOOK.style, WAV = STY === 'straight' ? 0.12 : STY === 'short' ? 0.7 : 1, PART = 0.016;
+    const tipY = th => { const side = Math.abs(Math.sin(th)), front = Math.cos(th) > 0 ? Math.cos(th) : 0; return STY === 'short' ? 1.085 - 0.02 * side : STY === 'straight' ? 0.900 + 0.02 * front : 0.935 + 0.012 * side + 0.012 * front; };
+    // how far out a lock has to hang to clear her shoulders, her chest and the folded hood
+    const clear = (th, y) => { if (y > 1.10) return 0; const [aa, bb] = prof(Math.min(y, 1.052)), s = Math.sin(th), c = Math.cos(th), r = 1 / Math.pow(Math.pow(Math.abs(s) / aa, 2.4) + Math.pow(Math.abs(c) / bb, 2.4), 1 / 2.4); return r + (c < 0 ? 0.052 * c * c : 0.010) + 0.010 + 0.012 * sm((1.075 - y) / 0.04) - 0.02 * sm((y - 1.055) / 0.045); };
+    const FR = -0.93, FL = 1.24, span = 6.28319 - (FL - FR);        // loose beside her right cheek, tucked behind her left ear
+    const polar = (th, ph) => [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];
+    const strand = (th, v, seed, lift, len) => {
+      // v: 0 at the parting, V1 level with her ears, 1 at the tip. Every hair leaves the parting, crosses her head
+      // in one sweep and falls; the foremost ones run along the hairline, those behind go straight over
+      const V1 = 0.46, edge = th < 0 ? FR : FL, f = Math.abs(th) > Math.abs(edge) ? sm((Math.abs(th) - Math.abs(edge)) / (2.05 - Math.abs(edge))) : 0, sg = th < 0 ? -1 : 1;
+      const root = polar(0.13 + sg * 0.012, lerp(0.95, -0.55, f)), side = v3.norm([Math.sin(th), -0.07, Math.cos(th)]);
+      const vol = lift + 0.010 * Math.sin(Math.min(1, v / V1) * 2.7);
+      const ctrl = v3.norm([0, 1, 2].map(k => lerp(polar(sg * (sg < 0 ? 0.60 : 0.74), sg < 0 ? 1.10 : 1.10)[k] * 1.14, (root[k] + side[k]) * 0.62 + (k === 1 ? 0.30 : 0), sm(f * 2.2))));
+      if (v <= V1){ const t = v / V1, d = v3.norm([0, 1, 2].map(k => (1 - t) * (1 - t) * root[k] + 2 * t * (1 - t) * ctrl[k] * 1.25 + t * t * side[k])); return skull(d[0], d[1], d[2], vol); }
+      const p0 = skull(side[0], side[1], side[2], vol), t = (v - V1) / (1 - V1), y = lerp(p0[1], len, t), r0 = Math.hypot(p0[0], p0[2]), a0 = Math.atan2(p0[0], p0[2]);
+      const hug = 1 - sm((Math.abs(th) - 0.95) / 0.75), free = r0 * (1 - (0.075 + 0.105 * hug) * Math.sin(Math.min(1, t * 1.35) * 3.14159)), need = clear(a0, y), r = Math.max(free, need) + 0.004 * Math.log(1 + Math.exp(-Math.abs(free - need) * 250));
+      const wv = WAV * sm(t * 1.25), ph = y * 40 + seed * 6.28, curl = WAV * sm((t - 0.62) / 0.38);
+      const R = r + wv * 0.0105 * Math.sin(ph) + curl * 0.010 * (seed > 0.45 ? 1 : -0.55), A = a0 + (wv * 0.085 * Math.cos(ph * 0.94 + 1.1) + curl * 0.07 * (seed - 0.5)) ;
+      return [Math.sin(A) * R, y, Math.cos(A) * R];
+    };
+    bakeMesh('vilda_hair', a => {
+      CUR_MAT = M_HAIR;
+      const comb = (locks, cols, rows, lift, dim, off, short) => {
+        const N = locks * cols;
+        for (let k = 0; k < locks; k++){
+          const seed = hsh(k * 3.7 + off), mid = FL + (k + 0.5) / locks * span, wide = span / locks * 1.16, tone0 = dim * (0.90 + 0.26 * hsh(k * 1.9 + off * 2)), warm = hsh(k * 5.3 + off);
+          let th0 = mid > 3.14159 ? mid - 6.28319 : mid; const len = tipY(th0) + (hsh(k * 7.1 + off) - 0.42) * 0.062 + (short || 0);
+          sheet(a, cols, rows, (u, v) => {
+            const pinch = 1 - (0.52 + 0.36 * hsh(k * 6.1 + off)) * sm((v - 0.74) / 0.26), th = th0 + (u - 0.5) * wide * pinch, round = Math.cos((u - 0.5) * 3.0);
+            const p = strand(th + (hsh(k * 2.9 + off) - 0.5) * 0.16 * Math.sin(v * 5.2 + seed * 6), v, seed, lift + (0.0045 + 0.0035 * hsh(k * 4.7 + off)) * round * (0.35 + 0.65 * sm(v * 2.5)), len); return p;
+          }, (u, v) => { const s = tone0 * (0.86 + 0.15 * Math.cos((u - 0.5) * 2.9)) * (0.74 + 0.50 * hsh(Math.round(u * cols) * 1.7 + k * 13)) * (0.92 + 0.34 * v * v); return [HAIR[0] * s * (1 + 0.10 * warm * v), HAIR[1] * s, HAIR[2] * s * (1 - 0.08 * warm * v)]; }, p => [p[0], p[1] > 1.24 ? (p[1] - 1.2) : 0, p[2]]);
+        }
+        void N;
+      };
+      comb(LITE ? 26 : 38, LITE ? 6 : 10, LITE ? 26 : 38, 0.0125, 1.0, 1, 0);
+      comb(LITE ? 16 : 24, 5, LITE ? 20 : 28, 0.0060, 0.70, 41, 0.024);
+      // loose curls beside her face and at her collar, and a few hairs that never lie down
+      const wisp = (th, len, r, seed, amp, lift) => { const pts = [], rr = [], K = 15; for (let i = 0; i <= K; i++){ const v = i / K, p = strand(th, 0.10 + 0.90 * v, seed, lift, len), c = amp * sm((v - 0.45) / 0.4); p[0] += Math.cos(p[1] * 78 + seed * 9) * c; p[2] += Math.sin(p[1] * 78 + seed * 9) * c * 0.8 + 0.003; pts.push(p); rr.push(r * (0.45 + 0.75 * Math.sin(Math.min(1, v * 1.25) * 2.4)) * (1 - 0.72 * v * v)); } line3(a, rr, mul(HAIR, 0.86 + 0.4 * hsh(seed * 50)), pts, 5, 3); };
+      if (STY !== 'short') for (const [th, len, r, sd, am] of [[-0.94, 1.000, 0.0052, 0.21, 0.0090], [-0.90, 1.055, 0.0036, 0.67, 0.0070], [-1.04, 0.925, 0.0050, 0.93, 0.0100], [1.26, 0.985, 0.0046, 0.35, 0.0085], [1.34, 0.930, 0.0052, 0.78, 0.0100], [1.18, 1.050, 0.0030, 0.12, 0.0065]]) wisp(th, len, r, sd, am * (STY === 'straight' ? 0.2 : 1), 0.0150);
+for (let i = 0; i < (LITE ? 5 : 10); i++) wisp(FL + (0.05 + 0.9 * hsh(i * 2.3)) * span, tipY(2) - 0.012 + 0.05 * hsh(i), 0.0040, hsh(i * 9.1), 0.008, 0.0145);
+      // the parting itself
+      CUR_MAT = M_SKIN; line3(a, [0.0012, 0.0030, 0.0032, 0.0014], mul(SKIN_T, 0.62, 0.50, 0.42), [0.70, 0.44, 0.10, -0.26].map(z => { const d = v3.norm([PART / HA, 1, z]); return skull(d[0], d[1], d[2], 0.0128); }), 5, 5);
+      CUR_MAT = 0;
+    });
+
+    // ---------------- arms: big soft sleeves, pushed up a little, and her hands ----------------
+    for (const s of [-1, 1]) bakeMesh(s < 0 ? 'vilda_arm_l' : 'vilda_arm_r', a => {
       CUR_MAT = M_CLOTH;
-    };
-    // ---- armhole seam: the stitched line where each sleeve joins the body ----
-    // Without it the sleeve and the torso are the same colour in the same silhouette and read as
-    // one soft mass. A darker stitch line on the shell, running from the top of the shoulder into
-    // the armpit, is what makes an arm read as a separate limb.
-    for (const s of [-1, 1]){
-      const sp = [], sr = [];
-      for (let i = 0; i <= 10; i++){
-        const t = i / 10;
-        const y = 1.018 - 0.315 * t;
-        const x = s * (0.048 + 0.086 * Math.sin(clamp(t * 1.15, 0, 1) * Math.PI * 0.58));
-        const zz = bodyFront(x, y);
-        if (zz === null) continue;
-        sp.push([x, y, zz + 0.0018]); sr.push(0.0027 + 0.0011 * Math.sin(t * 7));
-      }
-      if (sp.length > 1) tube(a, sp, sr, [HOOD[0] * 0.74, HOOD[1] * 0.74, HOOD[2] * 0.74], null, { clean: true, radial: 5, per: 7 });
-    }
-    // ---- the print on her real hoodie: a cream diamond outline with MUSKOKA inside it ----
-    // The old "logo" was a bright white octahedron floating 15 mm off her chest; it read as a
-    // hovering gem. These are surface-printed glyphs, every corner projected onto the cloth loft.
-    {
-      const FONT = { M: [5, 7, 5, 5, 5], U: [5, 5, 5, 5, 7], S: [7, 4, 7, 1, 7], K: [5, 6, 4, 6, 5], O: [7, 5, 5, 5, 7], A: [2, 5, 7, 5, 5] };
-      const WORD = 'MUSKOKA', cell = 0.0037, cyc = 0.792, yBase = cyc - 0.0093;
-      const ink = col(206, 200, 164);
-      const inkN = (x, z) => {
-        const nx = x / 0.0231, nz = z / 0.0151, L = Math.hypot(nx, 0.05, nz) || 1;
-        return [nx / L, 0.05 / L, nz / L];
-      };
-      const quad = (x0, y0) => {
-        const x1 = x0 + cell, y1 = y0 + cell;
-        const z00 = bodyFront(x0, y0), z10 = bodyFront(x1, y0), z11 = bodyFront(x1, y1), z01 = bodyFront(x0, y1);
-        if (z00 === null || z10 === null || z11 === null || z01 === null) return;
-        pushTriVN(a, [x0, y0, z00], [x1, y0, z10], [x1, y1, z11], inkN(x0, z00), inkN(x1, z10), inkN(x1, z11), ink, 1, 1);
-        pushTriVN(a, [x0, y0, z00], [x1, y1, z11], [x0, y1, z01], inkN(x0, z00), inkN(x1, z11), inkN(x0, z01), ink, 1, 1);
-      };
-      let gx = -(WORD.length * 3 + WORD.length - 1) * cell / 2;
-      for (const ch of WORD){
-        const rows = FONT[ch];
-        for (let r = 0; r < 5; r++)
-          for (let c = 0; c < 3; c++)
-            if (rows[r] & (4 >> c)) quad(gx + c * cell, yBase + (4 - r) * cell);
-        gx += 4 * cell;
-      }
-      const edge = (x1, y1, x2, y2) => {
-        const p = [], r = [];
-        for (let i = 0; i <= 6; i++){
-          const t = i / 6, x = lerp(x1, x2, t), y = lerp(y1, y2, t), z = bodyFront(x, y);
-          if (z === null) continue;
-          p.push([x, y, z]); r.push(0.0034);
-        }
-        if (p.length > 1) tube(a, p, r, ink, ink, { clean: true, radial: 5, per: 6 });
-      };
-      edge(-0.068, cyc, 0, cyc + 0.050); edge(0, cyc + 0.050, 0.068, cyc);
-      edge(0.068, cyc, 0, cyc - 0.050); edge(0, cyc - 0.050, -0.068, cyc);
-    }
-    // ---- head: high-res smooth ellipsoid with a painted face ----
-    // colorFn paints blush, socket shadow, chin AO and forehead light straight onto the skin
-    const blush = (x, y, z, cx, cy, cz, s2) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / s2);
-    const BLUSH = col(236, 150, 128), CHIN = col(202, 148, 112), FORE = col(240, 192, 152);
-    const faceCol = (x, y, z) => {
-      let r = SKIN_T[0], g = SKIN_T[1], b = SKIN_T[2];
-      // one mapping call decides both her face and where the skull becomes hair
-      const fm = faceMap(x, y, z);
-      const faceAmt = fm ? fm[2] : 0;
-      const bl = (blush(x, y, z, -0.45, -0.16, 0.70, 0.12) + blush(x, y, z, 0.45, -0.16, 0.70, 0.12)) * 0.5;
-      r += (BLUSH[0] - r) * bl * 0.5; g += (BLUSH[1] - g) * bl * 0.5; b += (BLUSH[2] - b) * bl * 0.5; // rosy cheeks
-      const soc = (blush(x, y, z, -0.34, 0.14, 0.90, 0.075) + blush(x, y, z, 0.34, 0.14, 0.90, 0.075)) * 0.5;
-      r *= 1 - soc * 0.05; g *= 1 - soc * 0.06; b *= 1 - soc * 0.05;                       // eye sockets (subtle)
-      const chin = clamp((-y - 0.45) / 0.55, 0, 1);
-      r += (CHIN[0] - r) * chin * 0.4; g += (CHIN[1] - g) * chin * 0.4; b += (CHIN[2] - b) * chin * 0.4; // under-chin AO
-      const fore = clamp((y - 0.45) / 0.55, 0, 1);
-      r += (FORE[0] - r) * fore * 0.3; g += (FORE[1] - g) * fore * 0.3; b += (FORE[2] - b) * fore * 0.3; // forehead light
-      if (LOOK.face === 'photo' && FACE_PX){
-        // her portrait projected onto the head as a decal (see faceMap): photo pixels stay
-        // isotropic, so her features land where they land in the photo
-        if (fm){
-          const cx = fm[0], cy = fm[1], al = fm[2], hairMix = fm[3];
-          if (cx >= 1 && cx <= 418 && cy >= 1 && cy <= 499){
-            const x0 = Math.floor(cx), y0 = Math.floor(cy);
-            const fx = cx - x0, fy = cy - y0;
-            const at = (yy, xx) => (yy * 420 + xx) * 4;
-            const ph = [0, 0, 0];
-            for (let ch = 0; ch < 3; ch++){
-              const a0 = FACE_PX[at(y0, x0) + ch], a1 = FACE_PX[at(y0, x0 + 1) + ch];
-              const a2 = FACE_PX[at(y0 + 1, x0) + ch], a3 = FACE_PX[at(y0 + 1, x0 + 1) + ch];
-              const top = a0 + (a1 - a0) * fx, bot = a2 + (a3 - a2) * fx;
-              ph[ch] = top + (bot - top) * fy;
-            }
-            const l = 0.30 * ph[0] + 0.55 * ph[1] + 0.15 * ph[2];
-            for (let ch = 0; ch < 3; ch++){
-              const s = l + (ph[ch] - l) * 1.18;                      // re-saturate: skylight washes out
-              const pv = Math.pow(clamp(s / 255, 0, 1), 0.90);        // engine lighting lands below 1.0
-              const base = ch === 0 ? r : ch === 1 ? g : b;
-              let v = base * (1 - al) + pv * al;
-              if (hairMix > 0) v = lerp(v, HAIR_D[ch], hairMix);      // face melts into hair, no pale band
-              if (ch === 0) r = v; else if (ch === 1) g = v; else b = v;
-            }
-          }
-        }
-      }
-      if (LOOK.face === 'painted' || (LOOK.face === 'photo' && !FACE_PX)){
-        // paint brows / eyes / nose / smile straight onto the skin shell in
-        // spherical (th, phi) space — the custom hero's face (and the fallback
-        // when her photo pixels are unavailable, so the head is never blank)
-        const th = Math.atan2(z, x) / D2R, phi = Math.acos(clamp(y, -1, 1)) / D2R;
-        const blob = (cth, cph, rx, ry) => {
-          let dth = th - cth; if (dth > 180) dth -= 360; if (dth < -180) dth += 360;
-          return Math.hypot(dth / rx, (phi - cph) / ry);
-        };
-        const feat = (cth, cph, rx, ry, cr, cg, cb, k) => {
-          let al = clamp((1 - blob(cth, cph, rx, ry)) / 0.5, 0, 1); al = al * al * (3 - 2 * al) * k;
-          r = lerp(r, cr, al); g = lerp(g, cg, al); b = lerp(b, cb, al);
-        };
-        feat(70, 75, 13, 5.5, HAIR_D[0], HAIR_D[1], HAIR_D[2], 0.95); // brows
-        feat(110, 75, 13, 5.5, HAIR_D[0], HAIR_D[1], HAIR_D[2], 0.95);
-        feat(70, 87, 9, 5, 0.95, 0.93, 0.88, 1);                        // sclera
-        feat(110, 87, 9, 5, 0.95, 0.93, 0.88, 1);
-        feat(71, 87, 4.2, 4.2, 0.36, 0.22, 0.12, 1);                     // iris
-        feat(109, 87, 4.2, 4.2, 0.36, 0.22, 0.12, 1);
-        feat(71, 87, 1.9, 1.9, 0.06, 0.04, 0.03, 1);                     // pupil
-        feat(109, 87, 1.9, 1.9, 0.06, 0.04, 0.03, 1);
-        feat(90, 100, 5, 4, r * 0.8, g * 0.76, b * 0.76, 0.5);           // nose shadow
-        feat(90, 120, 19, 5, 0.78, 0.42, 0.38, 0.85);                     // smile
-      }
-      // ---- the rest of her skull is HAIR, not skin ----
-      // This is what killed the "swim cap": a bare skin shell around the photo decal reads as a
-      // pale helmet under skylight. Outside the face oval the shell is coloured as combed strands.
-      const hairAmt = 1 - faceAmt;
-      if (hairAmt > 0.001){
-        const azF = Math.atan2(z, x);
-        const polF = Math.acos(clamp(y / HSKA[1], -1, 1));
-        // two crossed sine families read as locks combed back from a part, not as stripes
-        const strand = 0.5 + 0.5 * Math.sin(azF * 21 + polF * 5.5) * Math.cos(azF * 7.3 - polF * 2.4);
-        const k = hairAmt * (0.90 + 0.12 * strand);
-        const hi = 0.62 + 0.38 * strand, lo = 1 - hi;
-        const hr = (HAIR_D[0] * lo + HAIR[0] * hi) * (0.50 + 0.26 * strand);
-        const hg = (HAIR_D[1] * lo + HAIR[1] * hi) * (0.48 + 0.24 * strand);
-        const hb = (HAIR_D[2] * lo + HAIR[2] * hi) * (0.46 + 0.22 * strand);
-        r = lerp(r, hr, k); g = lerp(g, hg, k); b = lerp(b, hb, k);
-      }
-      return [r, g, b];
-    };
-    // ---- skull + hood in true 8-year-old proportions ----
-    // Her head used to be ~1.6x too big (head+hood was 22% of her height; a real 8-year-old
-    // is ~15%), which is what made her read as a mascot costume instead of a child.
-    const HEAD_R = 0.098;                                   // skull: 0.157 wide x 0.206 tall x 0.190 deep
-    const HMC = [0, 1.1805, 0.0116];                        // skull centre
-    const HSKA = [0.80, 1.05, 0.97];                        // child skull shape: narrow, tall, deep
-    const HSK = [HEAD_R * HSKA[0], HEAD_R * HSKA[1], HEAD_R * HSKA[2]];
-    // (the hood is now lofted directly off her skull, so there is no second hood ellipsoid)
-    // The neck is SKIN, not cloth: baked under M_CLOTH it got fleece shading and escaped every
-    // skin-side AO/shader rule, which is why it rendered as a pale flat band under her chin.
-    CUR_MAT = M_SKIN;
-    cylinder(a, 0, 1.022, 0.004, 0.042, 0.105, SKIN_T, 14, 0, 0.046, { clean: true }); // neck, always visible at the collar
-    CUR_MAT = M_CLOTH;
-    // ---- her face: the portrait mapped as a PLANAR DECAL, not as a sphere UV wrap ----
-    // A UV wrap smeared 420 photo pixels across 140 degrees of azimuth, so her eyes landed at
-    // +-40% of a head that was itself 1.6x too big: small, stretched, nothing like her. A decal
-    // keeps photo pixels isotropic (her face is ~1983 px per metre in the crop) so eyes, nose
-    // and mouth land where they really are, at the size they really are.
-    const FMAP = { px: 211, py: 186, rx: 141, ry: 262, half: 0.0711, tall: 0.1321, ey: 0.006 };
-    const smooth01 = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-    // colorFn args are semi-axis-scaled directions, so HEAD_R*arg is the exact surface offset.
-    // Returns [photoX, photoY, alpha, hairBlend]; null when the vertex is outside the decal.
-    const faceMap = (ax, ay, az) => {
-      const ox = HEAD_R * ax, oy = HEAD_R * ay, oz = HEAD_R * az;
-      const u = ox / FMAP.half, v = (FMAP.ey - oy) / FMAP.tall;
-      if (Math.abs(u) > 1.35 || Math.abs(v) > 1.35) return null;
-      const al = smooth01((1 - Math.abs(u)) / 0.22) * smooth01((1 - Math.abs(v)) / 0.24) *
-                 smooth01((oz - 0.028) / 0.062);
-      if (al <= 0.002) return null;
-      const hair = smooth01((-v - 0.60) / 0.30);   // past her hairline the photo melts into real hair
-      return [FMAP.px + u * FMAP.rx, FMAP.py + v * FMAP.ry, al, hair];
-    };
-    // head: high-res smooth ellipsoid; faceCol paints her photo + skin shading onto the shell
-    sphere(a, HMC[0], HMC[1], HMC[2], HEAD_R, SKIN_T, 136, 104, 0, HSKA, { clean: true, colorFn: faceCol });
-    // A point on her skull ellipsoid, `lift` metres out along the SURFACE NORMAL (not the ray).
-    // Hair and hood both sit on this. An ellipsoid's normal is not the direction from its centre,
-    // and using the ray instead is what made cloth and hair float off her temples and jaw.
-    const hk = (azDeg, polDeg, lift) => {
-      const az = azDeg * D2R, pol = polDeg * D2R;
-      const px = Math.sin(pol) * Math.cos(az) * HSK[0];
-      const py = Math.cos(pol) * HSK[1];
-      const pz = Math.sin(pol) * Math.sin(az) * HSK[2];
-      let nx = px / (HSK[0] * HSK[0]), ny = py / (HSK[1] * HSK[1]), nz = pz / (HSK[2] * HSK[2]);
-      const L = Math.hypot(nx, ny, nz) || 1;
-      return [HMC[0] + px + nx / L * lift, HMC[1] + py + ny / L * lift, HMC[2] + pz + nz / L * lift];
-    };
-    // deterministic per-strand jitter hash (stable across rebuilds)
-    const hsh = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
-    const azWrap = d => { d %= 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; };
-    // ---- the face opening: an oval cut in the cloth, sized from her photo ----
-    // Directions (a,b,c) on the unit sphere with q < 1 are open. Derived numbers put the rim at
-    // +7.5 cm above her head centre on the forehead (her hairline is +6.9 cm), +-7.6 cm beside her
-    // cheeks (her face oval is +-7.1 cm, the skull +-7.8 cm) and -9.8 cm beside her chin (-10.3 cm).
-    // That is why there is no daylight gap between the cloth and her cheeks any more.
-    const OA = 0.99, OB = 0.851, B0 = -0.111;
-    const openQ = (azDeg, polDeg) => {
-      const az = azDeg * D2R, pol = polDeg * D2R;
-      const a = Math.sin(pol) * Math.cos(az), b = Math.cos(pol);
-      /* The opening is an opening for her FACE, not a belt around her whole head. Written only in
-         (a,b) it stayed open all the way around at her ear line, so the cloth stopped 7 cm down the
-         back of her skull and rendered as a beret — the single reason the hood kept looking like a
-         separate round cap. The mask shuts the opening behind her ears, so the hood now covers her
-         crown, her occiput and her nape the way a real hood does, and the drape below hangs off
-         that. The cheeks are untouched: at her cheek azimuth the mask is 0.95-1.0, which moves the
-         rim by half a millimetre. */
-      const frontness = Math.sin(az);                       // +1 at her forehead, -1 at her nape
-      const mask = smooth01((frontness - 0.26) / 0.44);
-      if (mask < 0.015) return 9;
-      return ((a * a) / (OA * OA) + (b - B0) * (b - B0) / (OB * OB)) / mask;
-    };
-    // how far down each azimuth column the cloth reaches before the opening starts
-    const hemPol = azDeg => {
-      let hit = null;
-      for (let p = 5; p <= 168; p += 2) if (openQ(azDeg, p) < 1){ hit = p; break; }
-      if (hit === null) return 168;
-      let lo = hit - 2;
-      for (let k = 0; k < 24; k++){ const m = (lo + hit) / 2; if (openQ(azDeg, m) < 1) hit = m; else lo = m; }
-      return hit;
-    };
-    // Cloth over her skull: ~1.4 cm of fleece over her hair, standing away from the crown, a peak
-    // over her brow, puffed where it bunches behind her head, taut along her jaw, and gathered
-    // FLAT against her head at the rim.
-    const hoodLift = (azDeg, polDeg, top) => {
-      const az = azDeg * D2R, pol = polDeg * D2R;
-      const backP = 0.5 * (1 + Math.cos(az - 270 * D2R));    // 1 directly behind her head, 0 at her face
-      const sideP = 0.5 * (1 + Math.cos(2 * az));             // 1 at both ears, 0 front and back
-      // An oversized fleece hood on a small head: the cloth stands off her skull all the way down
-      // the back of it, which is the volume that makes the silhouette read as a hood and not a cap.
-      // It is still only a hoodie: 1-2 cm of fleece over her hair, with the biggest bubble low and
-      // behind her. The old constants reached 3.7 cm at the occiput and 2.3 cm over her ears, which
-      // is how the shell turned into a balloon with her face pressed into the front of it.
-      // A fleece hood does not hang as a dome. It falls in a handful of long creases from the crown
-      // to the hem, and it bunches in horizontal ripples where it meets her neck. Those creases ARE
-      // the silhouette: a perfectly smooth offset ellipsoid is indistinguishable from a helmet, which
-      // is exactly what her hood kept looking like. Amplitude grows toward the hem and dies out over
-      // the crown, so the cloth reads as hanging rather than as a ribbed ball.
-      const u = clamp(polDeg / Math.max(top, 24), 0, 1);
-      const drape = (0.0048 * Math.sin(az * 3 + 0.7) + 0.0031 * Math.sin(az * 5 - 1.9)
-                   + 0.0017 * Math.sin(az * 8 + 1.4)) * Math.pow(u, 1.25);
-      const bunch = 0.0028 * Math.sin(pol * 6.5 - 0.6) * backP * smooth01((polDeg - 108) / 46);
-      let L = 0.0074 + 0.0040 * Math.cos(pol)
-            + 0.0022 * Math.sin(2 * az + 1.1)
-            + 0.0090 * Math.exp(-Math.pow((polDeg - 116) / 30, 2)) * backP
-            + 0.0055 * Math.exp(-Math.pow((polDeg - 150) / 24, 2)) * backP
-            + 0.0036 * Math.exp(-Math.pow((polDeg - 94) / 26, 2)) * sideP
-            + 0.0052 * Math.exp(-Math.pow((polDeg - 24) / 18, 2)) * 0.5 * (1 + Math.cos(az - 90 * D2R))
-            + drape + bunch
-            // the crown is FLAT, not a dome: fabric lies across the top of her head instead of
-            // arching over it, and that flattening is a large part of why the silhouette stops
-            // reading as a ball
-            - 0.0125 * Math.exp(-Math.pow((polDeg - top) / 15, 2));
-      return Math.max(0.0018, L);
-    };
-    // Albedo of that same cloth: long drape folds, a darker gathered rim, the centre-back seam
-    // and the shade under the bunch. One surface, one shading function, so there is no seam line
-    // anywhere for the eye to read as a separate cap.
-    const hoodCol = (azDeg, polDeg, top) => {
-      const az = azDeg * D2R, pol = polDeg * D2R;
-      // The albedo uses the SAME crease function the surface is built from, so every fold in the
-      // cloth is also a fold in the light: the shoulder of a crease catches the sky, the valley of it
-      // self-shadows. Albedo-only stripes on a smooth shell are what made the hood look painted.
-      const u = clamp(polDeg / Math.max(top, 24), 0, 1);
-      const foldV = (0.0048 * Math.sin(az * 3 + 0.7) + 0.0031 * Math.sin(az * 5 - 1.9)
-                   + 0.0017 * Math.sin(az * 8 + 1.4)) * Math.pow(u, 1.25)
-                   + 0.0028 * Math.sin(pol * 6.5 - 0.6) * 0.5 * (1 + Math.cos(az - 270 * D2R)) * smooth01((polDeg - 108) / 46);
-      let k = 1 + clamp(foldV * 34, -0.20, 0.17) + 0.012 * Math.sin(az * 11 + 5.5 * pol);
-      k -= 0.110 * Math.exp(-Math.pow((polDeg - top) / 7.5, 2));
-      k -= 0.085 * Math.exp(-Math.pow((polDeg - 116) / 24, 2)) * 0.5 * (1 + Math.cos(az - 270 * D2R));
-      // Panel seams: a hood is cut from panels and stitched. A centre seam runs over her crown from
-      // brow to nape, and a seam runs down each side of her head. Without construction lines the
-      // cloth has no make and reads as one moulded piece.
-      k -= 0.070 * Math.exp(-Math.pow(azWrap(azDeg - 270) / 2.4, 2));
-      k -= 0.060 * Math.exp(-Math.pow(azWrap(azDeg - 90) / 2.2, 2)) * smooth01((polDeg - 10) / 20);
-      k -= 0.042 * Math.exp(-Math.pow(azWrap(azDeg - 30) / 3.0, 2)) * smooth01((polDeg - 34) / 28);
-      k -= 0.042 * Math.exp(-Math.pow(azWrap(azDeg - 150) / 3.0, 2)) * smooth01((polDeg - 34) / 28);
-      const t = clamp((polDeg - 20) / 150, 0, 1);
-      const sh = (1 - 0.10 * t) * k;
-      const mix = 0.34 + 0.56 * t;                    // the crown is never the brightest cloth
-      return [lerp(HOOD[0], HOOD_D[0], mix) * sh,
-              lerp(HOOD[1], HOOD_D[1], mix) * sh,
-              lerp(HOOD[2], HOOD_D[2], mix) * sh];
-    };
-    // ---- hood up: ONE lofted cloth shell, opening cut out of it ----
-    // A hood is one piece of cloth draped over a head. The old version was two sphere arcs plus
-    // two extra blobs on a separate ellipsoid, which is exactly why it read as a ball with a lid.
-    // NA is deliberately dense: the drape creases below run at up to 8 cycles around her head, and a
-    // 6-sided sampling of an 8-lobe crease is exactly what turned the hood into a ribbed ball.
-    const NA = 108, NP = 23;
-    const hemT = [];
-    for (let i = 0; i < NA; i++) hemT.push(hemPol(i * 360 / NA));
-    for (let pass = 0; pass < 3; pass++){                       // ease the wrap-around columns
-      const sm = hemT.slice();
-      for (let i = 0; i < NA; i++)
-        sm[i] = 0.25 * hemT[(i + NA - 1) % NA] + 0.5 * hemT[i] + 0.25 * hemT[(i + 1) % NA];
-      for (let i = 0; i < NA; i++) hemT[i] = sm[i];
-    }
-    // Cloth is not an offset ellipsoid. Once the shell is lofted the whole surface is MOULDED:
-    // the crown slumps, the bulk of the fleece sits low and behind her, and the front panel lies
-    // closer to her face. Offsetting a skull ellipsoid can only ever produce a helmet, which is
-    // exactly what the hood kept looking like.
-    const hoodMould = p => {
-      const dx = p[0] - HMC[0], dy = p[1] - HMC[1], dz = p[2] - HMC[2];
-      const backK = 1 + 0.11 * clamp(-dz / 0.095, 0, 1) * clamp((0.09 - dy) / 0.10, 0, 1);
-      const topK = 1 - 0.11 * clamp(dy / 0.095, 0, 1);
-      let qx = dx * 1.004, qy = dy * topK, qz = dz * backK;
-      // Guard: the crown slump can sink the cloth INTO her hair (0.114 * 0.89 dips under the
-      // 0.103 skull top), and hair poking through renders as a dark tuft on the hood crown.
-      // Push any moulded point that lands too close to the skull back out to a safe clearance.
-      const e = Math.hypot(qx / HSK[0], qy / HSK[1], qz / HSK[2]);
-      if (e < 1.05){ const s = 1.05 / (e || 1); qx *= s; qy *= s; qz *= s; }
-      return [HMC[0] + qx, HMC[1] + qy, HMC[2] + qz];
-    };
-    const hPt = (i, j) => {
-      const azDeg = i * 360 / NA, top = hemT[i];
-      const polDeg = 4 + (top - 4) * j / (NP - 1);
-      const az = azDeg * D2R, pol = polDeg * D2R;
-      // only the fine weave ripple is left here: the long creases live in hoodLift now
-      const rip = 0.0009 * Math.sin(az * 15 + pol * 3.1) + 0.0006 * Math.sin(pol * 9 - az * 7.1);
-      return hoodMould(hk(azDeg, polDeg, hoodLift(azDeg, polDeg, top) + rip));
-    };
-    const hgrid = [], hclr = [];
-    for (let i = 0; i < NA; i++){
-      const gp = [], cp = [], azDeg = i * 360 / NA, top = hemT[i];
-      for (let j = 0; j < NP; j++){
-        gp.push(hPt(i, j));
-        cp.push(hoodCol(azDeg, 4 + (top - 4) * j / (NP - 1), top));
-      }
-      hgrid.push(gp); hclr.push(cp);
-    }
-    const hNrm = (i, j) => {
-      const ip = (i + 1) % NA, im = (i + NA - 1) % NA;      // hgrid is [azimuth column][row down the head]
-      const jp = Math.min(NP - 1, j + 1), jm = Math.max(0, j - 1);
-      const du = vsub(hgrid[ip][j], hgrid[im][j]);          // around her head
-      const dv = vsub(hgrid[i][jp], hgrid[i][jm]);          // crown toward neck
-      let n = vnorm(vcross(dv, du));
-      const p = hgrid[i][j];
-      if (n[0] * (p[0] - HMC[0]) + n[1] * (p[1] - HMC[1]) + n[2] * (p[2] - HMC[2]) < 0){
-        n = [-n[0], -n[1], -n[2]];
-      }
-      return n;
-    };
-    const hnorm = [];
-    for (let i = 0; i < NA; i++){ const np = []; for (let j = 0; j < NP; j++) np.push(hNrm(i, j)); hnorm.push(np); }
-    CUR_MAT = M_CLOTH;
-    for (let i = 0; i < NA; i++){
-      const ip = (i + 1) % NA;
-      for (let j = 0; j < NP - 1; j++){
-        const jp = j + 1;
-        pushTriVNC(a, hgrid[i][j], hgrid[ip][j], hgrid[ip][jp], hnorm[i][j], hnorm[ip][j], hnorm[ip][jp],
-          hclr[i][j], hclr[ip][j], hclr[ip][jp], 1);
-        pushTriVNC(a, hgrid[i][j], hgrid[ip][jp], hgrid[i][jp], hnorm[i][j], hnorm[ip][jp], hnorm[i][jp],
-          hclr[i][j], hclr[ip][jp], hclr[i][jp], 1);
-      }
-    }
-    // the crown: every column starts 4 degrees off the top, so fan that hole shut from one apex.
-    // Same cloth, same shading, no cap and no "separate round piece".
-    {
-      const apex = hoodMould(hk(0, 0, hoodLift(90, 0, 168) + 0.0018));
-      // The pole vertex used to carry a flat [0,1,0] normal across the whole crown: every ray that
-      // grazed the top of her head hit the same normal, which is what put a bright disc of sky-lit
-      // fleece on top of her head like a halo. It now carries the average of the ring around it.
-      let an = [0, 0, 0];
-      for (let i = 0; i < NA; i++){ an[0] += hnorm[i][0][0]; an[1] += hnorm[i][0][1]; an[2] += hnorm[i][0][2]; }
-      an = vnorm(an);
-      for (let i = 0; i < NA; i++){
-        const ip = (i + 1) % NA;
-        pushTriVNC(a, apex, hgrid[i][0], hgrid[ip][0], an, hnorm[i][0], hnorm[ip][0],
-          hclr[i][0], hclr[i][0], hclr[ip][0], 1);
-      }
-    }
+      const PATH = [[s * 0.108, 1.012, -0.002], [s * 0.150, 0.955, -0.002], [s * 0.183, 0.850, -0.006], [s * 0.190, 0.752, 0.018], [s * 0.180, 0.676, 0.050]];
+      const at = t => { t = clamp(t, 0, 0.9999) * (PATH.length - 1); const i = Math.floor(t); return catmull(PATH[Math.max(0, i - 1)], PATH[i], PATH[i + 1], PATH[Math.min(PATH.length - 1, i + 2)], t - i); };
+      const ring = (u, t, grow) => { const c = at(t), d = v3.norm(v3.sub(at(t + 0.02), at(t - 0.02))), b = v3.norm(v3.cross(d, [0, 0, 1])), m = v3.cross(b, d), th = u * 6.28319, cu = sm((t - 0.94) / 0.02);
+        const r = (lerp(0.056, 0.047, sm(t * 1.2)) + 0.006 * sm((t - 0.55) / 0.3)) * (1 - 0.24 * cu) + 0.0048 * Math.sin(t * 52 + th * 1.4 + Math.sin(th * 2)) * sm((t - 0.40) / 0.35) * (1 - cu) + 0.0024 * Math.sin(th * 4 + t * 12) + (grow || 0);
+        return [c[0] + (b[0] * Math.cos(th) + m[0] * Math.sin(th)) * r, c[1] + (b[1] * Math.cos(th) + m[1] * Math.sin(th)) * r, c[2] + (b[2] * Math.cos(th) + m[2] * Math.sin(th)) * r]; };
+      sheet(a, n(24), n(46), (u, v) => ring(u, v), (u, v) => { const w = 1 + 0.12 * Math.sin(v * 52 + u * 8.8 + Math.sin(u * 12.6)) * sm((v - 0.4) / 0.35), rib = v > 0.94 ? (Math.round(u * 24) % 2 ? 0.80 : 0.95) : 1; return mul(HOOD, (0.97 - 0.13 * v) * w * rib); }, p => { const c = at(clamp((1.012 - p[1]) / 0.336, 0, 1)); return v3.sub(p, c); }, true);
+      const w = at(1), hx = w[0], hy = w[1], hz = w[2];
+      sheet(a, n(20), 2, (u, v) => { const p = ring(u, 0.999), k = 1 - 0.55 * v; return [lerp(hx, p[0], k), lerp(hy, p[1], k) + 0.004 * v, lerp(hz, p[2], k)]; }, () => mul(HOOD_D, 0.50), () => [0, -1, 0.4], true);
+      CUR_MAT = M_SKIN; const HAND = mul(SKIN_T, 0.97, 0.88, 0.83), TIP = mul(SKIN_T, 1.0, 0.82, 0.77);
+      line3(a, [0.020, 0.0195, 0.021], HAND, [[hx, hy + 0.012, hz - 0.006], [hx - s * 0.001, hy - 0.012, hz + 0.006], [hx - s * 0.003, hy - 0.028, hz + 0.012]], n(10), 4);
+      sphere(a, hx - s * 0.004, hy - 0.040, hz + 0.017, 0.026, HAND, n(12), n(9), 0, [0.62, 1.05, 0.92], { clean: true });
+      for (let f = 0; f < 4; f++){ const z = hz + 0.034 - f * 0.0125, l = [0.030, 0.034, 0.032, 0.025][f]; line3(a, [0.0074, 0.0070, 0.0062, 0.0042], [HAND, TIP], [[hx - s * 0.004, hy - 0.054, z], [hx - s * 0.006, hy - 0.054 - l * 0.5, z + 0.002], [hx - s * 0.011, hy - 0.054 - l * 0.86, z + 0.001], [hx - s * 0.015, hy - 0.054 - l, z]], 6, 3); }
+      line3(a, [0.0085, 0.0080, 0.0055], [HAND, TIP], [[hx - s * 0.010, hy - 0.032, hz + 0.034], [hx - s * 0.016, hy - 0.048, hz + 0.046], [hx - s * 0.019, hy - 0.062, hz + 0.048]], 6, 3);
+      CUR_MAT = 0;
+    });
 
-    /* ---- the hood's back drape ----
-       A hood is not a cap that stops at her hairline: the cloth carries on past the back of her
-       head and hangs down onto her shoulders in a soft folded panel. That panel is what makes the
-       silhouette read as a hood at all; without it the shell ended at her skull and read as a
-       separate round piece bolted on top of her head. It starts on the LAST ROW OF THE HOOD SHELL
-       (the same points, so there is no seam for the eye to find) and ends merged into her collar,
-       and it pinches itself out at her ears so it can never have a cut edge. */
-    {
-      const DA = 51, DR = 15;
-      const dAz = i => 120 + (i / (DA - 1)) * 300;                 // 120..420: past both ears, round her whole back
-      // The gate must be keyed to the BACK (-sin peaks at az 270, zero at her ears az 0/180).
-      // The old (0.45 - sin) form reached f=1 at her SIDES, so the panel folded across the side of
-      // her neck and rendered as flat polygon flaps at the shoulders.
-      const dFl = azDeg => smooth01(-Math.sin(azDeg * D2R) / 0.5);            // 0 at her ears, 1 at her back
-      const dp = [];
-      for (let i = 0; i < DA; i++){
-        const azDeg = dAz(i), az = azDeg * D2R, hi = ((Math.round(azDeg / (360 / NA)) % NA) + NA) % NA;
-        // Root on the LOWER BACK of the skull (pol ~107), not the bottom ring (pol 168): anchored at
-        // the bottom ring the panel started UNDER her head and stuck out as a horizontal shelf.
-        const A = hgrid[hi][Math.round(NP * 0.62)];                 // shared with the hood shell
-        const c = Math.cos(az), s = Math.sin(az);
-        // The panel now keeps flowing: over the shoulder, then down her back to mid-back in a
-        // long soft tail, the way a real hood hangs when the cloth has somewhere to go.
-        // The drape must hang OUTSIDE the hoodie shell (half-depth ~0.117-0.121 plus fold), or it
-        // renders inside the torso and the panel disappears entirely. These offsets clear the back
-        // of the shell by 1-2 cm the way real hanging cloth does.
-        const C = [c * 0.118, 0.998 + 0.012 * Math.abs(c), 0.0116 + s * 0.140];
-        const M = [(A[0] + C[0]) / 2 + c * 0.016, (A[1] + C[1]) / 2 + 0.012, (A[2] + C[2]) / 2 + s * 0.022];
-        const L = [c * 0.112, 0.700 + 0.030 * Math.abs(c), 0.0116 + s * 0.172];
-        const M2 = [(C[0] + L[0]) / 2 + c * 0.018, (C[1] + L[1]) / 2 + 0.008, (C[2] + L[2]) / 2 + s * 0.014];
-        const f = dFl(azDeg), row = [];
-        for (let k = 0; k < DR; k++){
-          const u = k / (DR - 1);
-          // first stretch: hood rim -> shoulder; second stretch: shoulder -> the flowing tail
-          const A2 = u < 0.55 ? A : C, B2 = u < 0.55 ? M : M2, C2 = u < 0.55 ? C : L;
-          const t2 = u < 0.55 ? u / 0.55 : (u - 0.55) / 0.45;
-          const w0 = (1 - t2) * (1 - t2), w1 = 2 * t2 * (1 - t2), w2 = t2 * t2;
-          // EVERY row blends from the shared rim point A. Blending from A2 instead made the tail
-          // half converge on C (the shoulder) even at f=0, so a pinned column fanned degenerate
-          // triangles from her skull across her chest — the flat polygon "flaps" at the neck.
-          const tx = w0 * A2[0] + w1 * B2[0] + w2 * C2[0];
-          const ty = w0 * A2[1] + w1 * B2[1] + w2 * C2[1];
-          const tz = w0 * A2[2] + w1 * B2[2] + w2 * C2[2];
-          const rip = (0.0054 * Math.sin(az * 7.3 + u * 5.6) + 0.0030 * Math.sin(az * 3.1 - u * 9.2)) * (0.30 + 0.70 * u);
-          const sway = 0.009 * Math.sin(az * 2.6 + u * 3.8) * u;   // the loose tail drifts sideways
-          row.push([lerp(A[0], tx, f) + c * rip + sway,
-                    lerp(A[1], ty, f) + 0.006 * rip,
-                    lerp(A[2], tz, f) + s * rip]);
-        }
-        dp.push(row);
-      }
-      const dN = (i, k) => {
-        const ip = Math.min(DA - 1, i + 1), im = Math.max(0, i - 1);
-        const kp = Math.min(DR - 1, k + 1), km = Math.max(0, k - 1);
-        let n = vnorm(vcross(vsub(dp[i][kp], dp[i][km]), vsub(dp[ip][k], dp[im][k])));
-        if (!isFinite(n[0]) || !isFinite(n[1]) || !isFinite(n[2])) n = [0, 0.2, -1];
-        const p = dp[i][k];
-        if (n[0] * p[0] + n[1] * (p[1] - 1.05) + n[2] * (p[2] + 0.02) < 0) n = [-n[0], -n[1], -n[2]];
-        return n;
-      };
-      const dC = (i, k) => {
-        const azDeg = dAz(i), u = k / (DR - 1);
-        const base = hoodCol(azDeg, 150, 168);
-        const sh = 1 - 0.50 * u + 0.05 * Math.sin(azDeg * D2R * 5.1 + u * 3.4);
-        const t = 0.78 * u + 0.20 * (1 - dFl(azDeg));
-        return [lerp(base[0], HOOD_D[0], t) * sh, lerp(base[1], HOOD_D[1], t) * sh, lerp(base[2], HOOD_D[2], t) * sh];
-      };
-      const dn = [], dc = [];
-      for (let i = 0; i < DA; i++){ const pn = [], pc = []; for (let k = 0; k < DR; k++){ pn.push(dN(i, k)); pc.push(dC(i, k)); } dn.push(pn); dc.push(pc); }
-      for (let i = 0; i < DA - 1; i++){
-        for (let k = 0; k < DR - 1; k++){
-          const j = i + 1, l = k + 1;
-          pushTriVNC(a, dp[i][k], dp[j][k], dp[j][l], dn[i][k], dn[j][k], dn[j][l], dc[i][k], dc[j][k], dc[j][l], 1);
-          pushTriVNC(a, dp[i][k], dp[j][l], dp[i][l], dn[i][k], dn[j][l], dn[i][l], dc[i][k], dc[j][l], dc[i][l], 1);
-        }
-      }
-      // The tail hem: a rolled fold of the same cloth marking where the long panel ends. Without
-      // it the tail fades into the hoodie and reads as nothing at all.
-      {
-        const tp = [], tr = [];
-        for (let i = 0; i < DA; i++){
-          if (dFl(dAz(i)) < 0.45) continue;
-          const p = dp[i][DR - 1];
-          tp.push([p[0], p[1] - 0.004, p[2]]);
-          tr.push(0.0058);
-        }
-        if (tp.length > 3) tube(a, tp, tr, HOOD_D, HOOD_D, { clean: true, radial: 6, per: 6 });
-      }
-      // The rolled hem of the opening: the folded edge of the cloth. It is the one line on her head
-      // that says "fabric", and it is also what hides where the lofted shell stops.
-      {
-        const rp = [], rr = [];
-        for (let i = 0; i <= 44; i++){
-          const azDeg = 30 + (i / 44) * 120;                        // cheek to cheek, across her brow
-          const hp = hemPol(azDeg), pd = hp + 1.5;
-          rp.push(hoodMould(hk(azDeg, pd, hoodLift(azDeg, pd, hp) + 0.0058)));
-          rr.push(0.0052 + 0.0028 * Math.cos((azDeg - 90) * D2R * 2.2));
-        }
-        // The roll is a fold of the same cloth, not a piping trim: HOOD_L made it the brightest
-        // ring on her head, which is what drew the eye to the opening edge and made the hood read
-        // as a separate round piece sitting on top of her.
-        tube(a, rp, rr, HOOD, HOOD_D, { clean: true, radial: 8, per: 8 });
-      }
-    }
-
-    // ---- (peeking hair strands removed on request) ----
-    // Rooted at the temples they projected straight over her eyes from the front — dark streaks
-    // across the face decal. Hood up, clean face: no hanging hair.
-
-    CUR_MAT = 0;                                          // monsters and props must stay clean
-  });
-    // limbs baked separately so the walk cycle can swing them at their joints
-    if (LEG_BUILD){
-      bakeMesh('vilda_leg_l', a => { LEG_BUILD(a, -1); });
-      bakeMesh('vilda_leg_r', a => { LEG_BUILD(a, 1); });
-    }
-    if (ARM_BUILD){
-      bakeMesh('vilda_arm_l', a => { ARM_BUILD(a, -1); });
-      bakeMesh('vilda_arm_r', a => { ARM_BUILD(a, 1); });
-    }
+    // ---------------- legs, sandals, and the anklet she never takes off ----------------
+    for (const s of [-1, 1]) bakeMesh(s < 0 ? 'vilda_leg_l' : 'vilda_leg_r', a => {
+      const fx = s * 0.074, S = { clean: true }; CUR_MAT = M_SKIN;
+      line3(a, [0.055, 0.050, 0.0425, 0.0400, 0.0405, 0.0340, 0.0265, 0.0255, 0.0270], [mul(LEGC, 0.62), LEGC], [[fx, 0.475, 0], [fx, 0.400, 0.004], [fx, 0.305, 0.008], [fx, 0.262, 0.009], [fx, 0.215, -0.002], [fx, 0.150, -0.004], [fx, 0.098, 0.000], [fx, 0.070, 0.002], [fx, 0.045, 0.004]], n(16), 4);
+      sphere(a, fx, 0.283, 0.030, 0.028, mul(LEGC, 1.05, 0.96, 0.92), 12, 9, 0, [1.0, 1.05, 0.62], S);
+      for (const e of [-1, 1]) sphere(a, fx + e * 0.022, 0.078, 0.000, 0.0095, LEGC, 7, 6, 0, [1, 1, 1], S);
+      const fz = 0.040, out = s * 0.004;
+      sphere(a, fx + out, 0.048, fz, 0.046, LEGC, 16, 10, 0, [0.80, 0.62, 1.62], S);
+      for (let i = 0; i < 5; i++){ const u = i - 2, big = i === (s > 0 ? 0 : 4) ? 1.35 : 1 - 0.05 * Math.abs(u); sphere(a, fx + out + u * 0.0132, 0.038, fz + 0.071 - Math.abs(i - (s > 0 ? 0.6 : 3.4)) * 0.0050, 0.0088 * big, mul(LEGC, 1.06, 0.94, 0.90), 8, 6, 0, [0.95, 0.90, 1.25], S); }
+      CUR_MAT = M_CLOTH;
+      const sole = (y, r, c, k) => sheet(a, n(28), 3, (u, v) => { const th = u * 6.28319, z = Math.cos(th) * 0.092 * k, x = Math.sin(th) * (0.041 + 0.006 * Math.cos(th)) * k; return [fx + out + x * (1 - (v > 0.7 ? 1 : 0)), y + (v < 0.34 ? 0 : r), fz - 0.004 + z * (1 - (v > 0.7 ? 1 : 0))]; }, (u, v) => mul(c, v < 0.3 ? 0.72 : 1), p => [p[0] - fx, 0.6, p[2] - fz], true);
+      sole(0.002, 0.016, CORK, 1.0); sole(0.016, 0.010, CREAM, 0.97);
+      const strap = (z, y, w, hw, c) => sheet(a, n(16), 4, (u, v) => { const th = (u - 0.5) * 3.35, k = (v - 0.5) * 2; return [fx + out + Math.sin(th) * hw * 1.02, 0.020 + Math.max(0, Math.cos(th)) * y, z + k * w + Math.cos(th) * 0.003]; }, (u, v) => { const e = Math.abs(v - 0.5) * 2; return mul(c, (0.94 + 0.10 * Math.sin(u * 26 + v * 9) * Math.sin(u * 11)) * (1 - 0.24 * Math.pow(e, 6))); }, awayFrom([fx, 0.02, z]));
+      strap(fz + 0.036, 0.047, 0.0205, 0.0415, CREAM); strap(fz - 0.012, 0.064, 0.0165, 0.0405, GOLD_T);
+      line3(a, [0.0075, 0.0075, 0.0075, 0.0075, 0.0075], CREAM, [...Array(13)].map((_, i) => { const th = i / 12 * 6.28319; return [fx + Math.sin(th) * 0.0305, 0.079 + 0.006 * Math.cos(th), 0.001 + Math.cos(th) * 0.0315]; }), 6, 2);
+      sphere(a, fx + s * 0.033, 0.080, 0.006, 0.0085, GOLD_T, 8, 6, 0, [0.6, 1, 1.1], S);
+      if (s < 0) for (let i = 0; i < 26; i++){ const th = i / 26 * 6.28319; sphere(a, fx + Math.sin(th) * 0.0296, 0.110 + 0.004 * Math.cos(th + 0.8), -0.001 + Math.cos(th) * 0.0300, 0.0034, i % 3 ? col(74, 150, 196) : col(206, 226, 232), 5, 4, 0, null, S); }
+      CUR_MAT = 0;
+    });
+  }
+  /* a smooth cord through points; one colour, or two to fade between */
+  function line3(a, radii, c, pts, radial, per){ const rr = pts.length === radii.length ? radii : pts.map((_, i) => { const t = i / (pts.length - 1) * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(t)); return lerp(radii[k], radii[k + 1], t - k); }); tube(a, pts, rr, Array.isArray(c[0]) ? c[0] : c, Array.isArray(c[0]) ? c[1] : null, { clean: true, radial: radial || 6, per: per || 3 }); }
+  function buildCape(){
     // ---- her cloak: a hero's cape over the hoodie. Dark shade of her own hoodie outside,
     // a hidden golden lining that flashes whenever the wind catches it on the run, and two
     // gold clasps at the shoulders. Cool, but still unmistakably hers. ----
@@ -7383,9 +6924,9 @@ function buildEntityMeshes(){
         const sag = Math.sin(th * 4.3 + 0.6) * 0.0045 * Math.pow(vr, 2.0);
         // and the whole cape narrows gently toward the hem so it reads as fabric, not a board
         const rr = r * (0.9 - 0.14 * vr) + drapeA;
-        return [Math.sin(th) * rr,
-                1.08 - vr * 0.70 + hemW + sag,
-                -0.04 - Math.cos(th) * rr - sweep];
+        return [Math.sin(th) * rr * 0.92,
+                1.02 - vr * 0.56 + hemW + sag,
+                -0.03 - Math.cos(th) * rr - sweep * 0.8];
       };
       for (let u = 0; u < NU; u++) for (let v = 0; v < NV; v++){
         const p00 = pt(u, v), p10 = pt(u + 1, v), p01 = pt(u, v + 1), p11 = pt(u + 1, v + 1);
@@ -7398,10 +6939,11 @@ function buildEntityMeshes(){
         pushTri(a, p00, p11, p10, LIN, 0.95, undefined, [0, -0.9, 0.3]);
         pushTri(a, p00, p01, p11, LIN, 0.95, undefined, [0, -0.9, 0.3]);
       }
-      sphere(a, -0.115, 1.055, 0.015, 0.028, GOLD, 6, 4, 0, null);
-      sphere(a, 0.115, 1.055, 0.015, 0.028, GOLD, 6, 4, 0, null);
+      for (const s of [-1, 1]) sphere(a, s * 0.118, 1.022, 0.050, 0.017, GOLD, 10, 7, 0, [1, 1, 0.6], { clean: true });
       CUR_MAT = M0;
     });
+  }
+  function buildKeepers(){
     // ---- Cairn, Elder of Stones: a boulder that woke up. Rounded, mossy, warm-eyed —
     // no facets, no edges, just a stone that has learned to listen. ----
     bakeMesh('npcCairn', a => {
@@ -7462,59 +7004,9 @@ function buildEntityMeshes(){
       }
       CUR_MAT = M0;
     });
-    // ---- baked crevice / contact AO: real cloth casts small shadows on itself — under the chin,
-    // in the armpits, at the crotch, behind the knees, under the hem. Without them even a
-    // high-detail character reads as a smooth mannequin. Gentle factors: AO should be felt, not seen.
-    const aoss = (lo, hi, x) => { const t = clamp((x - lo) / (hi - lo), 0, 1); return t * t * (3 - 2 * t); };
-    const aoPass = (mesh, rule) => {
-      for (let i = 0; i < mesh.length; i += 11){
-        const k = rule(mesh[i], mesh[i + 1], mesh[i + 2], (mesh[i + 10] - 1) * 4);
-        if (k !== 1){ mesh[i + 6] *= k; mesh[i + 7] *= k; mesh[i + 8] *= k; }
-      }
-    };
-    const M_CL = 0.14, M_SK = 0.28, M_HA = 0.42;
-    aoPass(MESH['vilda'], (x, y, z, mt) => {
-      let k = 1;
-      if (Math.abs(mt - M_SK) < 0.02){
-        // Her head and the hood both shadow her neck: the whole neck column darkens, with an
-        // extra front-weighted band under the chin. The bare bright neck band was the most
-        // mannequin-like detail in the close-up shots.
-        k *= 1 - 0.26 * (1 - aoss(0.995, 1.075, y));
-        k *= 1 - 0.10 * aoss(1.095, 1.030, y) * aoss(0.000, 0.040, z);
-      }
-      if (Math.abs(mt - M_CL) < 0.02){
-        k *= 1 - 0.13 * (1 - aoss(0.400, 0.470, y));                     // hem underside / crotch
-        k *= 1 - 0.13 * aoss(0.80, 0.90, y) * (1 - aoss(1.00, 1.06, y))
-                   * aoss(0.115, 0.150, Math.abs(x));                    // armpit creases
-      }
-      if (Math.abs(mt - M_HA) < 0.02 && z > 0.04 && y > 1.10)
-        k *= 1 - 0.10 * aoss(1.14, 1.26, y);                             // hair under the hood rim
-      return k;
-    });
-    const legAO = (x, y, z, mt) => {
-      let k = 1;
-      if (Math.abs(mt - M_SK) < 0.02){
-        k *= 1 - 0.12 * aoss(0.36, 0.46, y) * (1 - aoss(0.035, 0.055, Math.abs(x)));  // inner thigh
-        k *= 1 - 0.10 * aoss(-0.006, -0.020, z) * aoss(0.14, 0.20, y)
-                   * (1 - aoss(0.28, 0.34, y));                                        // behind the knee
-      }
-      return k;
-    };
-    aoPass(MESH['vilda_leg_l'], legAO);
-    aoPass(MESH['vilda_leg_r'], legAO);
-    const armAO = (x, y, z, mt) => {
-      let k = 1;
-      if (Math.abs(mt - M_CL) < 0.02){
-        k *= 1 - 0.12 * aoss(0.955, 1.012, y);                        // shoulder root under the hood
-        k *= 1 - 0.08 * (1 - aoss(0.545, 0.600, y));                  // cuff bunching
-      }
-      return k;
-    };
-    aoPass(MESH['vilda_arm_l'], armAO);
-    aoPass(MESH['vilda_arm_r'], armAO);
   }
-  rebuildVildaMesh = buildVildaMesh;
-  rebuildVildaMesh();
+  rebuildVildaMesh = () => { buildVildaMesh(); buildCape(); };
+  rebuildVildaMesh(); buildKeepers();
   // ---- sword + scabbard -----------------------------------------------------------
   // The sheathed weapon used to be one oversized pale plank sticking out of her back at 40 degrees,
   // which read as a piece of trim rather than as a thing she carries. Two separate meshes now:
@@ -8048,7 +7540,7 @@ function buildEntityMeshes(){
     box(a, 0.24, 0.5, 0, 0.05, 0.3, 0.16, col(130, 106, 80), -0.25);
     for (const s of [-1, 1]) cylinder(a, s * 0.08, 0.08, 0.04, 0.03, 0.16, col(120, 96, 66), 5, 0, 0.025); // legs
   });
-  /* Cheburashka — the round-eared plush friend from the user's photo: dark-brown fur, a cream
+  /* Cheburashka — the round-eared plush friend: dark-brown fur, a cream
      face, big glossy button eyes with catchlights, and two enormous fuzzy ears. Built from the
      reference image: stubby feet, a pear body with a lighter belly, short mitten arms. */
   bakeMesh('npcCheb', a => {
@@ -8500,7 +7992,7 @@ function drawMesh(name, wx, wy, wz, ry, s, tintCol, pose){
   if (pose){
     if (pose.pre) M = mat4Mul(M, pose.pre);
     const pv = pose.pivot || [0, 0, 0];
-    if (pose.pitch || pose.roll) M = mat4Mul(M, mJoint(pv[0], pv[1], pv[2], pose.pitch, pose.roll));
+    if (pose.pitch || pose.roll || pose.yaw) M = mat4Mul(M, mJoint(pv[0], pv[1], pv[2], pose.pitch, pose.roll, pose.yaw));
   }
   emitMesh(name, M, tintCol);
 }
@@ -10463,13 +9955,13 @@ let titleSaveT = -9, titleSaveV = null;
 function titleSave(){ const n = performance.now() / 1000; if (n - titleSaveT > 1){ titleSaveT = n; titleSaveV = peekSave(); } return titleSaveV; }
 function drawTitle(t){
   hud.clearRect(0, 0, VW, VH);
-  const s = Math.min(VH / 613, VW / 700);   // layout scale: designed against a 613px-tall frame, and never wider than the screen
+  const s = Math.min(VH / 613, VW / (touchUI ? 700 : 1113), 1.5);   // layout scale: designed against a 613px-tall frame, and never wider than the screen
   // a deeper veil than before: dark at the edges so the pond glows through the middle
   const bg = hud.createLinearGradient(0, 0, 0, VH);
-  bg.addColorStop(0, 'rgba(4,7,12,0.84)');
-  bg.addColorStop(0.40, 'rgba(4,7,12,0.28)');
-  bg.addColorStop(0.62, 'rgba(4,7,12,0.44)');
-  bg.addColorStop(1, 'rgba(3,5,9,0.90)');
+  bg.addColorStop(0, 'rgba(4,7,12,0.66)');
+  bg.addColorStop(0.40, 'rgba(4,7,12,0.12)');
+  bg.addColorStop(0.62, 'rgba(4,7,12,0.18)');
+  bg.addColorStop(1, 'rgba(3,5,9,0.72)');
   hud.fillStyle = bg; hud.fillRect(0, 0, VW, VH);
 
   // drifting motes of forest light, like fireflies caught in a sunbeam
@@ -10535,7 +10027,7 @@ function drawTitle(t){
 
   if (touchUI){ hud.textAlign = 'left'; return; }
   // the controls, gathered in one tidy framed panel instead of scattered lines
-  const pw = Math.min(700, VW * 0.7), ph = 118 * s, px = cxm - pw / 2, py = VH * 0.545;
+  const pw = 690 * s, ph = 118 * s, px = cxm - pw / 2, py = VH * 0.60;
   const pgrad = hud.createLinearGradient(0, py, 0, py + ph);
   pgrad.addColorStop(0, 'rgba(12,18,13,0.60)'); pgrad.addColorStop(1, 'rgba(5,8,6,0.55)');
   hud.fillStyle = pgrad;
@@ -10717,6 +10209,7 @@ function onPress(code){
     return;
   }
 }
+{ const f = AU.fanfare; AU.fanfare = function(){ P.gladT = 2.6; return f.apply(this, arguments); }; }     // good news shows on her face
 function clearDialogs(){ invOpen = false; invEl.classList.add('hidden'); mouseL = mouseR = false; }
 function startGame(){
   genMap();
@@ -10732,22 +10225,33 @@ function startGame(){
 
 /* title-screen ambient camera: slow orbit over the spawn glade */
 const TITLE_TOD = 18.9;   // the title is always golden hour
+/* she waits on the old dock, and waves */
+const TITLE_SPOT = [77.4, 43.15];
+function titleHero(t){
+  const keep = {}; for (const k of ['x', 'y', 'faceA', 'vx', 'vy', 'walk', 'dead', 'inv', 'sneak', 'sprint', 'guard', 'draw', 'atkT', 'spin', 'roll', 'charge', 'lean', 'lock', 'might']) keep[k] = P[k];
+  Object.assign(P, { x: TITLE_SPOT[0] * T, y: TITLE_SPOT[1] * T, vx: 0, vy: 0, dead: false, inv: 0, sneak: false, sprint: false, guard: false, draw: -1, atkT: 0, spin: 0, roll: 0, charge: 0, lean: 0, lock: null, might: 0 });
+  P.faceA = Math.atan2(camEye[2] - TITLE_SPOT[1], camEye[0] - TITLE_SPOT[0]);
+  drawHero(t, false);
+  ptAdd(TITLE_SPOT[0] + 1.6, 1.9, TITLE_SPOT[1] + 0.9, 5, 0.85, 0.66, 0.46);          // the last of the sun off the water
+  Object.assign(P, keep);
+}
 function titleCamera(t){
   // a slow drift over the reed pond — the loveliest corner of the wood, where the water,
   // the reeds and the dragonflies tell the story of the world before a single word is read
-  const lookX = POND.x, lookZ = POND.y + 0.2, a = Math.sin(t * 0.055) * 0.12;
-  const ex = lookX + Math.cos(a) * 9.6, ez = lookZ + Math.sin(a) * 9.6;
+  const wide = clamp(VW / VH, 0.5, 1.8), lookX = POND.x, lookZ = POND.y + lerp(-0.70, 2.15, (wide - 0.5) / 1.3), a = Math.sin(t * 0.055) * 0.05, back = lerp(9.2, 8.1, (wide - 0.5) / 1.3);
+  const ex = lookX + Math.cos(a) * back, ez = lookZ + Math.sin(a) * back;
   const gyE = groundAt(ex * T, ez * T), gyL = groundAt(lookX * T, lookZ * T), eyY = Math.max(gyE, gyL) + 1.9;
   camEye = [ex, eyY, ez];
   vpMatrix = mat4Mul(mat4Perspective(0.95, VW / VH, 0.1, 220), mat4LookAt(ex, eyY, ez, lookX, gyL + 1.55, lookZ));
   setCamBasis(ex, eyY, ez, lookX, gyL + 1.55, lookZ, Math.tan(0.475));
   dofState.str = 0.35; dofState.z = dofFocus(6.0); // title shot: focus the meadow, soften the rest
   ENV.tod = TITLE_TOD; ENV.cloud = 0.10; ENV.rain = ENV.flash = 0; ENV.wet = 0; ENV.mist = 0.15; ENV.wind = 0.7;
-  envSolve(); fxCount = 0;
+  envSolve(); ensureDyn();
   envEffects(t, lookX, lookZ, false);
+  titleHero(t);
   ptSolve(lookX, lookZ);
   updateFogFromSky();
-  renderShadowPass(t, lookX, lookZ, false);
+  renderShadowPass(t, lookX, lookZ, true);
   ensurePost();
   gl.bindFramebuffer(gl.FRAMEBUFFER, post.scene.fb);
   gl.viewport(0, 0, post.scene.w, post.scene.h);
@@ -10780,6 +10284,7 @@ function titleCamera(t){
   if (staticSectors) drawSectorsCulled(staticSectors, camEye[0], camEye[1], camEye[2]);
   if (grassSectors) drawSectorsCulled(grassSectors, camEye[0], camEye[1], camEye[2], QL.grass);
   if (canopySectors && !DBG_NO_CANOPY) drawSectorsCulled(canopySectors, camEye[0], camEye[1], camEye[2]);
+  drawDynamic(loc);
   drawFX(t);
   computeSunRay();
   if (!DBG_NO_POST) postProcess(t);
@@ -11484,6 +10989,7 @@ function swingPose(){
   if (P.charge > 0.12) return { a: P.faceA + 1.9, y: 0.72, pitch: 0.10, e: 0, on: false };
   return null;
 }
+const sm01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 function drawHero(t, fp){
   const U = 1 / T, gy = groundAt(P.x, P.y), run = Math.min(1, Math.hypot(P.vx, P.vy) / 150);
   const rolling = P.roll > 0, act = P.atkT > 0 || P.spin > 0;
@@ -11512,17 +11018,36 @@ function drawHero(t, fp){
     else { pre = mJoint(0, 0.52, 0, k * k * (3 - 2 * k) * 6.283, 0); y += -0.16 * Math.sin(k * Math.PI); }
   }
   const px = x + Math.cos(P.faceA) * lunge, pz = z + Math.sin(P.faceA) * lunge;
-  const part = (n, pivot, p, r) => fp || drawMesh(n, px, y, pz, ry2, vs, tint, { pre, pivot, pitch: p || 0, roll: r || 0 });
+  const part = (n, pivot, p, r, w) => fp || drawMesh(n, px, y, pz, ry2, vs, tint, { pre, pivot, pitch: p || 0, roll: r || 0, yaw: w || 0 });
+  /* Her head has a mind of its own: it turns to a foe she has locked on to, to whatever she could pick up or
+     talk to, and otherwise wanders a little. She blinks, and she beams when something good happens. */
+  {
+    const see = P.lock && !P.lock.dead ? P.lock : near && !P.sprint && dist2(near.x, near.y, P.x, P.y) < (3 * T) ** 2 ? near : null;
+    let w = see ? clamp(wrapA(P.faceA - Math.atan2(see.y - P.y, see.x - P.x)), -0.75, 0.75) : Math.sin(t * 0.37) * Math.sin(t * 0.83 + 1) * 0.20 * (1 - run);
+    if (act || rolling || P.dead) w = 0;
+    P.headW = (P.headW || 0) + (w - (P.headW || 0)) * 0.12;
+    P.gladT = Math.max(0, (P.gladT || 0) - Math.min(0.05, Math.max(0, t - (P.gladC || t)))); P.gladC = t;
+    const beat = t % 3.7, shut = P.dead || P.inv > 0.75 && !window.__GOD || beat < 0.12 || (beat > 0.30 && beat < 0.38 && Math.floor(t / 3.7) % 3 === 0);
+    const beam = P.gladT > 0 || gameState === 'create' && t % 7 < 2.1 || gameState === 'title' && t % 6.5 < 2.1;
+    faceO[0] = shut && !beam ? 0.5 : 0; faceO[1] = beam ? 0.5 : 0;
+  }
+  const nod = (P.sprint ? -0.12 : P.sneak ? -0.16 : 0) + Math.sin(P.walk * 6) * 0.025 * run + Math.sin(t * 0.9) * 0.012, tilt = Math.sin(t * 0.52) * 0.022 * (1 - run) - P.lean * 0.5;
+  part('vilda_head', [0, 1.085, -0.012], nod, tilt, P.headW);
+  // her hair follows a beat behind: back when she runs, up when she stops, sideways when she turns
+  const flowH = run * 0.10 + (P.sprint ? 0.16 : 0) + (act ? Math.sin(sp.e * Math.PI) * 0.16 : 0) + Math.sin(P.walk * 6) * 0.03 * run + Math.sin(t * 1.4) * 0.010 * (0.4 + ENV.wind);
+  P.hairV = (P.hairV || 0) * 0.86 + (flowH - (P.hairF || 0)) * 0.055; P.hairF = (P.hairF || 0) + P.hairV;
+  part('vilda_hair', [0, 1.235, 0], nod - P.hairF, tilt * 0.8 + P.lean * 0.35 + Math.sin(t * 2.1) * 0.010 * ENV.wind, P.headW * 0.86);
   if (!fp) drawMesh('vilda', px, y, pz, ry2, vs, tint, { pre });
   // walk cycle: legs swing at the hip in opposite phase and tuck when she tumbles
   const amp = 0.45 * gait * (0.25 + 0.75 * run), sw = rolling ? 0 : Math.sin(P.walk * 6) * amp * Math.min(1, run * 3);
   const tuck = rolling && !P.rollBack ? -1.1 : 0;
   part('vilda_leg_l', [-0.074, 0.46, 0.005], tuck || -sw); part('vilda_leg_r', [0.074, 0.46, 0.005], tuck || sw);
-  part('vilda_arm_l', [-0.115, 1.0, 0], P.guard ? -0.55 : P.draw >= 0 ? -0.9 : sw * 0.45); part('vilda_arm_r', [0.115, 1.0, 0], act ? -0.7 : P.draw >= 0 ? -0.7 : -sw * 0.45);
+  part('vilda_arm_l', [-0.118, 1.0, 0], P.guard ? -0.55 : P.draw >= 0 ? -0.9 : sw * 0.45); const hello = gameState === 'title' ? t % 6.5 : gameState === 'create' ? t % 7 : 9, hi = sm01(hello / 0.35) * (1 - sm01((hello - 1.9) / 0.4));      // a wave, now and then
+  part('vilda_arm_r', [0.118, 1.0, 0], hi > 0.01 ? -0.25 * hi : act ? -0.7 : P.draw >= 0 ? -0.7 : -sw * 0.45, hi > 0.01 ? hi * (2.45 + Math.sin(t * 11) * 0.20) : 0);
   // the cloak lags a beat behind everything she does, and the wind has its own ideas about it
   const flow = 0.04 + Math.sin(t * 1.6) * 0.035 * ENV.wind + 0.05 * ENV.wind + run * (0.20 + Math.abs(Math.sin(P.walk * 6)) * 0.14) + (P.sprint ? 0.30 : 0) + (act ? Math.sin(sp.e * Math.PI) * 0.35 : 0) + (P.sneak ? 0.1 : 0);
   P.cape = P.cape === undefined ? flow : P.cape + (flow - P.cape) * 0.16;
-  part('vilda_cape', [0, 1.06, -0.02], -P.cape, sway * 0.7 + P.lean * 1.4 + Math.sin(t * 2.3) * 0.03 * ENV.wind);
+  if (LOOK.cape) part('vilda_cape', [0, 1.02, -0.02], -P.cape, sway * 0.7 + P.lean * 1.4 + Math.sin(t * 2.3) * 0.03 * ENV.wind);
 
   const W = WEAPONS[equippedWeapon] || WEAPONS[0], len = clamp(W.reach / 26, 0.9, 1.5), blade = W.id === 'starstaff' ? 'starstaff' : 'sword';
   const cf = Math.cos(P.faceA), sf = Math.sin(P.faceA);
@@ -11561,7 +11086,7 @@ function drawHero(t, fp){
     const up = Math.min(1, P.guardT / 0.08), f = fp ? eye(0.62, -0.10, -0.62 + 0.30 * up) : local(0.26 * up, 0.07, 0.70);
     drawMesh('shield', f[0], f[1], f[2], ry2 + 0.1, 1.12, P.guardT < PARRY_T ? [1.35, 1.3, 1.15] : null, { pitch: -0.10 });
   } else if (!rolling && !fp){
-    const b = local(-0.165, 0, 0.80);
+    const b = local(LOOK.cape ? -0.30 : -0.165, 0, 0.80);      // over the cape, not through it
     drawMesh('shield', b[0], b[1], b[2], ry2 + Math.PI, 0.94, null, { pitch: 0.12 - pitch });
   }
   if (P.draw >= 0){
@@ -12913,22 +12438,16 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 
-/* Photo face patch — her real face, sampled once into FACE_PX and then painted by faceCol straight onto
-   Vilda's skin shell (see buildVildaMesh). One mesh, one mapping: the face lives in the mesh
-   that always renders, so it can never disappear and nothing can desync from her head. */
+/* the picture behind the creator's “Photo” face */
 const VILDA_FACE_SRC = "data:image/jpeg;base64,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";
 let FACE_IMG = null;
-// Her photo decodes AFTER the meshes are first built, so the skin shell has to be re-painted
-// once FACE_PX exists: rebuilding the hero mesh is the only way her face appears.
-// If the photo never decodes, faceCol falls back to a painted face so the head is never blank.
 function rebuildFacePatch(){
   if (rebuildVildaMesh) rebuildVildaMesh();
 }
 (function(){
   const img = new Image();
   img.onload = () => { try {
-    FACE_IMG = img; LOOK.face = 'photo';
-    // pull her photo pixels once so faceCol can paint them onto the skin sphere
+    FACE_IMG = img;
     const fc = document.createElement('canvas'); fc.width = 420; fc.height = 502;
     const fg = fc.getContext('2d', { willReadFrequently: true });
     fg.drawImage(img, 0, 0, 420, 502);
@@ -12972,6 +12491,7 @@ swatchRow('crHood', HOODS, applyHood);
 swatchRow('ivHood', HOODS, applyHood);
 textRow('crStyle', STYLES, v => LOOK.style = v);
 textRow('ivStyle', STYLES, v => LOOK.style = v);
+textRow('crCape', [['no', 'No cape'], ['yes', 'Hero\u2019s cape']], v => LOOK.cape = v === 'yes');
 function faceRow(rowId){
   const rowEl = $id(rowId);
   FACE_SRC.forEach(f => {
@@ -13011,7 +12531,7 @@ $id('faceFile').addEventListener('change', e => {
       const sw = img.width * 0.52, sh = sw * 502 / 420;
       g.drawImage(img, (img.width - sw) / 2, img.height * 0.08, sw, sh, 0, 0, 420, 502);
       FACE_IMG = c;
-      FACE_PX = g.getImageData(0, 0, 420, 502).data;   // faceCol paints these pixels onto her head
+      FACE_PX = g.getImageData(0, 0, 420, 502).data;
       LOOK.face = 'photo'; saveLook(); rebuildPlayer(); syncUI();
       toast('Photo face applied');
     }catch(err){ toast('Could not use that photo'); }
@@ -13172,7 +12692,7 @@ function syncUI(){
   mark('crHair', idxOf(HAIRS, LOOK.hair)); mark('ivHair', idxOf(HAIRS, LOOK.hair));
   mark('crHood', idxOf(HOODS, LOOK.hoodie)); mark('ivHood', idxOf(HOODS, LOOK.hoodie));
   markVal('crStyle', LOOK.style); markVal('ivStyle', LOOK.style);
-  markVal('crFace', LOOK.face); markVal('ivFace', LOOK.face); markVal('crDiff', diffKey);
+  markVal('crFace', LOOK.face); markVal('ivFace', LOOK.face); markVal('crDiff', diffKey); markVal('crCape', LOOK.cape ? 'yes' : 'no');
   ['crWeap'].forEach(id => $id(id).querySelectorAll('button').forEach(b => {
     const owned = ownedWeapons.includes(b.dataset.wid);
     b.classList.toggle('sel', owned && WEAPONS[equippedWeapon].id === b.dataset.wid);

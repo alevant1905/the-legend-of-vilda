@@ -4,16 +4,12 @@ A one-level, Zelda-style action adventure starring Vilda — the hero in the min
 Rendered in a **3D, Breath of the Wild-style perspective**: the camera rides over Vilda's shoulder
 so you see her and the world stretching to a foggy horizon.
 
-## Vilda's likeness
-Her **actual face from the photograph** is the character's face: the photo crop is embedded in the
-game and mapped onto the 3D head as a spherical-cap patch of 24k vertex-colored triangles, with
-feathered edges that melt into the skin shell so the boundary is invisible. The patch is color-
-graded at bake time (gamma lift + re-saturation) to compensate for the engine's half-Lambert
-lighting, so her real skin tone, dark brown eyes, straight brows and big open smile survive the
-trip into 3D. Around the photo face: smooth-shaded ellipsoid body in her hoodie's real mint
-color, long wavy dark-chocolate hair built from tapered Catmull-Rom tubes — center-parted scalp
-cap, parted crown sweeps, face-framing falls and S-waved locks down her back — and her white
-sandals. All geometry is smooth-shaded ellipsoids and tubes; no blocky boxes on her.
+## Vilda
+She is a storybook version of herself: dark wavy hair parted a little to one side and tucked behind one ear, big
+dark eyes, rosy cheeks, a happy smile, an aqua hoodie with the hood down, cream sandals and a blue anklet. Her
+face is drawn in code on a canvas and laid over a sculpted head, so it needs no photograph. She blinks, beams when
+something good happens, turns her head to things she notices, and waves from the dock on the title screen. Her hair
+is one combed surface split into locks, and it swings when she runs. A hero's cape is optional in the creator.
 
 Everything (3D art, sound, music) is generated in code with a custom WebGL engine — no external assets, works fully offline.
 
@@ -21,7 +17,7 @@ Everything (3D art, sound, music) is generated in code with a custom WebGL engin
 Open `index.html` in any web browser (double-click it).
 
 ### Sharing it by link, and playing on an iPhone or iPad
-`docs/` holds a copy of the game made for sharing: the same game with the painted face, without the photograph.
+`docs/` holds a copy of the game made for sharing: the same game and the same drawn Vilda, without the photograph the original still offers as a second face.
 GitHub Pages can serve it: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then the
 branch and the `/docs` folder. The game is then at <https://alevant1905.github.io/the-legend-of-vilda/>.
 
@@ -47,11 +43,9 @@ A phone can also be played upright: choose **Play upright instead** when it asks
 
 ## Create your hero
 Press **ENTER** on the title screen to open the character creator: a slow 3D orbit around your
-hero with live wardrobe controls — skin tone, hair colour, hair style (long wavy / straight /
-short), hoodie colour and face source. The default look is **Vilda**: her real photo face, her
-dark-chocolate wavy hair and her mint hoodie. You can also **upload a photo** to use a real face
-as the hero's face patch, or switch to the painted face. Your look is saved on this device
-(localStorage) and re-used next time.
+hero with live choices for skin, hair colour and style, hoodie, cape and face. The default look is **Vilda**. You can
+also **upload a photo** to use as the hero's face; it stays on your device and is not kept. Your look is saved on this
+device (localStorage) and re-used next time.
 
 ## Controls
 | Key | Action |
