@@ -218,5 +218,6 @@ device (localStorage) and re-used next time.
 - The lantern trail is carved into the map grid, so terrain, minimap and pathing all know about it.
 - Debug URL params for testing: `?autostart=1&x=<tile>&y=<tile>&front=1&camdist=<n>&yaw=<rad>&god=1&dbg=1&look=painted&style=short&skin=r,g,b&hair=r,g,b&hood=r,g,b&creator=1&inv=1`.
 - Camera-relative movement and a smooth over-the-shoulder follow camera; press **C** for first-person.
+  A trunk, a crown or anybody standing between the lens and her is seen through along the line of sight.
 - Original WebAudio soundtrack (D dorian loop) + synthesized sound effects.
 - Value-noise-generated forest, hand-placed paths, clearings, pond and boss arena.

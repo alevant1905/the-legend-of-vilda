@@ -154,6 +154,7 @@
   #turn{ display:none; position:fixed; inset:0; z-index:20; background:#05070c; color:#e8d9a8; font-family:Georgia,serif; font-size:20px; text-align:center; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:30px; box-sizing:border-box; }
   #turn svg{ width:92px; color:#e8b84a; } #turn small{ font-size:14px; color:#a9b8a4; }
   #btnUpright{ font-size:17px; padding:11px 20px; margin-top:8px; }
+  @media (orientation:portrait) and (min-width:600px){ #tUse{ bottom:calc(var(--d) + var(--b)*3.35); max-width:60vw; } }
   @media (orientation:portrait) and (max-width:599px){
     body.lite:not(.upright) #turn{ display:flex; }
     #tBag,#tPause{ top:calc(140px + env(safe-area-inset-top,0px)); } #tPause{ right:12px; } #tBag{ right:64px; }
@@ -1288,6 +1289,7 @@ varying vec3 vNormal;
 varying vec3 vWorld;
 varying float vAlpha;
 uniform vec3 uCam;
+uniform vec4 uSee;      // where she stands, and whether the wood should make way for her
 uniform vec3 uSun;
 uniform vec3 uFog;
 uniform float uFogNear;
@@ -1420,6 +1422,14 @@ float shadowTap(vec3 wpos, vec3 n){
 void main(){
   vec3 n = normalize(vNormal);
   float mat = (vAlpha - 1.0) * 4.0;
+  // a trunk or a crown between the lens and her is dissolved along the line of sight, and only there; so is anybody right at the lens
+  if (uSee.w > 0.0){
+    vec3 toHer = uSee.xyz - uCam, toP = vWorld - uCam; float far = length(toHer), along = dot(toP, toHer) / max(far, 0.01);
+    if (along > 0.0 && along < far - 0.45 && (mat > 6.5 || mat > 2.5 && mat < 3.5 || along < 1.5)){
+      float off = length(toP - toHer * (along / max(far, 0.01)));
+      if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uSee.w * 0.94 * (1.0 - smoothstep(0.34, 0.80, off))) discard;
+    }
+  }
   baseC = vColor;
   if (mat > 0.33 && mat < 0.35) baseC = texture2D(uFACE, clamp(vColor.xy, 0.004, 0.996) * 0.5 + uFaceO).rgb * vColor.z;
   else if (mat > 0.20 && mat < 0.21){
@@ -3042,7 +3052,7 @@ const loc = {
   uEyeV: gl.getUniformLocation(prog, 'uEyeV'),
   uGrassR: gl.getUniformLocation(prog, 'uGrassR'),
   uTime: gl.getUniformLocation(prog, 'uTime'),
-  uCam: gl.getUniformLocation(prog, 'uCam'),
+  uCam: gl.getUniformLocation(prog, 'uCam'), uSee: gl.getUniformLocation(prog, 'uSee'),
   uSun: gl.getUniformLocation(prog, 'uSun'),
   uFog: gl.getUniformLocation(prog, 'uFog'),
   uFogNear: gl.getUniformLocation(prog, 'uFogNear'),
@@ -9184,6 +9194,7 @@ function render3D(t){
   gl.uniformMatrix4fv(loc.uVP, false, vpMatrix);
   gl.uniform1f(loc.uTime, t);
   gl.uniform3f(loc.uCam, camEye[0], camEye[1], camEye[2]);
+  gl.uniform4f(loc.uSee, P.x / T, groundAt(P.x, P.y) + 0.85, P.y / T, gameState === 'play' && !firstPerson ? 1 : 0);
   setEnvUniforms();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, DET_TEX);
@@ -9844,7 +9855,7 @@ function drawHUD(t){
   hud.restore();
 
   // quest tracker under the minimap: one line, always the next thing worth doing
-  {
+  if (!(bossActive && touchUI && VW < 1000 && !upright())){
     let obj = null, objT = null;
     { const g = sagaGoal(); obj = g.txt; objT = g.p; }
     /* cont115: how far it lies, in the wood's own measure — paces, not metres */
@@ -10405,6 +10416,7 @@ function titleCamera(t){
   gl.uniformMatrix4fv(loc.uVP, false, vpMatrix);
   gl.uniform1f(loc.uTime, t);
   gl.uniform3f(loc.uCam, camEye[0], camEye[1], camEye[2]);
+  gl.uniform4f(loc.uSee, P.x / T, groundAt(P.x, P.y) + 0.85, P.y / T, gameState === 'play' && !firstPerson ? 1 : 0);
   setEnvUniforms();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, DET_TEX);
@@ -11972,12 +11984,19 @@ function setupWorldLoop(){
   // the bow was left at the abandoned camp, along with whatever its owner did not come back for
   { const [x, y] = openSpot(22.6, 33.2, 0); pickups.push({ x: x * T, y: y * T, kind: 'bow', t: 0 }); }
 }
+/* every tile that can be walked to from the spawn glade; the ground never changes, so once is enough */
+let onFoot = null;
+function footing(){
+  if (onFoot) return onFoot; const S = new Uint8Array(MW * MH), q = [SPAWN.y * MW + SPAWN.x]; S[q[0]] = 1;
+  for (let h = 0; h < q.length; h++){ const x = q[h] % MW, y = (q[h] - x) / MW; for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const a = x + i, b = y + j, k = b * MW + a; if (a < 1 || b < 1 || a >= MW - 1 || b >= MH - 1 || S[k] || solidCode(grid[k])) continue; S[k] = 1; q.push(k); } }
+  return onFoot = S;
+}
 function growForage(){
-  forage = [];
+  forage = []; const F = footing();
   const put = (kind, x, y, h) => { if (forage.every(f => dist2(f.x, f.y, x * T, y * T) > (1.6 * T) ** 2)) forage.push({ kind, x: x * T, y: y * T, h: h || 0, gone: 0, t: srand() * 7, rot: srand() * 6.28 }); };
   const tries = (n, kind, ok, h) => { let got = 0; for (let k = 0; k < 1600 && got < n; k++){
     const x = 2 + srand() * (MW - 4), y = 2 + srand() * (MH - 4), c = gridAt(x * T, y * T);
-    if (c !== GRASS && c !== GROVE) continue;
+    if (c !== GRASS && c !== GROVE || !F[Math.floor(y) * MW + Math.floor(x)]) continue;
     if (solidCode(c) || (x > ARENA.x0 - 1 && x < ARENA.x1 + 1 && y > ARENA.y0 - 1 && y < ARENA.y1 + 2) || !ok(x, y)) continue;
     const l = forage.length; put(kind, x, y, h ? h() : 0); if (forage.length > l) got++; } };
   const trees = (x, y) => { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (gridAt((x + i) * T, (y + j) * T) === TREE) n++; return n; };
@@ -13071,7 +13090,7 @@ const COOP = {
   on: false, host: false, me: 'h', code: '', state: '', note: '', panel: '', borrowed: false,
   mates: new Map(), links: new Map(), mine: new Map(), n: 1, hush: false, rolls: 0, roll0: 0, sendT: 0, foeT: 0, handT: 0, skyT: 0, skyHold: 0, emptyT: 0, tries: 0
 };
-const CO_PROTO = 1, CO_VER = 5,      // the number on the panel: both machines should show the same
+const CO_PROTO = 1, CO_VER = 6,      // the number on the panel: both machines should show the same
   CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
 const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
 const CO_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -13409,7 +13428,7 @@ const CO_NEWS = {
     ENV.dayN = m.day | 0; ENV.tod = clamp(+m.h || 0, 0, 24); ENV.flash = 0; enemies = enemies.filter(e => e.kind !== 'wolf'); if (!P.dead) P.hp = P.maxhp; if (COOP.host) for (let k = 0; k < 5; k++) envWeather(45);
     newDay(); coSay(who + ' rests by a fire until ' + clock(ENV.tod) + '.'); saveGame(true);
   },
-  sky(m){ if (coNow() < COOP.skyHold) return; const d = (m.day - ENV.dayN) * 24 + m.tod - ENV.tod; if (Math.abs(d) > 0.03){ ENV.tod = m.tod; ENV.dayN = m.day; } if (ENV.weather !== m.w && typeof m.w === 'string') ENV.weather = m.w; ENV.weatherT = m.wt + 5; },
+  sky(m){ if (coNow() < COOP.skyHold) return; const d = (m.day - ENV.dayN) * 24 + m.tod - ENV.tod; if (Math.abs(d) > 0.03){ ENV.tod = m.tod; ENV.dayN = m.day; } if (Object.prototype.hasOwnProperty.call(WEATHER, m.w)) ENV.weather = m.w; ENV.weatherT = m.wt + 5; },
   look(m){ const q = COOP.mates.get(m.from); if (q){ q.look = coLook(q.hero, m.look); dressHero(q.hero, q.look); } },
   call(m, who){ const q = COOP.mates.get(m.from); if (!q) return; q.callT = 2.3; q.markT = 5; q.gladT = 2.3; const near = coNear(q.x, q.y, 12 * T); AU.tone(880, 0.22, 'triangle', near ? 0.12 : 0.07, 1180); AU.tone(1180, 0.4, 'triangle', near ? 0.10 : 0.06, null, AU.ac && AU.ac.currentTime + 0.18); if (!near) coSay(who + ' is calling you!'); },
   up(m, who){ if (!P.dead) return; P.dead = false; P.hp = Math.min(P.maxhp, 4); P.inv = 2.4; P.vx = P.vy = P.kx = P.ky = P.roll = P.atkT = P.spin = 0; P.stam = P.stamMax; flashT = 0; gameState = 'play'; Music.start(); AU.heart(); P.gladT = 2.5; spawnRing(P.x, P.y, 18, col(255, 190, 200), 2.2); coSay(who + ' helped you up!'); },
@@ -13689,9 +13708,9 @@ function growBriar(){
   for (let y = Math.floor(cy - 8); y <= cy + 8; y++) for (let x = Math.floor(cx - 8); x <= cx + 8; x++){
     const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy); let v = 0; V.R.forEach((r, i) => { if (Math.abs(d - r) < 0.72) v = dy > 0 && Math.abs(dx) < (i ? 1.0 : 1.6) ? 2 + i : 1; }); briar[y * MW + x] = v;
   }
-  // nothing may be shut in by accident
-  for (const e of enemies) if (Math.hypot(e.x / T - cx, e.y / T - cy) < 6.6 && !e.dead){ e.x = e.hx = (cx + 9) * T; e.y = e.hy = cy * T; }
-  for (const l of [digs, forage]) for (const f of l) if (Math.hypot(f.x / T - cx, f.y / T - cy) < 6.6){ const [x, y] = openSpot(f.x / T + 10, f.y / T, 0); f.x = x * T; f.y = y * T; }
+  // nothing may be shut in by accident: whatever stands or grows there is carried straight outwards, to open ground
+  const out = f => { const dx = f.x / T - cx, dy = f.y / T - cy, d = Math.hypot(dx, dy); if (d >= 6.8) return; const k = 8.6 / (d || 1), [x, y] = openSpot(cx + (d ? dx * k : 8.6), cy + dy * k, 0); f.x = x * T; f.y = y * T; if (f.hx !== undefined){ f.hx = f.x; f.hy = f.y; } };
+  for (const l of [enemies.filter(e => !e.dead), digs, forage, pickups]) l.forEach(out);
 }
 const sagaPack = () => ({ l: SAGA.lights.slice(), s: SAGA.seals ? 1 : 0, f: SAGA.fallen ? 1 : 0, m: SAGA.mended ? 1 : 0, v: SAGA.verse, w: SAGA.wave, k: Object.keys(SAGA.told) });
 function sagaLoad(s){
@@ -13742,7 +13761,7 @@ function sagaEcho(h, id, quiet){
 /* what E means near the places of the story */
 function sagaNear(C){
   if (SAGA.mended && !triforce && SAGA.at) C(SAGA.at.mend.x, SAGA.at.mend.y, 78, 'Pat Balo', () => { SAGA.patT = 2.6; P.gladT = 2.4; AU.tone(96, 0.5, 'sine', 0.12, 128); AU.tone(128, 0.6, 'sine', 0.08, 104, AU.ac && AU.ac.currentTime + 0.4); toast(KEEPER_SAYS[SAGA.pats = ((SAGA.pats || 0) + 1) % KEEPER_SAYS.length]); });
-  const k = sagaNow(); if (!k) return; const A = SAGA.at[k], away = sagaAway(), used = Object.values(SAGA.echo);
+  const k = sagaNow(); if (!k || k === 'gate' && !SAGA.lights.every(Boolean)) return; const A = SAGA.at[k], away = sagaAway(), used = Object.values(SAGA.echo);
   for (const s of A.s){
     const d = Math.hypot(s.x - P.x, s.y - P.y); if (d > (s.r + 0.4) * T) continue; const here = Object.keys(SAGA.echo).find(h => SAGA.echo[h] === s.id);
     const h = s.hero ? (away.includes(s.hero) ? s.hero : null) : s.id === 'eye' && away.length < 2 ? null : away.find(q => !SAGA.echo[q]) || away.find(q => !A.s.some(z => z.id === SAGA.echo[q]));
@@ -13948,9 +13967,9 @@ function sagaHUD(t){
     : k === 'aurora' ? eye ? SAGA.song ? 'You can see the song! ' + (away === 2 ? 'Remember it, or leave a sister\u2019s light here to send sparks.' : 'Tell your sister what to ring, or send her a spark.') : 'Listen\u2026' : SAGA.song ? 'Ring the crystals in the right order. Only the girl at the listening stone can see it.' : 'The crystals are asleep. Somebody must stand at the listening stone.'
     : k === 'gate' ? all ? 'Three letters, three girls. Each stands on her own.' : 'Three seals hold the gate. They want the Ember, the Vine and the Aurora first.'
     : k === 'court' ? 'No blow will land! Each girl must light her own letter.' : 'Stand around him, each on her own letter.';
-  hud.save(); const up = upright(), small = touchUI && VW < 1000, x0 = SAFE.l + 34 + Math.min(perRow(), Math.ceil(P.maxhp)) * 22, x1 = mapRect().x - (touchUI ? 172 : 74), room = up ? VW * 0.86 : clamp(x1 - x0, 210, 620), cx = up ? VW / 2 : Math.abs((x0 + x1) / 2 - VW / 2) < 1 || VW / 2 + room / 2 < x1 && VW / 2 - room / 2 > x0 ? VW / 2 : (x0 + x1) / 2, fs = (small ? 13 : 15) * u; hud.font = fs + 'px Georgia'; hud.textAlign = 'center';
+  hud.save(); const up = upright(), small = touchUI && VW < 1000, h0 = SAFE.l + 34 + Math.min(perRow(), Math.ceil(P.maxhp)) * 22, h1 = mapRect().x - (touchUI ? 172 : 74), tight = !up && h1 - h0 < 280, x0 = tight ? SAFE.l + 104 : h0, x1 = tight ? mapRect().x - 78 : h1, room = up ? VW * 0.86 : clamp(x1 - x0, 210, 620), cx = up ? VW / 2 : Math.abs((x0 + x1) / 2 - VW / 2) < 1 || VW / 2 + room / 2 < x1 && VW / 2 - room / 2 > x0 ? VW / 2 : (x0 + x1) / 2, fs = (small ? 13 : 15) * u; hud.font = fs + 'px Georgia'; hud.textAlign = 'center';
   const lines = ['']; for (const w of text.split(' ')){ const l = lines[lines.length - 1]; if (l && hud.measureText(l + ' ' + w).width > room - 30) lines.push(w); else lines[lines.length - 1] = l ? l + ' ' + w : w; }
-  const icons = k === 'aurora' && eye && SAGA.song, extra = icons ? 40 * u : k === 'aurora' && SAGA.song ? 20 * u : lamp ? 20 * u : 0, bar = k === 'ember' && SAGA.ember > 0.005 ? 9 * u : 0, w = Math.max(icons ? SAGA.song.length * 40 * u + 26 : 120, ...lines.map(l => hud.measureText(l).width)) + 34, lh = fs * 1.28, h = 12 + lines.length * lh + extra + bar + 6, y0 = up ? (k === 'court' ? 262 : 206) + SAFE.t : 12 + SAFE.t; sagaFoot = y0 + h;
+  const icons = k === 'aurora' && eye && SAGA.song, extra = icons ? 40 * u : k === 'aurora' && SAGA.song ? 20 * u : lamp ? 20 * u : 0, bar = k === 'ember' && SAGA.ember > 0.005 ? 9 * u : 0, w = Math.max(icons ? SAGA.song.length * 40 * u + 26 : 120, ...lines.map(l => hud.measureText(l).width)) + 34, lh = fs * 1.28, h = 12 + lines.length * lh + extra + bar + 6, y0 = up ? (k === 'court' ? 262 : 206) + SAFE.t : (tight ? 66 : 12) + SAFE.t; sagaFoot = y0 + h;
   hud.fillStyle = 'rgba(8,10,14,0.74)'; rrect2(hud, cx - w / 2, y0, w, h, 12); hud.fill(); hud.strokeStyle = 'rgba(232,184,74,0.45)'; hud.lineWidth = 1.2; hud.stroke(); hud.fillStyle = '#f2ead0'; lines.forEach((l, i) => hud.fillText(l, cx, y0 + 8 + (i + 0.85) * lh)); let y = y0 + 12 + lines.length * lh;
   if (icons) SAGA.song.forEach((n, i) => { const x = cx + (i - (SAGA.song.length - 1) / 2) * 40 * u; if (i === SAGA.got){ hud.fillStyle = 'rgba(255,255,255,0.14)'; rrect2(hud, x - 18 * u, y - 1, 36 * u, 36 * u, 9); hud.fill(); hud.strokeStyle = '#ffe9a0'; hud.stroke(); } songGlyph(hud, n, x, y + 17 * u, 13 * u, i >= SAGA.got); });
   else if (k === 'aurora' && SAGA.song) SAGA.song.forEach((n, i) => { const x = cx + (i - (SAGA.song.length - 1) / 2) * 17 * u; hud.fillStyle = i < SAGA.got ? '#ffe9a0' : 'rgba(240,226,182,0.25)'; hud.beginPath(); hud.arc(x, y + 7 * u, 5 * u, 0, 7); hud.fill(); });
