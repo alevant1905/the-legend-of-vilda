@@ -18,6 +18,25 @@ the one you chose. The builder is one function (`buildHero`) and everything that
 
 Everything (3D art, sound, music) is generated in code with a custom WebGL engine — no external assets, works fully offline.
 
+## The story: the light with three hearts
+Balo, the keeper of the wood, was too proud to be helped. He carried its light alone until it broke into three: the
+**Ember**, the **Vine** and the **Aurora**. Each piece asks for something nobody can do alone.
+
+| Step | What it takes |
+|---|---|
+| **The Ember**, in the great meadow | Three fires burning at the same moment, and kept alight while the dark tries to put them out |
+| **The Vine**, in a ring of thorns | Whoever stands on a round stone holds the thorns apart for the others |
+| **The old key**, in the western glade | The moblins guard the chest |
+| **The Aurora**, by the grotto | One girl at the listening stone sees a song; the others ring it on the crystals. She can tell them, or send sparks |
+| **The gate** | Three letters, E, V and A. Each girl stands on her own |
+| **Balo** | No blow lands until all three letters in his court are lit. The dark closes over him once more at half strength |
+| **The mending** | Three stand around him, and the light is whole. Then somebody may pat him |
+
+When a sister is not playing, **E** (or the sign on a touch screen) leaves her light where she is needed: it looks like
+her and does her part. So one or two girls can finish the story too, but never by standing in only one place. The story
+is told on storybook pages that are read aloud. Older saved journeys keep working. The code is in the section
+`THE LIGHT WITH THREE HEARTS`.
+
 ## Playing together
 Up to three sisters can walk in the same wood at the same time, each on her own computer, iPad or phone, as long as
 each has the game open and is online.
@@ -32,6 +51,7 @@ each has the game open and is online.
 - Names float over their heads, arrows at the edge of the screen point to whoever is out of sight, and **B** (the bell
   on a touch screen) calls the others over.
 - A girl who falls can be helped up by a sister who comes to her side.
+- Once the Ember is awake, sisters who stay close hit harder: look for the golden thread between them.
 - Balo is tougher when more of them come, and he does not chase the same one for ever.
 - The journey is kept on the machine of the girl who started it. If the line breaks, the game finds its way back by itself.
 
@@ -96,13 +116,15 @@ device (localStorage) and re-used next time.
 | H / M / P | Photo mode / mute / pause (with all keys, challenge level, and save-and-quit) |
 
 ## The quest
-1. Follow the **lantern trail** from the spawn glade into the wood.
-2. Drive the **moblin camp** from the chest glade in the west; the chest with the **key** will not open
+1. Follow the **pointer** (and the tall light) to the great meadow, and wake the **Ember**.
+2. Free the **Vine** from the ring of thorns just north of it.
+3. Drive the **moblin camp** from the chest glade in the west; the chest with the **key** will not open
    while they are at your back.
-3. Unlock the ancient gate in the north ruins.
-4. Face **Balo, Lord of the Dark Woods**. He is close to invulnerable head-on: make him charge a wall and
-   strike while he is dazed. Below half health he charges twice and rains embers.
-5. Claim the **Triforce of Courage**, then keep wandering if you like.
+4. Ring the song of the **Aurora** by the crystal grotto. The three pieces can be found in any order.
+5. Stand on the three letters before the ancient gate in the north, and unlock it.
+6. Face **Balo, Lord of the Dark Woods**. Light the three letters in his court to tear his dark open, then make him
+   charge a wall and strike while he is dazed. At half strength the dark closes again, and he rains embers.
+7. Stand around him and make the **light whole**, then keep wandering if you like.
 
 ## Around the main road
 - **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the wood at dawn, storms roll through,
