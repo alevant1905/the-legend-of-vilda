@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build docs/index.html, the copy of the game that is safe to share by link.
 
-It is the same game as index.html, with the same drawn Vilda, but without the photograph that the original
+It is the same game as index.html, with the same drawn heroes, but without the photograph that the original
 offers as a second face, and without any notes in the code about a real person. Run it after changing index.html:
 
     python3 tools/make_shared_page.py
@@ -22,7 +22,7 @@ face = re.search(r'const VILDA_FACE_SRC = "(data:image/jpeg;base64,[^"]+)";', sr
 if not face: sys.exit('the face image was not found')
 src = src.replace(face.group(0), 'const VILDA_FACE_SRC = "";')
 rep('  img.src = VILDA_FACE_SRC;\n', '  if (VILDA_FACE_SRC) img.src = VILDA_FACE_SRC;\n')
-rep("const FACE_SRC = [['painted', 'Vilda\\u2019s smile'], ['photo', 'Photo']];", "const FACE_SRC = [['painted', 'Vilda\\u2019s smile']];")
+rep("const FACE_SRC = [['painted', 'Her smile'], ['photo', 'Photo']];", "const FACE_SRC = [['painted', 'Her smile']];")
 
 # ---- no notes about the real person ----
 ABOUT = re.compile(r"IMG_\d|year-old|\b(her|the user's|real|from the|on the|off the|in the) photo(?!graph(ic|s))|\bher (real|actual) |her face in|her portrait|photo's tones|swim cap|photo face patch|the portrait|photo pixels|photo melts|photoX|child leg|child's feet|child skull", re.I)
@@ -51,10 +51,10 @@ src = '\n'.join(out)
 
 # ---- how the link looks when it is sent to someone ----
 i, j = src.index('<title>'), src.index('</title>') + 8
-src = src[:i] + f'''<title>The Legend of Vilda</title>
+src = src[:i] + f'''<title>The Legend of E.V.A.</title>
 <meta name="description" content="A forest adventure to play in the browser, on a computer, iPad or iPhone.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="The Legend of Vilda">
+<meta property="og:title" content="The Legend of E.V.A.">
 <meta property="og:description" content="A forest adventure to play in the browser, on a computer, iPad or iPhone.">
 <meta property="og:url" content="{URL}">
 <meta property="og:image" content="{URL}preview.jpg">
