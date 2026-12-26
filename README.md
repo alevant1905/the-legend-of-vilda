@@ -1,32 +1,102 @@
-# The Legend of Vilda
+# The Legend of E.V.A.
 
-A one-level, Zelda-style action adventure starring Vilda — the hero in the mint Muskoka hoodie.
-Rendered in a **3D, Breath of the Wild-style perspective**: the camera rides over Vilda's shoulder
-so you see her and the world stretching to a foggy horizon.
+A one-level, Zelda-style action adventure starring three sisters, **E**my, **V**ilda and **A**thena. Play as whichever
+one you like. Rendered in a **3D, Breath of the Wild-style perspective**: the camera rides over her shoulder so you
+see her and the world stretching to a foggy horizon.
 
-## Vilda's likeness
-Her **actual face from the photograph** is the character's face: the photo crop is embedded in the
-game and mapped onto the 3D head as a spherical-cap patch of 24k vertex-colored triangles, with
-feathered edges that melt into the skin shell so the boundary is invisible. The patch is color-
-graded at bake time (gamma lift + re-saturation) to compensate for the engine's half-Lambert
-lighting, so her real skin tone, dark brown eyes, straight brows and big open smile survive the
-trip into 3D. Around the photo face: smooth-shaded ellipsoid body in her hoodie's real mint
-color, long wavy dark-chocolate hair built from tapered Catmull-Rom tubes — center-parted scalp
-cap, parted crown sweeps, face-framing falls and S-waved locks down her back — and her white
-sandals. All geometry is smooth-shaded ellipsoids and tubes; no blocky boxes on her.
+## The heroes
+| | Hair | Eyes | Wears |
+|---|---|---|---|
+| **Emy** | Nearly black, long, loose strands at the front | Brown | Sage hoodie, pleated skirt, hoop earrings, slides |
+| **Vilda** | Dark, wavy, shoulder length | Dark brown | Aqua hoodie, cream sandals, blue anklet |
+| **Athena** | Golden brown, long and wavy | Grey-green | Lavender hoodie, shorts, bright socks, clogs |
+
+Each hoodie carries the first letter of her name. Their faces are drawn in code on a canvas and laid over a sculpted
+head, so they need no photographs. They blink, beam when something good happens, turn their heads to things they
+notice, and wave together from the dock on the title screen, each in her own way. All three play the same way; the story uses the name of
+the one you chose. The builder is one function (`buildHero`) and everything that sets a girl apart is in `HEROES`.
 
 Everything (3D art, sound, music) is generated in code with a custom WebGL engine — no external assets, works fully offline.
+
+## The story: the light with three hearts
+Balo, the keeper of the wood, was too proud to be helped. He carried its light alone until it broke into three: the
+**Ember**, the **Vine** and the **Aurora**. Each piece asks for something nobody can do alone.
+
+| Step | What it takes |
+|---|---|
+| **The Ember**, in the great meadow | Three fires burning at the same moment, and kept alight while the dark tries to put them out |
+| **The Vine**, in a ring of thorns | Whoever stands on a round stone holds the thorns apart for the others |
+| **The old key**, in the western glade | The moblins guard the chest |
+| **The Aurora**, by the grotto | One girl at the listening stone sees a song; the others ring it on the crystals. She can tell them, or send sparks |
+| **The gate** | Three letters, E, V and A. Each girl stands on her own |
+| **Balo** | No blow lands until all three letters in his court are lit. The dark closes over him once more at half strength |
+| **The mending** | Three stand around him, and the light is whole. Then somebody may pat him |
+
+When a sister is not playing, **E** (or the sign on a touch screen) leaves her light where she is needed: it looks like
+her and does her part. So one or two girls can finish the story too, but never by standing in only one place. The story
+is told on storybook pages that are read aloud. Older saved journeys keep working. The code is in the section
+`THE LIGHT WITH THREE HEARTS`.
+
+## Playing together
+Up to three sisters can walk in the same wood at the same time, each on her own computer, iPad or phone, as long as
+each has the game open and is online.
+
+1. One of them chooses **Play together** on the title screen, says who she is and starts a journey. She gets a
+   six-letter code, and a link that carries it.
+2. The others open the link, or choose **Play together → Join a sister** and type the code. They can join at any time.
+3. A journey that is already under way can be opened from the pause menu: **Invite your sisters**.
+
+- They fight the same creatures. Keys, weapons, magic, charms, heart containers, lit fires and lanterns count for all
+  of them. Rupees, food and arrows are each girl's own.
+- Names float over their heads, arrows at the edge of the screen point to whoever is out of sight, and **B** (the bell
+  on a touch screen) calls the others over.
+- A girl who falls can be helped up by a sister who comes to her side.
+- Once the Ember is awake, sisters who stay close hit harder: look for the golden thread between them.
+- Balo is tougher when more of them come, and he does not chase the same one for ever.
+- The journey is kept on the machine of the girl who started it. If the line breaks, the game finds its way back by itself.
+
+How it works: the machines are introduced at several public places at once, using only the code: the PeerJS meeting
+server, and the message exchanges named below, where the introduction is encrypted. After that they talk directly to
+each other (WebRTC). Where a router, phone or computer does not allow that, the messages go the long way
+round, through a free public message exchange (EMQX, HiveMQ or Eclipse). They are encrypted with a key made from the code, so the
+exchange cannot read them. Those exchanges are meant for light use and promise nothing, so it is the second choice. If joining fails, the page
+says why, with a line of details in small print. Nobody types messages, and no photographs or names other
+than Emy, Vilda and Athena are sent. Each creature is run by the machine of the nearest player, so dodging and
+blocking never wait for the network. The code is in the section `TOGETHER`.
 
 ## How to play
 Open `index.html` in any web browser (double-click it).
 
+### Sharing it by link, and playing on an iPhone or iPad
+`docs/` holds a copy of the game made for sharing: the same game, with a description and a picture for the link.
+GitHub Pages can serve it: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then the
+branch and the `/docs` folder. The game is then at <https://alevant1905.github.io/the-legend-of-vilda/>.
+
+After changing `index.html`, run `python3 tools/make_shared_page.py` to bring that copy up to date.
+
+iPhones and iPads need a web address like this one, because they do not run a downloaded game file. Open it in
+Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an icon and the whole screen.
+
+| Touch | Action |
+|---|---|
+| Left side of the screen | A stick appears under your thumb. Push it far out to run |
+| Drag on the right side | Look around. Pinch with two fingers to zoom |
+| Sword | Strike; hold to charge a spin |
+| Round arrow / shield | Dodge / hold to block, raise it just in time to parry |
+| Bow | Hold to draw, drag to aim, let go to loose |
+| Sign at the bottom | Use, gather, talk |
+| Small ring / eye / bowl / star / arrows | Lock on / creep / eat / starlight / change weapon |
+| Tap the map | Make it large |
+| Bag / pause | Inventory and journal / pause, sound, challenge, photo mode |
+
+On-screen controls appear with the first touch and step aside when a keyboard or mouse is used.
+A phone can also be played upright: choose **Play upright instead** when it asks to be turned.
+
 ## Create your hero
 Press **ENTER** on the title screen to open the character creator: a slow 3D orbit around your
-hero with live wardrobe controls — skin tone, hair colour, hair style (long wavy / straight /
-short), hoodie colour and face source. The default look is **Vilda**: her real photo face, her
-dark-chocolate wavy hair and her mint hoodie. You can also **upload a photo** to use a real face
-as the hero's face patch, or switch to the painted face. Your look is saved on this device
-(localStorage) and re-used next time.
+hero. Choose **Emy, Vilda or Athena**, then change her skin, hair colour and style, hoodie, cape and face if you like. Each keeps her own look, and **Her own** brings it back. You can
+also **upload a photo** to use as the hero's face; it stays on your device and is not kept. Your look is saved on this
+device (localStorage) and re-used next time.
 
 ## Controls
 | Key | Action |
@@ -41,21 +111,24 @@ as the hero's face patch, or switch to the painted face. Your look is saved on t
 | R (hold, release) | Draw and loose the bow, once found |
 | F | Lock on to the nearest foe |
 | E / Enter | Gather, light, rest, cook, trade |
+| B | Call to your sisters (when playing together) |
 | G | Eat the most sensible thing in the satchel |
 | Q | Starlight, once found |
 | 1 – 6 | Change weapon |
 | I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
-| C | First person, *through Vilda's eyes* |
+| C | First person, *through her eyes* |
 | H / M / P | Photo mode / mute / pause (with all keys, challenge level, and save-and-quit) |
 
 ## The quest
-1. Follow the **lantern trail** from the spawn glade into the wood.
-2. Drive the **moblin camp** from the chest glade in the west; the chest with the **key** will not open
+1. Follow the **pointer** (and the tall light) to the great meadow, and wake the **Ember**.
+2. Free the **Vine** from the ring of thorns just north of it.
+3. Drive the **moblin camp** from the chest glade in the west; the chest with the **key** will not open
    while they are at your back.
-3. Unlock the ancient gate in the north ruins.
-4. Face **Balo, Lord of the Dark Woods**. He is close to invulnerable head-on: make him charge a wall and
-   strike while he is dazed. Below half health he charges twice and rains embers.
-5. Claim the **Triforce of Courage**, then keep wandering if you like.
+4. Ring the song of the **Aurora** by the crystal grotto. The three pieces can be found in any order.
+5. Stand on the three letters before the ancient gate in the north, and unlock it.
+6. Face **Balo, Lord of the Dark Woods**. Light the three letters in his court to tear his dark open, then make him
+   charge a wall and strike while he is dazed. At half strength the dark closes again, and he rains embers.
+7. Stand around him and make the **light whole**, then keep wandering if you like.
 
 ## Around the main road
 - **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the wood at dawn, storms roll through,
@@ -63,7 +136,7 @@ as the hero's face patch, or switch to the painted face. Your look is saved on t
 - **Foes with senses.** They see in a cone, hear running feet, call each other, search when they lose you and
   take turns attacking. Every attack has a readable wind-up. A second camp, a sleeping **Stone Sentinel** by
   the watchtower (its back is its weak side) and night wolves join the octoroks, moblins and bats.
-- **Campfires.** Rest until a chosen hour, cook, and save. If Vilda falls she wakes at the last fire with a
+- **Campfires.** Rest until a chosen hour, cook, and save. If she falls she wakes at the last fire with a
   fifth of her rupees gone.
 - **Foraging and cooking.** Apples, mushrooms, duskberries and night-blooming moonbloom become four dishes
   that heal and lend Might or Swiftness.
@@ -75,12 +148,16 @@ as the hero's face patch, or switch to the painted face. Your look is saved on t
   N begins a new journey.
 
 ## Technical notes
+- **Phones and tablets**: the same wood is built with fewer blades and leaves, distant land uses a coarser index,
+  shadows refresh every other frame, and the 3D resolution follows the measured frame rate. `?lite=1` / `?lite=0` forces either build.
+- **Compact world**: land geometry is indexed and packed tile by tile while it is generated. Loading used to hold close to
+  3 GB in memory and 462 MB on the graphics card; now it is about 70 MB and 174 MB (72 MB on phones), with the same picture.
 - **Time of day and weather** (`ENV`): one solver drives sun and moon direction, key and ambient colour, sky tint,
   fog, wetness and lightning, and every pass reads from it.
 - **Real point lights**: the eight most important lamps, fires and glowing things near the hero light the world.
 - **GPU-side creatures**: meshes are uploaded once and drawn with a matrix instead of being rebuilt on the CPU
   every frame, so assembling a frame takes about 2 ms instead of 17 and uploads 0.3 MB instead of about 21.
-- **Jointed bodies**: moblins, bats, wolves, the Sentinel, Balo and Vilda move their limbs from their own state.
+- **Jointed bodies**: moblins, bats, wolves, the Sentinel, Balo and the heroes move their limbs from their own state.
 - Single self-contained `index.html` — custom WebGL renderer: rolling-hill terrain, low-poly trees/rocks/ruins,
   animated water shader, directional + hemisphere lighting, distance fog.
 - Organic character geometry: smooth ellipsoids, tapered Catmull-Rom tube hair, per-vertex painted face colors.
@@ -91,7 +168,7 @@ as the hero's face patch, or switch to the painted face. Your look is saved on t
 - Graphics pipeline (the "hyper-realistic" pass):
   - **Sun shadow mapping** — a 1024² ortho light camera follows the player; light-space depth is
     packed into an RGBA8 color texture (WebGL1-safe) and sampled with 3×3 PCF + normal-offset bias,
-    so trees, Vilda, monsters and ruins all cast real directional shadows.
+    so trees, heroes, monsters and ruins all cast real directional shadows.
   - **Procedural triplanar surface detail** — a seamless value-noise FBM texture is sampled
     triplanarly per material (patchy grass, mottled foliage, striped bark, speckled stone),
     gated by a material code packed in the vertex alpha channel.
@@ -141,5 +218,6 @@ as the hero's face patch, or switch to the painted face. Your look is saved on t
 - The lantern trail is carved into the map grid, so terrain, minimap and pathing all know about it.
 - Debug URL params for testing: `?autostart=1&x=<tile>&y=<tile>&front=1&camdist=<n>&yaw=<rad>&god=1&dbg=1&look=painted&style=short&skin=r,g,b&hair=r,g,b&hood=r,g,b&creator=1&inv=1`.
 - Camera-relative movement and a smooth over-the-shoulder follow camera; press **C** for first-person.
+  A trunk, a crown or anybody standing between the lens and her is seen through along the line of sight.
 - Original WebAudio soundtrack (D dorian loop) + synthesized sound effects.
 - Value-noise-generated forest, hand-placed paths, clearings, pond and boss arena.
