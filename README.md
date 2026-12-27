@@ -11,12 +11,13 @@ see her and the world stretching to a foggy horizon.
 | **Vilda** | Dark, wavy, shoulder length | Dark brown | Aqua hoodie, cream sandals, blue anklet |
 | **Athena** | Golden brown, long and wavy | Grey-green | Lavender hoodie, shorts, bright socks, clogs |
 
-Each hoodie carries the first letter of her name. Their faces are drawn in code on a canvas and laid over a sculpted
-head, so they need no photographs. They blink, beam when something good happens, turn their heads to things they
-notice, and wave together from the dock on the title screen, each in her own way. All three play the same way; the story uses the name of
-the one you chose. The builder is one function (`buildHero`) and everything that sets a girl apart is in `HEROES`.
+Each hoodie carries the first letter of her name. Their heads are modelled in code the way one works in clay: skull, jaw,
+cheeks, a nose with bridge and wings, lids over real eyeballs, lips, teeth of their own, ears. Skin, freckles and brows are
+painted hair by hair, and every lock is a ribbon of strands. There are no photographs in the game. They blink, laugh when
+something good happens, look at whoever is near, and wave together from the dock on the title screen, each in her own way. All three play the same way; the story uses the name of
+the one you chose. The builder is `buildHero` (with `sculptHead` and `paintFace`), and everything that sets a girl apart is in `HEROES`.
 
-The 3D art and the music are generated in code with a custom WebGL engine; the voices are recordings kept inside the same file. No external assets, works fully offline.
+The shapes and the music are made in code with a custom WebGL 2 engine; the surfaces of the wood are photo scans and the voices are recordings, all kept inside the same file. Nothing is loaded from elsewhere, so it works fully offline.
 
 ## The story: the light with three hearts
 Balo, the keeper of the wood, was too proud to be helped. He carried its light alone until it broke into three: the
@@ -161,6 +162,12 @@ device (localStorage) and re-used next time.
 - **The camera and the album.** Eighteen animals can be photographed, each with a true fact and its own voice. Turned round, it
   takes a picture of everybody together after three seconds. Pictures stay on the device.
 - **Frogs** sit on the lily pads. They hop off when somebody comes too close without creeping.
+- **The rope swing** hangs from an old willow on the south bank of the pond. Hold forward to swing higher, let go with the jump
+  key, and the splash is measured in metres. One girl at a time; the others can watch.
+- **Skipping stones.** Flat stones lie all along the waterline. Take one, and throw when the needle is in the middle.
+- **Marshmallows.** Any lit campfire will toast one: white, cream, gold, brown, black. A golden one mends two hearts and is
+  shared with sisters who are close by.
+- **Fireflies in a jar.** After dark, seven of them give enough light to walk by. In the morning they fly home.
 
 ## The riddle book
 Every keeper has a character, a voice and riddles of her or his own: forty-seven in all. A wrong answer is struck out and gets a
@@ -168,6 +175,13 @@ hint; the loudspeaker (or R) says everything again. Keepers stay where they are,
 has not solved on that device yet. The questions are in `BOOK`, one block per keeper: `q` the question, `a` three answers with the
 right one first, `h` the hint, `y` what is printed when it is solved. A new or changed question needs a new recording to be heard;
 without one it is only written.
+
+## Surfaces and leaves, and where they come from
+| | |
+|---|---|
+| Ground, bark, rock, wood, thatch, castle stone | Photo scans by [Poly Haven](https://polyhaven.com), CC0: forrest_ground_01, forest_leaves_02, forest_leaves_03, forest_ground_04, bark_brown_02, pine_bark, mossy_rock, rock_boulder_dry, rough_wood, ganges_river_pebbles, reed_roof_04, castle_wall_slates |
+| Leaves | Photographed leaves by [ambientCG](https://ambientcg.com), CC0, set along twigs for this game: beech, hornbeam, hazel, oak, maple, fir, chervil, geranium, ivy |
+| Sky | kloofendal_48d_partly_cloudy_puresky by Poly Haven, CC0 |
 
 ## Voices and where they come from
 | | |
@@ -212,11 +226,12 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
 - **Living sward**: up to 160,000 separate blades of grass around the lens, drawn as copies of one tuft. They bend with
   the gusts and lie down under feet; only tiles that come into view are sown again.
 - **Fur**: animals are drawn several times over, a hair's breadth further out each time. Eyes, teeth and claws stay bare.
-- **Light of the day**: the exposure opens by day and closes at night, and ponds mirror the trees on the far bank.
+- **Light of the day**: colours are worked out in linear light, with a sun and a sky in natural proportion; the exposure opens by day and closes at night.
+- **The pond** is a mirror: the wood is drawn once more upside down into a small picture, bent by the ripples. At the bank one sees the bottom.
+- **Nearest first**: the land is drawn from front to back, so what stands behind a bush costs nothing.
 - **A lighter picture when needed**: phones trade resolution, computers step down sharpness, then grass and fur.
 - Single self-contained `index.html` — custom WebGL renderer: rolling-hill terrain, low-poly trees/rocks/ruins,
   animated water shader, directional + hemisphere lighting, distance fog.
-- Organic character geometry: smooth ellipsoids, tapered Catmull-Rom tube hair, per-vertex painted face colors.
 - Character creator + inventory share one `LOOK` object that drives every vertex colour, hair style
   and the photo-face patch; looks persist via localStorage.
 - Custom faces: the creator's "Upload photo…" crops any portrait into the same 420×502 face texture
@@ -241,8 +256,6 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
   - **Bump-mapped micro-normals** — every opaque surface finite-differences a high-frequency height
     field along its tangents, so ground, bark, stone and foliage catch light with real micro-relief
     instead of looking flat/plastic.
-  - **Real water** — the pond uses animated ripple normals, a Fresnel sky reflection, sun sparkle and
-    swell shading; reeds and cattails line the shoreline.
   - **Living meadow** — sparse grass tufts, wildflowers and a field of ambient drifting pollen/firefly
     motes give the air depth and the ground life.
   - **God rays** — a radial-blur pass toward the sun adds volumetric light shafts through the canopy.
@@ -256,19 +269,11 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
     cattails build a natural multi-layer woods instead of bare tiles.
   - Device-pixel-resolution buffers (crisp on high-DPI displays), cool/warm rim lighting,
     screen-space vignette, fog and an animated water shader.
-- **Photoreal material pass (the "real life" layer)** — the game now carries five scanned, CC0-licensed
-  PBR texture sets from Poly Haven (`forest_floor`, `leafy_grass`, `chinese_cedar_bark`,
-  `rock_boulder_cracked`, `forest_leaves_02`), each with a photographic albedo map and a tangent-space
-  normal map, embedded as base64 JPEGs so the file stays single-and-offline (~2.4 MB total).
-  They are sampled **triplanarly** (three blended projections, weights from the surface normal), so
-  ground, bark, stone and foliage get real photographic colour *and* real normal-mapped micro-relief;
-  ground blends leaf-litter and grass through a macro noise mask. A **real sky** (the HDRI
-  `kloofendal_48d_partly_cloudy_puresky`, tone-mapped to equirectangular) replaces the procedural sky:
-  clouds, horizon and sun are photographic; the same texture drives **image-based ambient light**
-  (sky above, ground bounce below), the **water's reflection**, and the **distance fog colour**, which is
-  sampled per-frame from the real horizon at the camera's yaw. The sky photograph turns with the game's sun,
-  so cast shadows agree with the bright side of the clouds at every hour. Textures fade in over ~1 s
-  (`uPHMix`) so the world transitions stylized → photographic without a pop.
+- **Scanned materials**: twelve surfaces with colour, relief and height, and four sheets of leaf twigs, in WebGL 2 texture arrays
+  (`MATS`). A map of the wood (`splat`) says how much path, leaf shade, shore and shelter there is at every spot, and the materials
+  creep into each other through their own relief, so nothing ends at the edge of a tile. The land, the pond and everybody alive
+  have a light model each: `LAND_MAIN`, `WATER_MAIN`, `CHAR_MAIN`. Where there is no WebGL 2 the older, painted look is used
+  (`?gl1=1` shows it). A **real sky** gives clouds, horizon, ambient light and the colour of the distance, and turns with the sun.
 - The lantern trail is carved into the map grid, so terrain, minimap and pathing all know about it.
 - Debug URL params for testing: `?autostart=1&x=<tile>&y=<tile>&front=1&camdist=<n>&yaw=<rad>&god=1&dbg=1&look=painted&style=short&skin=r,g,b&hair=r,g,b&hood=r,g,b&creator=1&inv=1`.
 - Camera-relative movement and a smooth over-the-shoulder follow camera; press **C** for first-person.
