@@ -157,7 +157,13 @@ device (localStorage) and re-used next time.
 - **Real point lights**: the eight most important lamps, fires and glowing things near the hero light the world.
 - **GPU-side creatures**: meshes are uploaded once and drawn with a matrix instead of being rebuilt on the CPU
   every frame, so assembling a frame takes about 2 ms instead of 17 and uploads 0.3 MB instead of about 21.
-- **Jointed bodies**: moblins, bats, wolves, the Sentinel, Balo and the heroes move their limbs from their own state.
+- **Jointed bodies**: moblins, bats, wolves, the Sentinel, Balo and the heroes move their limbs from their own state. The girls' knees and
+  elbows bend in the vertex shader; steps are as long as a child's, and hands reach for the sword, shield or bow.
+- **Living sward**: up to 160,000 separate blades of grass around the lens, drawn as copies of one tuft. They bend with
+  the gusts and lie down under feet; only tiles that come into view are sown again.
+- **Fur**: animals are drawn several times over, a hair's breadth further out each time. Eyes, teeth and claws stay bare.
+- **Light of the day**: the exposure opens by day and closes at night, and ponds mirror the trees on the far bank.
+- **A lighter picture when needed**: phones trade resolution, computers step down sharpness, then grass and fur.
 - Single self-contained `index.html` — custom WebGL renderer: rolling-hill terrain, low-poly trees/rocks/ruins,
   animated water shader, directional + hemisphere lighting, distance fog.
 - Organic character geometry: smooth ellipsoids, tapered Catmull-Rom tube hair, per-vertex painted face colors.
@@ -213,8 +219,6 @@ device (localStorage) and re-used next time.
   sampled per-frame from the real horizon at the camera's yaw. The sky photograph turns with the game's sun,
   so cast shadows agree with the bright side of the clouds at every hour. Textures fade in over ~1 s
   (`uPHMix`) so the world transitions stylized → photographic without a pop.
-- Honest ceiling: materials, lighting and sky are photographic now; tree *silhouettes* are still stylized
-  low-poly blobs/cones. Replacing them with alpha-tested leaf-card geometry is the next realism step.
 - The lantern trail is carved into the map grid, so terrain, minimap and pathing all know about it.
 - Debug URL params for testing: `?autostart=1&x=<tile>&y=<tile>&front=1&camdist=<n>&yaw=<rad>&god=1&dbg=1&look=painted&style=short&skin=r,g,b&hair=r,g,b&hood=r,g,b&creator=1&inv=1`.
 - Camera-relative movement and a smooth over-the-shoulder follow camera; press **C** for first-person.
