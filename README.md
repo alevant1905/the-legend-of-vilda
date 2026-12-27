@@ -82,7 +82,9 @@ Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an
 | Left side of the screen | A stick appears under your thumb. Push it far out to run |
 | Drag on the right side | Look around. Pinch with two fingers to zoom |
 | Sword | Strike; hold to charge a spin |
+| Arrow pointing up | Jump, or leap in the saddle |
 | Round arrow / shield | Dodge / hold to block, raise it just in time to parry |
+| Little face / bell | Dance, sit, laugh, wave / call the pony and your sisters |
 | Bow | Hold to draw, drag to aim, let go to loose |
 | Sign at the bottom | Use, gather, talk |
 | Small ring / eye / bowl / star / arrows | Lock on / creep / eat / starlight / change weapon |
@@ -105,13 +107,15 @@ device (localStorage) and re-used next time.
 | Shift | Run (uses stamina) |
 | V | Creep: harder to see and hear, and sneak strikes do 2.5× damage |
 | Mouse / scroll wheel | Look around / zoom. Click once to capture the mouse, Esc to let go; dragging works too |
-| Left click / Z / J / Space | Strike. Three in a row make a combo; **hold** to charge a spin |
+| Space | Jump. In the saddle: leap |
+| Left click / Z / J | Strike. Three in a row make a combo; **hold** to charge a spin |
 | X / L | Dodge. A dodge at the last moment slows time for a flurry |
 | Right mouse / K | Raise the shield. Raise it just as a blow lands to **parry** |
 | R (hold, release) | Draw and loose the bow, once found |
 | F | Lock on to the nearest foe |
-| E / Enter | Gather, light, rest, cook, trade |
-| B | Call to your sisters (when playing together) |
+| E / Enter | Gather, light, rest, cook, trade, ride, play, high five |
+| B | Call: your pony comes, and sisters hear it |
+| T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave |
 | G | Eat the most sensible thing in the satchel |
 | Q | Starlight, once found |
 | 1 – 6 | Change weapon |
@@ -129,6 +133,25 @@ device (localStorage) and re-used next time.
 6. Face **Balo, Lord of the Dark Woods**. Light the three letters in his court to tear his dark open, then make him
    charge a wall and strike while he is dazed. At half strength the dark closes again, and he rains embers.
 7. Stand around him and make the **light whole**, then keep wandering if you like.
+
+## For the fun of it
+- **Ponies.** Three graze in a paddock east of Tolla's fire, one for each sister. An apple makes a friend, and then she gets a
+  name. She carries her girl at a gallop, leaps rails and rocks, scatters small foes, waits where she is left and comes when
+  called. Ponies do not go into the castle or the water.
+- **Swimming.** The pond can be swum in. Five moon pearls lie where the water shines. Clothes stay wet for a while.
+- **Jumping**, also over the shockwaves Balo sends along the ground.
+- **Dancing and the rest.** Sisters see each other dance, turn cartwheels, laugh and sit. Sitting by a lit fire mends hearts
+  slowly. Two sisters side by side can **high five**, which does both good.
+- **The maypole**, between Tolla's fire and the paddock, has four games. Nothing bites while one is on:
+
+| Game | |
+|---|---|
+| The ring race | Twice round through fourteen rings, on foot or in the saddle. Ribbons for good times |
+| Butterfly dash | As many as you can in a minute. Some fly high: jump |
+| Tag | For two or three. Do not be IT when the bell rings after ninety seconds |
+| Hide and seek | For two or three. One counts to twenty with her eyes shut; names, arrows and map dots disappear, and whoever hides giggles now and then |
+
+  Best times are kept on the device. The code is in the sections `PONIES` and `FOR THE FUN OF IT`.
 
 ## Around the main road
 - **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the wood at dawn, storms roll through,
