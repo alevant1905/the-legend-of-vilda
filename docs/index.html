@@ -214,6 +214,10 @@
   #tale p{ margin:0 auto 12px; font-size:18.5px; line-height:1.5; max-width:470px; } #tale .dots{ font-size:12px; letter-spacing:4px; color:#a8823e; margin-bottom:8px; }
   #tale .btn{ color:#fff6dd; background:#6b4a1c; border-color:#4a3210; } #tale .btn.big{ width:auto; min-width:210px; min-height:44px; padding:10px 24px; font-size:17px; margin:0; } #tale .btn.skip{ background:none; border:none; color:#8a6a34; margin-left:10px; min-height:44px; }
   @media (max-height:520px){ #tale{ padding:10px 22px; } #tale svg{ width:130px; } #tale h2{ font-size:19px; margin:5px 0 4px; } #tale p{ font-size:15.5px; line-height:1.38; margin-bottom:7px; } }
+  #btnTv{ position:fixed; right:26px; bottom:104px; z-index:5; font-size:17px; padding:11px 20px; border-radius:12px; background:rgba(18,20,12,0.82); } #btnTv small{ display:block; font-size:12px; color:#c6b98c; margin-top:2px; }
+  #tv{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:30; width:min(560px,92vw); max-height:94vh; overflow:auto; text-align:center; padding:18px 24px; border-radius:18px; background:linear-gradient(rgba(24,22,12,.97),rgba(10,9,5,.98)); border:1.5px solid rgba(216,180,90,.7); color:#f4ecd2; font-family:Georgia,serif; }
+  #tv.hidden{ display:none; } #tv h2{ margin:2px 0 10px; color:#ffd982; letter-spacing:.08em; } #tv p{ margin:7px 0; } #tv p.step{ font-size:16px; text-align:left; } #tv canvas.qr{ position:static; display:block; margin-left:auto !important; margin-right:auto !important; width:min(36vh,240px); height:min(36vh,240px); image-rendering:pixelated; border-radius:8px; margin:6px 0 0; } #tv p.code{ font:bold 34px Georgia,serif; letter-spacing:.18em; margin:2px 0; color:#fff6dd; } #tv p.note{ font-size:13.5px; color:#c6b98c; }
+  body.tv #dlg{ font-size:1.12em; } 
   #btnTog{ position:fixed; right:26px; bottom:26px; z-index:5; font-size:17px; padding:11px 20px; border-radius:12px; background:rgba(18,20,12,0.82); } #btnTog small{ display:block; font-size:12px; color:#c6b98c; margin-top:2px; }
   #boot{ position:fixed; inset:0; z-index:30; background:#05070c; color:#e8b84a; font-family:Georgia,serif; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; transition:opacity .5s; pointer-events:none; }
   #boot b{ font-size:clamp(22px,5vmin,40px); letter-spacing:3px; } #boot span{ color:#b9d4b9; font-style:italic; font-size:16px; }
@@ -292,6 +296,7 @@
     <div id="dlgChoices"></div>
     <div class="hint" id="dlgHint"></div>
   </div>
+  <button id="btnTv" class="btn hidden">Play on the TV<small>a phone is the controller (U)</small></button>
   <button id="btnTog" class="btn hidden">Play together<small>each on her own machine (T)</small></button>
   <div id="coop" class="panel hidden"></div>
   <div id="tale" class="hidden" role="dialog" aria-label="The story"></div>
@@ -386,7 +391,7 @@ const LITE = (() => {
 })();
 const SAFE = { l: 0, t: 0, r: 0, b: 0 };       // notch, rounded corners, home bar
 let touchUI = LITE;                             // on-screen controls: on with the first touch, off with the first key or mouse click
-const K = (kb, tc) => touchUI ? tc : kb;        // every sign names the control she is actually using
+const K = (kb, tc) => touchUI || typeof RC !== 'undefined' && RC.links.size ? tc : kb;        // every sign names the control she is actually using
 const QL = LITE ? { lod: 13, grass: 18, shadowR: 22, scale: 1 } : { lod: 1e9, grass: 0, shadowR: 34, scale: 1.5 };
 const glc = document.getElementById('gl');
 const huc = document.getElementById('hud');
@@ -11169,7 +11174,7 @@ function drawHUD(t){
     const pulseO = (Math.sin(t * 3) + 1) * 0.5;
     hud.font = 'bold 17px Georgia';
     hud.fillStyle = 'rgba(230,200,170,' + (0.4 + pulseO * 0.6) + ')';
-    if (!touchUI){ hud.fillText('Press ENTER to wake by the last fire', VW / 2, VH / 2 + 72);
+    if (!touchUI && !rcCount()){ hud.fillText('Press ENTER to wake by the last fire', VW / 2, VH / 2 + 72);
     hud.font = 'italic 14px Georgia'; hud.fillStyle = 'rgba(200,180,160,0.7)'; hud.fillText('ESC — title', VW / 2, VH / 2 + 98); }
     hud.textAlign = 'left';
   }
@@ -11211,7 +11216,7 @@ function drawHUD(t){
       ['I / TAB', 'satchel and journal'], ['C', 'through her eyes'], ['H  ·  M', 'photo mode  ·  sound'],
       ['T, in play', 'dance, sit, laugh, wave'], ['O', 'camera'],
     ];
-    keys.push(['B', COOP.on ? 'your sisters, and the code' : 'invite your sisters']);
+    keys.push(['B', COOP.on ? 'your sisters, and the code' : 'invite your sisters'], ['U', 'TV, phone controller']);
     const rowH = (ph - 170) / 6;
     for (let i = 0; i < keys.length; i++){
       const kx = VW / 2 + (i % 3 - 1) * pw * 0.315, ky = py + 104 + ((i / 3) | 0) * rowH;
@@ -11346,9 +11351,9 @@ function drawTitle(t){
   hud.font = 'bold ' + Math.round(21 * s) + 'px Georgia';
   hud.fillStyle = 'rgba(255,232,158,' + (0.55 + pulse * 0.45).toFixed(2) + ')';
   const sv = titleSave();
-  hud.fillText(sv ? 'Press ENTER to continue  ·  day ' + sv.env.dayN + ', ' + clock(sv.env.tod) : 'Press ENTER to choose your hero', cxm, VH * 0.885);
-  if (sv){ hud.font = Math.round(15 * s) + 'px Georgia'; hud.fillStyle = 'rgba(214,222,207,0.85)'; hud.fillText('N — begin a new journey', cxm, VH * 0.885 + 27 * s); }
-  $id('btnTog').classList.toggle('hidden', !!COOP.panel);
+  if (!rcCount()) hud.fillText(sv ? 'Press ENTER to continue  ·  day ' + sv.env.dayN + ', ' + clock(sv.env.tod) : 'Press ENTER to choose your hero', cxm, VH * 0.885);
+  if (sv && !rcCount()){ hud.font = Math.round(15 * s) + 'px Georgia'; hud.fillStyle = 'rgba(214,222,207,0.85)'; hud.fillText('N — begin a new journey', cxm, VH * 0.885 + 27 * s); }
+  $id('btnTog').classList.toggle('hidden', !!COOP.panel || !!rcCount()); $id('btnTv').classList.toggle('hidden', !!COOP.panel || !!rcCount() || touchUI || !tvEl.classList.contains('hidden'));
   hud.restore();
   hud.textAlign = 'left';
 }
@@ -11403,7 +11408,7 @@ function drawWinAt(t){
   hud.font = 'bold 20px Georgia';
   const pulse2 = (Math.sin(t * 3) + 1) * 0.5;
   hud.fillStyle = 'rgba(255,230,150,' + (0.5 + pulse2 * 0.5) + ')';
-  if (!touchUI) hud.fillText('Press ENTER to keep wandering the wood   ·   ESC for the title', VW / 2, 390);
+  if (!touchUI && !rcCount()) hud.fillText('Press ENTER to keep wandering the wood   ·   ESC for the title', VW / 2, 390);
   /* cont98: gilded corner filigree framing the whole screen */
   hud.lineWidth = 1.5;
   const inset = 26, cl = 54;
@@ -11466,6 +11471,8 @@ function onPress(code){
   if (code === 'KeyM'){ AU.muted = !AU.muted; if (AU.muted) Speak.stop(); if (AU.master) AU.master.gain.value = AU.muted ? 0 : 0.30; toast(AU.muted ? 'Sound off' : 'Sound on'); return; }
   /* cont100: photo mode — H wipes the whole HUD (hearts, minimap, quest line, toasts) so Vilda's
      journeys can be photographed clean, then brings it all back. */
+  if (!tvEl.classList.contains('hidden') && (code === 'Escape' || code === 'Enter')){ rcClose(); return; }
+  if (code === 'KeyU' && !COOP.panel && !touchUI && ['title', 'play', 'pause'].includes(gameState)){ rcOpen(); return; }
   if (code === 'KeyH' && (gameState === 'play' || gameState === 'pause')){
     shotMode = !shotMode;
     huc.style.display = shotMode ? 'none' : '';
@@ -13770,16 +13777,16 @@ let noLock = false, everLocked = false;     // some browsers and frames refuse t
 const regrab = () => { if (everLocked && gameState === 'play') setTimeout(() => { if (wantsLock()) grabMouse(); }, 60); };
 const wantsLock = () => gameState === 'play' && !emoOpen && !SNAP.open && !taleOpen && !dlgOpen && !invOpen && !shotMode;
 function grabMouse(){
-  if (touchUI || noLock || document.pointerLockElement === huc || !huc.requestPointerLock) return;
+  if (touchUI || noLock || rcCount() || document.pointerLockElement === huc || !huc.requestPointerLock) return;
   try { const p = huc.requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = !everLocked; }); } catch (e){ noLock = !everLocked; }
 }
 document.addEventListener('pointerlockerror', () => { noLock = !everLocked; });
 document.addEventListener('pointerlockchange', () => {
   mouseL = mouseR = dragging = false; if (document.pointerLockElement) everLocked = true;
   // Esc frees the mouse before the game ever sees the key, so treat losing it mid-play as a pause
-  if (!document.pointerLockElement && wantsLock()) gameState = 'pause';
+  if (!document.pointerLockElement && wantsLock() && !rcCount()) gameState = 'pause';
 });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseL = mouseR = dragging = false; if (wantsLock() && !window.__DBG_RUN) gameState = 'pause'; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseL = mouseR = dragging = false; if (wantsLock() && !window.__DBG_RUN && !rcCount()) gameState = 'pause'; });
 huc.addEventListener('contextmenu', e => e.preventDefault());
 huc.addEventListener('mousedown', e => {
   AU.init(); if (AU.ac && AU.ac.state === 'suspended') AU.ac.resume();
@@ -13839,7 +13846,7 @@ function frame(now){
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // clamp: clock jumps must never inflate timers
   last = now; camDt = dt;
   const t = now / 1000;
-  syncTouch(); if (LATER.size && DBG_FRAME_CT > 4 && !(DBG_FRAME_CT % 3)){ const [k, f] = LATER.entries().next().value; LATER.delete(k); f(); }
+  syncTouch(); rcTick(); if (LATER.size && DBG_FRAME_CT > 4 && !(DBG_FRAME_CT % 3)){ const [k, f] = LATER.entries().next().value; LATER.delete(k); f(); }
   if (DBG_NO_PH) PHMIX = 0;
   if (PHMIX < 1){
     if (!PH_T0) PH_T0 = now;
@@ -14279,9 +14286,9 @@ function syncTouch(){
       $id('tLock').classList.toggle('on', !!P.lock); $id('tCreep').classList.toggle('on', P.sneak);
     }
   }
-  if (gameState !== 'title') $id('btnTog').classList.add('hidden');
+  if (gameState !== 'title' || rcCount()){ $id('btnTog').classList.add('hidden'); $id('btnTv').classList.add('hidden'); }
   // title, pause, falling and winning get real buttons
-  const st = touchUI && !shotMode && !invOpen && !COOP.panel && ['title', 'pause', 'over', 'win'].includes(gameState) ? gameState : '';
+  const st = (touchUI || rcCount()) && !shotMode && !invOpen && !COOP.panel && ['title', 'pause', 'over', 'win'].includes(gameState) ? gameState : '';
   const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson + COOP.on + COOP.mates.size : '');
   if (ms !== menuSig){
     menuSig = ms; tMenuEl.className = st ? 'm-' + st : 'hidden'; tMenuEl.innerHTML = '';
@@ -14529,6 +14536,8 @@ function coHear(L, raw){
   let m = coRead(raw);
   if (m.k === 'part'){ const q = L.parts[m.id] || (L.parts[m.id] = []); q[m.i] = decodeURIComponent(escape(atob(m.d))); if (q.filter(x => x !== undefined).length < m.n) return; delete L.parts[m.id]; m = coRead(q.join('')); }
   if (m.k === 'ping') return;
+  if (m.k === 'rc'){ rcHear(L, m); return; }
+  if (L.pad) return;
   if (COOP.host){
     if (m.k === 'hi'){ if (!L.id) coWelcome(L, m); return; }
     if (!L.id) return;
@@ -14544,18 +14553,126 @@ function coHear(L, raw){
 /* a road is open: say who is there, and give up looking for others */
 function coPick(L){ if (COOP.picked || COOP.state !== 'calling'){ setTimeout(() => coLost(L), 0); return; } COOP.picked = L; coSend(L, { k: 'hi', v: CO_PROTO, hero: LOOK.hero, look: myLook(), back: COOP.back ? COOP.me : '' }); }
 const coLinkOf = id => { for (const L of COOP.links.values()) if (L.id === id && L.open) return L; return null; };
-function coAll(m, fast, but){ if (m.to && COOP.host){ const L = coLinkOf(m.to); if (L) coSend(L, m, fast); return; } for (const L of COOP.links.values()) if (L.open && L.id && L.id !== but) coSend(L, m, fast); }
+function coAll(m, fast, but){ if (m.to && COOP.host){ const L = coLinkOf(m.to); if (L) coSend(L, m, fast); return; } for (const L of COOP.links.values()) if (L.open && L.id && !L.pad && L.id !== but) coSend(L, m, fast); }
 function coPost(m, fast){ m.from = COOP.me; coAll(m, fast); }
 function coLost(L, why){
   if (!COOP.links.has(L.cid)) return; COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){}
+  if (L.pad){ rcGone(L); return; }
   if (COOP.host){ if (L.id) coGone(L.id, 'lost'); return; }
   if (L.id && COOP.on) coAdrift(); else if (COOP.state === 'calling'){ if (why === 'blocked') COOP.blocked = true; if (COOP.picked === L){ COOP.picked = null; coopFail('path'); } }
+}
+
+/* ================================================================================
+   PLAY ON THE TV: the computer draws the wood (and casts it to the television), a phone is the controller.
+   The phone is a small page of its own (pad.html). It finds this game with the same six letters that sisters use.
+   ================================================================================ */
+const PAD_V = 1;
+const RC = { on: false, ready: false, note: '', code: '', links: new Set(), sendT: 0, sig: '', beat: 0, was: '', lock: null };
+const RC_KEYS = ['KeyE', 'KeyZ', 'Space', 'KeyK', 'KeyX', 'KeyR', 'KeyF', 'KeyB', 'KeyI', 'KeyT', 'KeyV', 'KeyG', 'KeyQ', 'KeyC', 'Escape', 'Enter', 'KeyN', 'KeyP'];      // and 'swap', the next weapon
+const rcCount = () => RC.links.size;
+
+/* ---------------- a square the phone's camera can read (QR, version 4, level L, one block) ---------------- */
+function qrMatrix(text){
+  const N = 33, data = 80, ecc = 20, bytes = new TextEncoder().encode(text); if (bytes.length > 78) return null;
+  const bits = []; const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >> i) & 1); }; put(4, 4); put(bytes.length, 8); for (const b of bytes) put(b, 8); put(0, Math.min(4, data * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+  const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(''), 2)); for (let p = 0; cw.length < data; p++) cw.push(p % 2 ? 0x11 : 0xEC);
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--){ z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  const gen = new Array(ecc).fill(0); gen[ecc - 1] = 1; let root = 1; for (let i = 0; i < ecc; i++){ for (let j = 0; j < ecc; j++){ gen[j] = mul(gen[j], root); if (j + 1 < ecc) gen[j] ^= gen[j + 1]; } root = mul(root, 2); }
+  const rem = new Array(ecc).fill(0); for (const b of cw){ const f = b ^ rem.shift(); rem.push(0); gen.forEach((c, i) => { rem[i] ^= mul(c, f); }); } const all = cw.concat(rem);
+  const M = [...Array(N)].map(() => new Array(N).fill(0)), F = [...Array(N)].map(() => new Array(N).fill(false)), set = (x, y, v) => { if (x >= 0 && y >= 0 && x < N && y < N){ M[y][x] = v ? 1 : 0; F[y][x] = true; } };
+  for (let i = 0; i < N; i++){ set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  for (const [cx, cy] of [[3, 3], [N - 4, 3], [3, N - 4]]) for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++){ const d = Math.max(Math.abs(dx), Math.abs(dy)); set(cx + dx, cy + dy, d !== 2 && d !== 4); }
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(26 + dx, 26 + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  const fmt = (() => { const d = 1 << 3 | 0; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); return (d << 10 | r) ^ 0x5412; })(), bit = i => (fmt >>> i) & 1;
+  for (let i = 0; i <= 5; i++) set(8, i, bit(i)); set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i)); for (let i = 0; i < 8; i++) set(N - 1 - i, 8, bit(i)); for (let i = 8; i < 15; i++) set(8, N - 15 + i, bit(i)); set(8, N - 8, 1);
+  let k = 0; for (let right = N - 1; right >= 1; right -= 2){ if (right === 6) right = 5; for (let v = 0; v < N; v++) for (let j = 0; j < 2; j++){ const x = right - j, up = ((right + 1) & 2) === 0, y = up ? N - 1 - v : v; if (F[y][x]) continue; let b = k < all.length * 8 ? (all[k >> 3] >>> (7 - (k & 7))) & 1 : 0; k++; if ((x + y) % 2 === 0) b ^= 1; M[y][x] = b; } }
+  return M;
+}
+function qrDraw(cv, text){ const M = qrMatrix(text); if (!M) return false; const n = M.length + 8, s = 8; cv.width = cv.height = n * s; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n * s, n * s); g.fillStyle = '#000'; M.forEach((row, y) => row.forEach((v, x) => { if (v) g.fillRect((x + 4) * s, (y + 4) * s, s, s); })); return true; }
+
+/* ---------------- the panel on the big screen ---------------- */
+const tvEl = document.createElement('div'); tvEl.id = 'tv'; tvEl.className = 'panel hidden'; document.body.appendChild(tvEl);
+const rcBase = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^\/]*$/, '') : CO_PAGE;
+const rcLink = () => rcBase() + 'pad.html#' + RC.code;
+/* nobody touches the computer while the phone plays: ask it not to doze off */
+function rcAwake(){ if (rcCount() && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { RC.lock = l; }).catch(() => {}); else if (!rcCount() && RC.lock){ RC.lock.release().catch(() => {}); RC.lock = null; } }
+document.addEventListener('visibilitychange', rcAwake);
+function rcPanel(){
+  if (tvEl.classList.contains('hidden')) return; tvEl.innerHTML = ''; const add = (tag, cls, txt, to) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; (to || tvEl).appendChild(e); return e; };
+  add('h2', '', 'PLAY ON THE TV'); add('p', 'step', '1. Put this game on the TV: in Chrome, open the \u22ee menu, choose Cast (it may be under \u201cCast, save, and share\u201d), and pick the TV.');
+  add('p', 'step', '2. Point the iPhone\u2019s camera at this square, and tap the link it shows.');
+  if (RC.ready){ const cv = add('canvas', 'qr'); if (!qrDraw(cv, rcLink())) cv.remove(); add('p', 'code', coShow(RC.code)); add('p', 'note', 'or open ' + rcBase().replace(/^https?:\/\//, '') + 'pad.html and type the code'); }
+  else add('p', 'note', RC.note || 'Getting a code\u2026');
+  add('p', 'note', rcCount() ? 'The phone is connected!' : 'Waiting for the phone\u2026');
+  const b = add('button', 'btn', rcCount() ? 'Play' : 'Close'); b.addEventListener('click', () => rcClose());
+}
+function rcHosting(){ return COOP.on ? COOP.host : COOP.host && RC.on; }
+function rcOpen(){
+  if (COOP.on && !COOP.host){ coSay('Only the one who opened the wood can put it on the TV.'); return; }
+  wakeAudio(); RC.on = true; if (gameState === 'play'){ RC.was = 'play'; gameState = 'pause'; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }
+  tvEl.classList.remove('hidden');
+  if (COOP.on){ RC.code = COOP.code; RC.ready = true; }
+  else { if (!RC.code) RC.code = coDraw(6); if (!COOP.host || COOP.code !== RC.code) rcHost(); else RC.ready = true; }
+  rcPanel();
+}
+/* stand at the meeting place under the phone's code */
+function rcHost(){ COOP.host = true; COOP.code = RC.code; RC.ready = false; RC.note = ''; meetOpen(CO_ROOM + COOP.code, () => { RC.ready = true; rcPanel(); }, () => { RC.ready = false; RC.note = 'No connection. Is this computer online?'; rcPanel(); }); }
+/* after playing with sisters is over, the phone's code is opened again */
+function rcBack(){ setTimeout(() => { if (RC.on && !COOP.on && COOP.state !== 'calling') rcHost(); }, 300); }
+function rcClose(){ tvEl.classList.add('hidden'); if (RC.was === 'play' && gameState === 'pause') gameState = 'play'; RC.was = ''; }
+
+/* ---------------- what the phone says ---------------- */
+function rcRelease(){ PAD.on = PAD.run = false; for (const k of RC_KEYS) keys[k] = false; }
+function rcGone(L){ if (!RC.links.delete(L)) return; rcRelease(); document.body.classList.toggle('tv', !!rcCount()); rcAwake(); if (!rcCount()){ coSay('The phone controller has gone quiet. Open it again to carry on.'); if (gameState === 'play' && !COOP.on) gameState = 'pause'; } touchSig = ''; menuSig = ''; }
+function rcHear(L, m){
+  if (m.t === 'hi'){
+    if (m.v !== PAD_V){ coSend(L, { k: 'rc', t: 'old' }); return; }
+    L.pad = true; L.id = 'pad'; const first = !RC.links.has(L); RC.links.add(L); document.body.classList.add('tv'); RC.sig = ''; menuSig = ''; touchSig = '';
+    if (first){ coSay('The phone is connected. Have fun!'); rcAwake(); if (!tvEl.classList.contains('hidden')) rcClose(); } return;
+  }
+  if (!L.pad) return; L.padAt = coNow(); const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0;
+  if (m.t === 's'){ if (dlgOpen || invOpen || taleOpen || gameState !== 'play'){ PAD.on = PAD.run = false; return; } const x = num(m.x, -3, 3), y = num(m.y, -3, 3), d = Math.hypot(x, y); PAD.on = d > 0.17; PAD.m = clamp((d - 0.1) / 0.8, 0, 1); PAD.x = x; PAD.y = y; PAD.run = d > (PAD.run ? 1.3 : 1.5); }
+  else if (m.t === 'look'){ if (gameState === 'play' && !dlgOpen && !invOpen) look(num(m.dx, -200, 200), num(m.dy, -200, 200)); }
+  else if (m.t === 'zoom') cam.dist = clamp(cam.dist + num(m.d, -3, 3), 2.6, 16);
+  else if ((m.t === 'd' || m.t === 'u') && RC_KEYS.includes(m.c)){ wakeAudio(); if (m.t === 'd'){ if (!keys[m.c]) onPress(m.c); keys[m.c] = true; } else keys[m.c] = false; }
+  else if (m.t === 'd' && m.c === 'swap'){ if (gameState === 'play' && !dlgOpen && !invOpen) nextWeapon(); }
+  else if (m.t === 'b'){ wakeAudio(); const list = rcButtons(), i = m.i | 0, b = list[i] && list[i].label === m.l ? list[i] : list.find(q => q.label === m.l); if (b) b.el.click(); }
+}
+
+/* ---------------- what the phone is told ---------------- */
+function rcButtons(){
+  const out = [];
+  for (const el of document.querySelectorAll('button, .invCard')){
+    if (out.length >= 30) break; if (el.closest('#tv') || el.closest('#touch') || el.id === 'btnTog' || el.id === 'btnTv' || !el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
+    const sm = el.querySelector('small'), first = el.querySelector('.cTx b') || el.querySelector('span:not(.tIc)'); let label = el.getAttribute('aria-label') || (first ? first.textContent : [...el.childNodes].filter(n => !/^(SMALL|I|U|S)$/.test(n.nodeName)).map(n => n.textContent).join(' ')); label = label.replace(/\s+/g, ' ').trim().slice(0, 48); if (!label) continue;
+    out.push({ el, label, sub: sm && !el.getAttribute('aria-label') ? sm.textContent.slice(0, 70) : '', off: el.disabled || el.classList.contains('off') });
+  }
+  return out;
+}
+/* which buttons make sense right now: the same ones the game would show on a touch screen */
+function rcShows(){
+  if (SNAP.on) return SNAP.us ? ['tEmo'] : [];
+  const free = !P.ride && !P.swim && !GAME.s, foot = !P.ride && !P.swim && !(GAME.blind > 0), food = meals.length + (bag.apple || 0) + (bag.berry || 0), out = [];
+  const add = (id, on) => { if (on) out.push(id); };
+  add('tAtk', !P.ride && !P.swim && !(GAME.s && GAME.k !== 'fly' && GAME.k !== 'puff')); add('tJump', !P.swim && !(GAME.blind > 0)); add('tRoll', foot); add('tShield', free); add('tLock', free); add('tCreep', foot);
+  add('tBow', P.hasBow && free); add('tStar', foundMagic.includes('starstone') && free); add('tSwap', ownedWeapons.length > 1 && free); add('tEat', food > 0); add('tUse', !!near);
+  add('tCall', (COOP.on || !!(myPony() && myPony().tame)) && !(P.ride && !COOP.on || GAME.blind > 0)); add('tEmo', !P.ride && !P.swim && GAME.s !== 'ready' && !(GAME.blind > 0)); add('tBag', true);
+  return SCH.on || showCalm() ? out.filter(id => ['tJump', 'tRoll', 'tUse', 'tBag'].includes(id)) : out;
+}
+function rcState(){
+  const talk = dlgOpen ? [$id('dlgName').textContent.slice(0, 40), $id('dlgText').textContent.slice(0, 500)] : null;
+  return { k: 'rc', t: 'st', s: gameState, sign: near && !dlgOpen && gameState === 'play' ? String(near.label).slice(0, 40) : '', menu: !!(dlgOpen || invOpen || taleOpen || SNAP.open || gameState !== 'play'), talk, btns: rcButtons().map(b => [b.label, b.sub, b.off ? 1 : 0]), hero: heroName(), show: rcShows(), arrows: P.arrows | 0, lock: P.lock ? 1 : 0, creep: P.sneak ? 1 : 0 };
+}
+function rcTick(){
+  if (!RC.links.size) return; const now = coNow();
+  for (const L of RC.links) if (L.padAt && now - L.padAt > 1600){ L.padAt = 0; rcRelease(); }
+  if (now - RC.sendT < 120) return; RC.sendT = now; const st = rcState(), sig = JSON.stringify(st); if (sig === RC.sig && now - RC.beat < 1000) return; RC.sig = sig; RC.beat = now; for (const L of RC.links) coSend(L, st);
 }
 
 /* ---------------- starting, joining, leaving ---------------- */
 function coopHost(){
   // the wood is already standing: this opens the door to it
-  COOP.host = true; COOP.on = true; COOP.me = 'h'; COOP.borrowed = false; COOP.mates.clear(); COOP.mine.clear(); COOP.code = coDraw(6); COOP.state = 'opening'; COOP.note = 'Finding the meeting place\u2026';
+  COOP.host = true; COOP.on = true; COOP.me = 'h'; COOP.borrowed = false; COOP.mates.clear(); COOP.mine.clear(); COOP.code = RC.on && RC.code ? RC.code : coDraw(6); COOP.state = 'opening'; COOP.note = 'Finding the meeting place\u2026';
   meetOpen(CO_ROOM + COOP.code, coDoor, () => { if (!COOP.on || !COOP.host) return; COOP.state = 'shut'; COOP.note = 'No meeting place can be reached. Is this machine online? Trying again\u2026'; coPanel(); }); coPanel();
 }
 function coDoor(){ if (COOP.on && COOP.host){ COOP.state = 'open'; COOP.note = ''; coPanel(); } }
@@ -14599,11 +14716,11 @@ const CO_WHY = {
 };
 function coopFail(why){
   if (COOP.state !== 'calling') return;
-  COOP.state = ''; COOP.longWay = false; meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} }
+  COOP.state = ''; COOP.longWay = false; meetClose(); for (const L of [...COOP.links.values()]) if (!L.pad){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } rcBack();
   if (COOP.back){ if (why === 'full' || why === 'old' || coNow() - COOP.back > 240000){ COOP.back = 0; coopLeave(); coSay('Her journey could not be found again.'); } else COOP.nextTry = coNow() + 3500; return; }
   COOP.note = CO_WHY[why] || CO_WHY.path; COOP.detail = why === 'path' || why === 'asleep' ? COOP.trace.join(' \u00b7 ') : ''; coPanel();
 }
-function coCut(){ for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } meetClose(); }
+function coCut(){ for (const L of [...COOP.links.values()]) if (!L.pad){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } meetClose(); rcBack(); }
 /* step out of the shared wood. A visitor keeps what she sees, but it is not her journey to save */
 function coopLeave(){
   if (COOP.on){ const m = { k: 'bye' }; coPost(m); }
@@ -14870,7 +14987,7 @@ setInterval(() => {
 COOP.sleep = () => { if (COOP.on && COOP.mates.size){ handOver(); coState(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) for (const L of COOP.links.values()) L.last = coNow() - 6000; });
 /* a phone that looked at something else for a moment comes back with a dead line to the meeting place, and is not told so: always take a new one */
-const coWake = () => { if (COOP.on && COOP.host && !document.hidden && coNow() - (COOP.wokeT || -9e9) > 1500){ COOP.wokeT = coNow(); meetOpen(CO_ROOM + COOP.code, coDoor, () => { COOP.state = 'shut'; }); } };
+const coWake = () => { if (COOP.host && (COOP.on || RC.on) && !document.hidden && coNow() - (COOP.wokeT || -9e9) > 1500){ COOP.wokeT = coNow(); meetOpen(CO_ROOM + COOP.code, coDoor, () => { COOP.state = 'shut'; }); } };
 document.addEventListener('visibilitychange', coWake); addEventListener('pageshow', e => { if (e.persisted) coWake(); }); addEventListener('online', coWake);
 addEventListener('pagehide', () => { if (COOP.on) coPost({ k: 'bye' }); });
 
@@ -14953,6 +15070,7 @@ async function coShare(){
 }
 COOP.keys = code => { if (code === 'Escape' || code === 'Enter' && COOP.panel === 'code'){ if (COOP.panel === 'code'){ COOP.fresh = false; COOP.panel = ''; coPanel(); gameState = 'play'; } else if (COOP.panel === 'join'){ if (COOP.state === 'calling'){ COOP.state = ''; coCut(); } coOpen('home'); } else { COOP.panel = ''; coPanel(); } } };
 $id('btnTog').addEventListener('click', () => { wakeAudio(); coOpen('home'); });
+$id('btnTv').addEventListener('click', () => rcOpen());
 { const m = /[#&]join=([A-Za-z0-9-]+)/.exec(location.hash); if (m){ COOP.typed = coShow(coCode(m[1])); COOP.panel = 'join'; coPanel(); } }
 
 /* ================================================================================

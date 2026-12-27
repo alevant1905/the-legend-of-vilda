@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="E.V.A. Pad">
+<meta name="theme-color" content="#14120b">
+<title>E.V.A. controller</title>
+<style>
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; background:#14120b; color:#f4ecd2; font-family:Georgia,serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .hidden{ display:none !important; }
+  button{ font:inherit; color:#f4ecd2; background:rgba(60,52,30,.6); border:1.5px solid rgba(216,180,90,.65); border-radius:14px; -webkit-tap-highlight-color:transparent; touch-action:none; }
+  #join{ position:fixed; inset:0; overflow:auto; touch-action:pan-y; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:10px; padding:16px; text-align:center; }
+  #join h1{ margin:0; font-size:24px; color:#ffd982; } #join p{ margin:0; max-width:34em; line-height:1.35; } #detail{ font-size:11px; color:#8d835f; }
+  #code{ font:bold 30px Georgia,serif; letter-spacing:.2em; text-align:center; width:7.6em; padding:8px; border-radius:12px; border:1.5px solid #d8b45a; background:#22201a; color:#fff6dd; -webkit-user-select:text; user-select:text; }
+  #go{ font-size:20px; padding:12px 40px; background:rgba(232,184,74,.38); }
+  #play{ --b:clamp(46px,17vmin,84px); --r:calc(10px + env(safe-area-inset-right,0px)); --l:calc(10px + env(safe-area-inset-left,0px)); --d:calc(10px + env(safe-area-inset-bottom,0px)); --t:calc(8px + env(safe-area-inset-top,0px)); position:fixed; inset:0; }
+  #zone,#look{ position:absolute; top:0; bottom:0; touch-action:none; } #zone{ left:0; width:44%; } #look{ right:0; width:56%; }
+  #ring,#nub{ position:absolute; border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); }
+  #ring{ width:calc(var(--b)*2.3); height:calc(var(--b)*2.3); border:2px solid rgba(240,226,182,.4); background:rgba(240,226,182,.07); } #ring.run{ border-color:#86dc6a; border-width:4px; }
+  #nub{ width:var(--b); height:var(--b); background:rgba(240,226,182,.35); border:2px solid rgba(255,246,221,.7); }
+  #hint{ position:absolute; left:4%; width:36%; top:30%; text-align:center; font-size:14px; color:#8d835f; pointer-events:none; line-height:1.4; }
+  #status{ position:absolute; top:var(--t); left:var(--l); font-size:12px; color:#9fce86; pointer-events:none; max-width:42%; } #status.bad{ color:#e8a06a; }
+  #strip{ position:absolute; top:calc(var(--t) + 52px); left:var(--l); right:var(--r); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; pointer-events:none; max-height:34%; overflow:hidden; }
+  #strip button{ pointer-events:auto; font-size:14px; padding:8px 12px; background:rgba(34,30,18,.92); } #strip button small{ display:block; font-size:10px; color:#c6b98c; } #strip button.off{ opacity:.45; }
+  .tb{ position:absolute; width:var(--b); height:var(--b); border-radius:50%; padding:0; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:rgba(60,52,30,.6); }
+  .tb svg{ width:52%; height:52%; fill:none; pointer-events:none; }
+  .tb i{ position:absolute; right:-3px; bottom:-3px; min-width:17px; padding:0 3px; line-height:17px; border-radius:9px; background:rgba(10,12,10,.85); color:#ffe9a0; font:11px/17px Georgia,serif; text-align:center; pointer-events:none; } .tb i:empty{ display:none; }
+  .tb.down,#strip button.down,#bar button.down{ background:rgba(232,184,74,.45); border-color:#ffe9a0; }
+  .tb.on{ border-color:#ffd84a; box-shadow:0 0 12px rgba(255,216,74,.45); }
+  #tAtk{ width:calc(var(--b)*1.45); height:calc(var(--b)*1.45); right:calc(var(--r) + var(--b)*.18); bottom:calc(var(--d) + var(--b)*.22); }
+  #tRoll{ right:calc(var(--r) + var(--b)*1.82); bottom:calc(var(--d) + var(--b)*.02); }
+  #tShield{ right:calc(var(--r) + var(--b)*1.55); bottom:calc(var(--d) + var(--b)*1.18); }
+  #tBow{ right:calc(var(--r) + var(--b)*.28); bottom:calc(var(--d) + var(--b)*1.86); }
+  #tJump{ right:calc(var(--r) + var(--b)*.30); bottom:calc(var(--d) + var(--b)*2.98); }
+  #tEmo,#tLock,#tEat,#tStar,#tSwap,#tCreep,#tCall{ width:calc(var(--b)*.76); height:calc(var(--b)*.76); }
+  #tLock{ right:calc(var(--r) + var(--b)*1.42); bottom:calc(var(--d) + var(--b)*2.32); }
+  #tEat{ right:calc(var(--r) + var(--b)*2.98); bottom:calc(var(--d) + var(--b)*.06); }
+  #tSwap{ right:calc(var(--r) + var(--b)*2.74); bottom:calc(var(--d) + var(--b)*1.02); }
+  #tStar{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*1.96); }
+  #tEmo{ right:calc(var(--r) + var(--b)*2.42); bottom:calc(var(--d) + var(--b)*3.0); } #tCreep{ right:calc(var(--r) + var(--b)*1.5); bottom:calc(var(--d) + var(--b)*3.22); } #tCall{ right:calc(var(--r) + var(--b)*3.36); bottom:calc(var(--d) + var(--b)*2.3); }
+  #tBag,#tPause{ width:44px; height:44px; top:var(--t); border-radius:12px; } #tPause{ right:var(--r); } #tBag{ right:calc(var(--r) + 52px); }
+  #tUse{ width:auto; height:auto; min-height:48px; border-radius:24px; padding:6px 22px; left:50%; transform:translateX(-50%); bottom:var(--d); border-color:#e8b84a; background:rgba(70,56,18,.92); max-width:34vw; font-size:16px; line-height:1.15; color:#ffe9a0; }
+  #menu{ position:absolute; inset:0; background:#14120b; display:flex; flex-direction:column; gap:8px; padding:var(--t) var(--r) var(--d) var(--l); box-sizing:border-box; }
+  #talk{ flex:0 1 auto; max-height:44%; overflow:auto; touch-action:pan-y; line-height:1.35; font-size:15px; } #talk b{ color:#ffd982; display:block; margin-bottom:3px; }
+  #list{ flex:1 1 0; overflow:auto; touch-action:pan-y; display:flex; flex-wrap:wrap; align-content:flex-start; gap:8px; }
+  #list button{ flex:1 1 40%; min-height:48px; padding:8px 10px; font-size:16px; touch-action:pan-y; } #list button small{ display:block; font-size:11.5px; color:#c6b98c; } #list button.off{ opacity:.45; }
+  #empty{ width:100%; text-align:center; color:#8d835f; margin-top:12px; }
+  #bar{ display:flex; gap:8px; } #bar button{ flex:1; min-height:52px; font-size:18px; }
+  #turn{ display:none; }
+  @media (orientation:portrait){
+    #play{ --b:clamp(44px,14.5vmin,72px); } #zone{ width:100%; top:36%; } #look{ width:100%; bottom:64%; } #hint{ top:28%; width:92%; }
+    #tUse{ left:var(--l); transform:none; max-width:36vw; }
+    #strip{ top:calc(var(--t) + 52px); }
+    #turn{ display:block; position:absolute; left:0; right:0; top:22%; text-align:center; font-size:13px; color:#8d835f; pointer-events:none; }
+    #ring,#nub{ z-index:2; }
+  }
+</style>
+</head>
+<body>
+<div id="join">
+  <h1>The Legend of E.V.A.</h1>
+  <p>This phone is the controller. The game itself plays on the computer and the TV.</p>
+  <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code">
+  <button id="go">Connect</button>
+  <p id="note">On the computer, open the game and press <b>Play on the TV</b> (or the U key). It shows the code.</p>
+  <p id="detail"></p>
+</div>
+<div id="play" class="hidden">
+  <div id="zone"></div><div id="look"></div>
+  <div id="hint">Slide here to walk.<br>Slide far to run.<br>Slide on the right side to look around.</div>
+  <div id="turn">Turn the phone sideways for more room</div>
+  <div id="ring" class="hidden"></div><div id="nub" class="hidden"></div>
+  <div id="status"></div>
+  <div id="strip"></div>
+  <div id="keys"></div>
+  <div id="menu" class="hidden"><div id="talk"><b></b><span></span></div><div id="list"></div><div id="bar"></div></div>
+</div>
+<script>
+"use strict";
+/* ---------------- what the connection code borrowed from the game expects to find ---------------- */
+const CO_PROTO = 1, PAD_V = 1, CO_ROOM = 'eva-wood-';
+const COOP = { on: false, host: false, state: '', note: '', code: '', links: new Map(), trace: [], run: 0, picked: null, heard: false, blocked: false, expired: false, longWay: false, back: 0 };
+const $id = id => document.getElementById(id);
+/*FROM-GAME*/
+
+/* ---------------- joining the game ---------------- */
+let line = null, state = null, lastSig = '', wanted = '', retry = 0, lost = false;
+const note = t => { $id('note').textContent = t; };
+function coPanel(){ note(COOP.note); if (!$id('play').classList.contains('hidden')) status(); }
+function status(){ const s = $id('status'); if (line){ s.textContent = COOP.longWay ? 'Connected the slow way. Same Wi-Fi as the computer?' : 'Connected'; s.className = COOP.longWay ? 'bad' : ''; } else { s.textContent = 'Lost the game. Trying again\u2026'; s.className = 'bad'; } }
+function connect(code){
+  code = coCode(code); if (code.length < 6){ note('The code has six letters and numbers.'); return; }
+  if (COOP.state === 'calling') return; clearTimeout(retry); drop(); wanted = code; COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = 'Looking for the game\u2026'; COOP.longWay = false; $id('detail').textContent = ''; coPanel();
+  try { history.replaceState(null, '', '#' + code); } catch (e){}
+  const id = CO_ROOM + code + '-' + coDraw(8).toLowerCase(); COOP.run++; COOP.picked = null; COOP.heard = COOP.blocked = COOP.expired = false; COOP.trace = [];
+  meetOpen(id, () => coRoads(COOP.run, id).catch(e => { console.warn('pad:', e); coopFail('path'); }), () => coopFail('net'));
+}
+const WHY = { net: 'No connection. Is this phone online?', asleep: 'No game answers to that code. Is \u201cPlay on the TV\u201d showing on the computer, with the same code?', nobody: 'No game answers to that code. Check the letters.', path: 'The computer answered, but no way through worked. Put the phone on the same Wi-Fi as the computer and try again.', old: 'The game and this controller are different versions. Reload the page on both.' };
+function coopFail(why){
+  if (COOP.state !== 'calling') return; COOP.state = ''; drop(); note(WHY[why] || WHY.path); $id('detail').textContent = why === 'path' || why === 'asleep' ? COOP.trace.join(' \u00b7 ') : '';
+  if (lost) retry = setTimeout(() => connect(wanted), 3000);
+}
+function drop(){ meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } line = null; }
+function coPick(L){
+  if (COOP.picked || COOP.state !== 'calling'){ setTimeout(() => coLost(L), 0); return; }
+  COOP.picked = L; line = L; COOP.state = 'on'; lost = false; L.last = coNow(); coSend(L, { k: 'rc', t: 'hi', v: PAD_V });
+  $id('join').classList.add('hidden'); $id('play').classList.remove('hidden'); lastSig = ''; state = null; status(); awake(); waiting();
+}
+/* until the game has answered */
+function waiting(){ wasMenu = true; $id('menu').classList.remove('hidden'); $id('talk').classList.add('hidden'); $id('bar').classList.add('hidden'); $id('list').innerHTML = '<p id="empty">Waiting for the game\u2026</p>'; }
+function coLost(L){
+  if (!COOP.links.has(L.cid)) return; COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){}
+  if (L === line){ line = null; lost = true; letGo(); COOP.state = ''; status(); clearTimeout(retry); retry = setTimeout(() => connect(wanted), 1200); }
+}
+function coHear(L, raw){
+  let m = coRead(raw);
+  if (m.k === 'part'){ const q = L.parts[m.id] || (L.parts[m.id] = []); q[m.i] = decodeURIComponent(escape(atob(m.d))); if (q.filter(x => x !== undefined).length < m.n) return; delete L.parts[m.id]; m = coRead(q.join('')); }
+  if (L !== line || m.k !== 'rc') return;
+  if (m.t === 'old'){ lost = false; drop(); COOP.state = ''; $id('play').classList.add('hidden'); $id('join').classList.remove('hidden'); note(WHY.old); return; }
+  if (m.t === 'st') show(m);
+}
+const say = (m, fast) => { if (line) coSend(line, Object.assign({ k: 'rc' }, m), fast); };
+setInterval(() => {
+  const now = coNow();
+  for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); if (now - L.last > (L.open ? 10000 : 25000)) coLost(L); }
+  if (COOP.state === 'calling' && now - COOP.callT > 75000) coopFail(COOP.heard ? 'path' : 'asleep');
+}, 1000);
+
+/* keep the screen lit while playing */
+let lock = null;
+function awake(){ if (line && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ letGo(); return; }
+  awake(); if (line) line.last = coNow() - 4000; else if (wanted && lost) connect(wanted);
+});
+
+/* ---------------- the stick and the looking ---------------- */
+const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, run: false }, lookers = new Map();
+const size = () => Math.min(84, Math.max(46, Math.min(innerWidth, innerHeight) * 0.17));
+function stickNow(){
+  if (stick.id === null) return { x: 0, y: 0 };
+  const R = size(); return { x: (stick.x - stick.x0) / R, y: (stick.y - stick.y0) / R };
+}
+let still = 0;
+function sendStick(){ const v = stickNow(); say({ t: 's', x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 }, true); }
+function drawStick(){
+  const on = stick.id !== null; $id('ring').classList.toggle('hidden', !on); $id('nub').classList.toggle('hidden', !on); if (!on) return;
+  const R = size(), v = stickNow(), d = Math.hypot(v.x, v.y), k = d > 1.5 ? 1.5 / d : 1; stick.run = d > (stick.run ? 1.3 : 1.5);
+  const ring = $id('ring'), nub = $id('nub'); ring.style.left = stick.x0 + 'px'; ring.style.top = stick.y0 + 'px'; ring.classList.toggle('run', stick.run); nub.style.left = stick.x0 + v.x * k * R + 'px'; nub.style.top = stick.y0 + v.y * k * R + 'px';
+}
+setInterval(() => { if (!line) return; if (stick.id !== null){ sendStick(); still = 0; } else if (still < 3){ sendStick(); still++; } }, 90);
+$id('zone').addEventListener('pointerdown', e => {
+  e.preventDefault(); if (stick.id !== null) return; const R = size();
+  Object.assign(stick, { id: e.pointerId, x0: Math.max(e.clientX, R * 0.8), y0: Math.min(e.clientY, innerHeight - R * 0.8), x: e.clientX, y: e.clientY, run: false }); $id('hint').classList.add('hidden'); drawStick(); sendStick();
+});
+$id('look').addEventListener('pointerdown', e => { e.preventDefault(); lookers.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+let lx = 0, ly = 0;
+addEventListener('pointermove', e => {
+  if (e.pointerId === stick.id){ stick.x = e.clientX; stick.y = e.clientY; drawStick(); return; }
+  const q = lookers.get(e.pointerId); if (!q) return;
+  if (lookers.size === 2){
+    const o = [...lookers.entries()].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(q.x - o.x, q.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+    say({ t: 'zoom', d: -(d1 - d0) * 0.025 }, true);
+  } else { lx += e.clientX - q.x; ly += e.clientY - q.y; }
+  q.x = e.clientX; q.y = e.clientY;
+});
+setInterval(() => { if (!lx && !ly) return; say({ t: 'look', dx: Math.round(lx * 1.3), dy: Math.round(ly * 1.3) }, true); lx = ly = 0; }, 50);
+const lift = e => { if (e.pointerId === stick.id){ stick.id = null; drawStick(); sendStick(); still = 0; } lookers.delete(e.pointerId); };
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+
+/* ---------------- the buttons ---------------- */
+const held = new Set();
+function letGo(){ stick.id = null; drawStick(); lookers.clear(); for (const c of held) say({ t: 'u', c }); held.clear(); for (const b of document.querySelectorAll('.down')) b.classList.remove('down'); }
+function hold(b, code){
+  const up = () => { b.classList.remove('down'); if (held.delete(code)) say({ t: 'u', c: code }); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('down'); held.add(code); say({ t: 'd', c: code }); try { b.setPointerCapture(e.pointerId); } catch (err){} if (navigator.vibrate) navigator.vibrate(12); });
+  let from = null;      // the strike, shield and bow buttons also turn the view, as on the touch screen
+  if (code === 'KeyZ' || code === 'KeyK' || code === 'KeyR'){ b.addEventListener('pointerdown', e => { from = { id: e.pointerId, x: e.clientX, y: e.clientY }; }); b.addEventListener('pointermove', e => { if (from && e.pointerId === from.id){ lx += e.clientX - from.x; ly += e.clientY - from.y; from.x = e.clientX; from.y = e.clientY; } }); }
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { from = null; up(); });
+}
+for (const [id, ic, code, name] of [['tAtk', 'sword', 'KeyZ', 'Strike'], ['tJump', 'jump', 'Space', 'Jump'], ['tEmo', 'face', 'KeyT', 'Dance, sit, wave'], ['tRoll', 'roll', 'KeyX', 'Dodge'], ['tShield', 'shield', 'KeyK', 'Shield'], ['tBow', 'bow', 'KeyR', 'Bow'],
+  ['tLock', 'lock', 'KeyF', 'Lock on'], ['tEat', 'eat', 'KeyG', 'Eat'], ['tStar', 'star', 'KeyQ', 'Starlight'], ['tSwap', 'swap', 'swap', 'Change weapon'], ['tCreep', 'creep', 'KeyV', 'Creep'], ['tCall', 'call', 'KeyB', 'Call'], ['tBag', 'bag', 'KeyI', 'Inventory'], ['tPause', 'pause', 'KeyP', 'Pause'], ['tUse', '', 'KeyE', 'Use']]){
+  const b = document.createElement('button'); b.id = id; b.className = 'tb hidden'; b.setAttribute('aria-label', name); b.innerHTML = ic ? '<svg viewBox="0 0 48 48">' + TICON[ic] + '</svg><i></i>' : '<span></span>'; hold(b, code); $id('keys').appendChild(b);
+}
+const bar = (label, code) => { const b = document.createElement('button'); b.textContent = label; b.dataset.code = code; hold(b, code); $id('bar').appendChild(b); };
+bar('Back', 'Escape'); bar('OK', 'KeyE'); bar('Inventory', 'KeyI');
+/* a button on the computer's screen, shown here: a tap (not a scroll) presses it there */
+function mirror(to, btns){
+  to.textContent = '';
+  btns.forEach(([label, sub, off], i) => {
+    const b = document.createElement('button'); b.textContent = label; if (sub){ const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); } if (off) b.classList.add('off');
+    let at = null; b.addEventListener('pointerdown', e => { e.stopPropagation(); at = { x: e.clientX, y: e.clientY }; b.classList.add('down'); });
+    b.addEventListener('pointerup', e => { b.classList.remove('down'); if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) < 14){ say({ t: 'b', i, l: label }); if (navigator.vibrate) navigator.vibrate(12); } at = null; });
+    b.addEventListener('pointercancel', () => { at = null; b.classList.remove('down'); });
+    to.appendChild(b);
+  });
+}
+let wasMenu = false;
+function show(st){
+  state = st; status(); $id('bar').classList.remove('hidden');
+  const menu = !!st.menu; if (menu !== wasMenu){ wasMenu = menu; letGo(); $id('menu').classList.toggle('hidden', !menu); }
+  for (const b of $id('keys').children){ const on = !menu && (b.id === 'tPause' || (st.show || []).includes(b.id)); b.classList.toggle('hidden', !on); if (!on) b.classList.remove('down'); }
+  $id('tLock').classList.toggle('on', !!st.lock); $id('tCreep').classList.toggle('on', !!st.creep);
+  if ($id('tBow').lastChild.tagName === 'I') $id('tBow').lastChild.textContent = st.arrows || 0;
+  const use = $id('tUse'); use.firstChild.textContent = st.sign || 'Use';
+  const sig = JSON.stringify([menu, st.talk, st.btns, st.s]); if (sig === lastSig) return; lastSig = sig;
+  const btns = st.btns || [];
+  $id('talk').classList.toggle('hidden', !st.talk); if (st.talk){ $id('talk').firstChild.textContent = st.talk[0]; $id('talk').lastChild.textContent = st.talk[1]; }
+  if (menu){ mirror($id('list'), btns); if (!btns.length){ const p = document.createElement('p'); p.id = 'empty'; p.textContent = 'Look at the TV. Tap OK to go on.'; $id('list').appendChild(p); } $id('strip').textContent = ''; }
+  else { $id('list').textContent = ''; mirror($id('strip'), btns); }
+  for (const b of $id('bar').children) b.classList.toggle('hidden', b.dataset.code === 'KeyI' && !(st.s === 'play' && !st.talk));
+}
+
+/* ---------------- the start ---------------- */
+const field = $id('code');
+field.addEventListener('input', () => { const c = coCode(field.value); field.value = c.length > 3 ? coShow(c) : c; });
+field.addEventListener('keydown', e => { if (e.key === 'Enter'){ field.blur(); connect(field.value); } });
+$id('go').addEventListener('click', () => { field.blur(); connect(field.value); });
+for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+function fromLink(){ const c = coCode(location.hash.slice(1)); if (c.length === 6){ field.value = coShow(c); lost = false; if (c !== wanted || !line){ COOP.state = ''; connect(c); } } }
+addEventListener('hashchange', fromLink); fromLink();
+</script>
+</body>
+</html>

@@ -61,3 +61,9 @@ open(os.path.join(docs, 'index.html'), 'w', encoding='utf-8').write(src)
 open(os.path.join(docs, '.nojekyll'), 'w').close()
 for f in ('icon-180.png', 'icon-512.png', 'manifest.webmanifest'): shutil.copy(os.path.join(ROOT, f), docs)
 print('docs/index.html', round(len(src) / 1e6, 2), 'MB')
+
+# ---- the phone controller that goes with it ----
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+from make_pad import make
+make(os.path.join(ROOT, 'index.html'), os.path.join(docs, 'pad.html'))

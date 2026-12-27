@@ -73,7 +73,8 @@ Open `index.html` in any web browser (double-click it).
 GitHub Pages can serve it: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then the
 branch and the `/docs` folder. The game is then at <https://alevant1905.github.io/the-legend-of-vilda/>.
 
-After changing `index.html`, run `python3 tools/make_shared_page.py` to bring that copy up to date.
+After changing `index.html`, run `python3 tools/make_shared_page.py` to bring that copy up to date. It also builds the phone controller, `docs/pad.html`,
+from `tools/pad.html` and the connection code in the game.
 
 iPhones and iPads need a web address like this one, because they do not run a downloaded game file. Open it in
 Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an icon and the whole screen.
@@ -101,6 +102,23 @@ hero. Choose **Emy, Vilda or Athena**, then change her skin, hair colour and sty
 also **upload a photo** to use as the hero's face; it stays on your device and is not kept. Your look is saved on this
 device (localStorage) and re-used next time.
 
+## On the TV, with a phone as the controller
+
+The game runs on a computer, the computer casts it to the television, and an iPhone is the controller.
+
+1. On a computer on the same Wi-Fi as the TV, open the game in Chrome.
+2. In Chrome's **⋮** menu choose **Cast** (newer versions keep it under **Cast, save, and share**), and pick the TV.
+3. In the game press **Play on the TV** on the first screen, or **U** at any time.
+4. Point the iPhone's camera at the square and tap the link. (Or open `pad.html` next to the game and type the code.)
+
+On the phone, slide on the left to walk (further to run), slide on the right to look around, and use the buttons for the
+rest. Whenever the game asks something (menus, riddles, the bag, the story), the words and the choices appear on the phone.
+The phone stays with the game until the page is closed; if it sleeps, it finds its way back by itself.
+
+Casting adds a short delay between the thumb and the picture. For the sharpest and quickest picture, connect the computer
+to the TV with an HDMI cable instead; the phone works the same way. A Chromecast cannot be sent this game from the phone
+alone: the computer is what draws the wood.
+
 ## Controls
 | Key | Action |
 |---|---|
@@ -118,6 +136,7 @@ device (localStorage) and re-used next time.
 | B | Call: Poochkin and your pony come, and sisters hear it |
 | N | Dog school: the number keys give Poochkin commands, E says "good boy" |
 | 7 8 9 0, at the water | Bait: worms, bread, shiny lure; skip a stone |
+| U | Play on the TV, with a phone as the controller |
 | T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
 | O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
