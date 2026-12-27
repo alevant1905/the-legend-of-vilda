@@ -115,7 +115,7 @@ device (localStorage) and re-used next time.
 | R (hold, release) | Draw and loose the bow, once found |
 | F | Lock on to the nearest foe |
 | E / Enter | Gather, light, rest, cook, trade, ride, play, high five |
-| B | Call: your pony comes, and sisters hear it |
+| B | Call: Poochkin and your pony come, and sisters hear it |
 | T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
 | O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
@@ -159,7 +159,7 @@ device (localStorage) and re-used next time.
   and sings a note higher; star-berries hang above them. Seven in a row earn springy shoes.
 - **Puffballs** grow in little rings. Pick some and the strike button throws them: a cloud of dust in the thrower's colour, and
   whoever is hit has to sneeze. Creatures forget what they were angry about.
-- **The camera and the album.** Eighteen animals can be photographed, each with a true fact and its own voice. Turned round, it
+- **The camera and the album.** Nineteen animals can be photographed, each with a true fact and its own voice. Turned round, it
   takes a picture of everybody together after three seconds. Pictures stay on the device.
 - **Frogs** sit on the lily pads. They hop off when somebody comes too close without creeping.
 - **The rope swing** hangs from an old willow on the south bank of the pond. Hold forward to swing higher, let go with the jump
@@ -168,6 +168,17 @@ device (localStorage) and re-used next time.
 - **Marshmallows.** Any lit campfire will toast one: white, cream, gold, brown, black. A golden one mends two hearts and is
   shared with sisters who are close by.
 - **Fireflies in a jar.** After dark, seven of them give enough light to walk by. In the morning they fly home.
+- **Poochkin**, the family dog, comes along on every journey: black curls, a white spot, and always a stick. Pat the curls, throw the
+  stick, and it comes back, out of the pond too. Poochkin smells buried treasure and digs for it, growls when somebody is lurking,
+  barks at moblins, waits under the tree house, and lies down beside whoever sits by the fire. Playing together, all sisters share
+  one dog.
+- **The tree house** stands in a great oak east of the pond: a ladder, a spyglass, a bell the others can hear, and a tin with one
+  cookie a day. Nothing can hurt her up there.
+- **The rope across the pond** starts at the tree house. Hold on to the far bank, or let go and try to land on the floating planks.
+- **Fishing** from the landing stage, the floating planks or the stump on the south bank. Wait until the float goes right under,
+  then reel, but not while the fish pulls. Five kinds live there, the oldest comes up only after dark, and all of them are let go.
+
+  Poochkin, the tree house, the rope and the fishing are in the sections `POOCHKIN` and `POOCHKIN'S SUMMER` of the code.
 
 ## The riddle book
 Every keeper has a character, a voice and riddles of her or his own: forty-seven in all. A wrong answer is struck out and gets a
@@ -180,7 +191,7 @@ without one it is only written.
 | | |
 |---|---|
 | Ground, bark, rock, wood, thatch, castle stone | Photo scans by [Poly Haven](https://polyhaven.com), CC0: forrest_ground_01, forest_leaves_02, forest_leaves_03, forest_ground_04, bark_brown_02, pine_bark, mossy_rock, rock_boulder_dry, rough_wood, ganges_river_pebbles, reed_roof_04, castle_wall_slates |
-| Leaves | Photographed leaves by [ambientCG](https://ambientcg.com), CC0, set along twigs for this game: beech, hornbeam, hazel, oak, maple, fir, chervil, geranium, ivy |
+| Leaves | Photographed leaves by [ambientCG](https://ambientcg.com), CC0, set along twigs for this game: beech, hornbeam, hazel, oak, maple, fir, chervil, geranium, ivy; and the grass tufts, reeds and meadow flowers |
 | Sky | kloofendal_48d_partly_cloudy_puresky by Poly Haven, CC0 |
 
 ## Voices and where they come from
@@ -191,6 +202,7 @@ without one it is only written.
 | Moblins | [Boar growls](https://commons.wikimedia.org/wiki/File:Boar.Grwls%281%29.ogg) by GrWolf1129, CC BY-SA 4.0, shortened and changed in pitch |
 | Owl | [Strix aluco male](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga) by Vianney Bajart, CC BY-SA 4.0, shortened |
 | Horse, crow, duck, frog, mouse, dog, cricket, sneeze, laughter | Freesound, CC0: Kubuzz, ohmypro, AntumDeluge, JarredGibb, katzlbt, Zabuhailo, toefur, Jace, ipears1, ClaudeDebussy, fattirewhitey, kim.headlee, Reitanna |
+| Poochkin | Freesound, CC0: fabiopx, esperri, moffet; the panting is made for this game |
 
 The two clips under CC BY-SA stay under that licence. The visitors from other people's stories keep the recordings they came with.
 
