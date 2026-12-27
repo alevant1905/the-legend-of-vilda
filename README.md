@@ -116,6 +116,7 @@ device (localStorage) and re-used next time.
 | F | Lock on to the nearest foe |
 | E / Enter | Gather, light, rest, cook, trade, ride, play, high five |
 | B | Call: Poochkin and your pony come, and sisters hear it |
+| N | Dog school: the number keys give Poochkin commands, E says "good boy" |
 | T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
 | O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
@@ -178,7 +179,17 @@ device (localStorage) and re-used next time.
 - **Fishing** from the landing stage, the floating planks or the stump on the south bank. Wait until the float goes right under,
   then reel, but not while the fish pulls. Five kinds live there, the oldest comes up only after dark, and all of them are let go.
 
-  Poochkin, the tree house, the rope and the fishing are in the sections `POOCHKIN` and `POOCHKIN'S SUMMER` of the code.
+- **Dog school.** Ten commands in three lessons: sit, lie down, come, stay, shake a paw, speak, roll over, spin, take a bow, jump.
+  Give a command, watch him, and praise him the very moment he does it. Praise at the right moment is worth a whole paw, late
+  praise half a paw, and praise for the wrong thing costs half a paw. Three paws, and he has learned it; five, and he never fails.
+  When he has had enough, throw the stick. Learning everything takes about five minutes.
+- **The great dog show** is held in the ring on the meadow south-east of the pond. Madam Truffle lets him in when he knows all ten
+  commands. Round one: she asks, he obeys. Round two: five jumps, each called at the right moment. Round three: twenty seconds of
+  whatever he does best, with a bow at the end. Biscuit, Snowball and Rocket are after the golden cup as well, and after every win
+  they come back a little better. Playing together, the sisters take turns, and tricks they do one after the other count more.
+
+  Poochkin, the tree house, the rope and the fishing are in the sections `POOCHKIN` and `POOCHKIN'S SUMMER` of the code, the
+  school and the show in `THE GREAT DOG SHOW`: the commands are in `CMDS`, what the judge says in `JUDGE_SAYS`.
 
 ## The riddle book
 Every keeper has a character, a voice and riddles of her or his own: forty-seven in all. A wrong answer is struck out and gets a
@@ -197,12 +208,13 @@ without one it is only written.
 ## Voices and where they come from
 | | |
 |---|---|
-| Keepers, talking animals, Tolla, Balo, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
+| Keepers, talking animals, Tolla, Balo, Madam Truffle, the calls at dog school, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
 | Wolves, elk, finches, the rumble in Balo's roar | U.S. Fish and Wildlife Service, public domain |
 | Moblins | [Boar growls](https://commons.wikimedia.org/wiki/File:Boar.Grwls%281%29.ogg) by GrWolf1129, CC BY-SA 4.0, shortened and changed in pitch |
 | Owl | [Strix aluco male](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga) by Vianney Bajart, CC BY-SA 4.0, shortened |
 | Horse, crow, duck, frog, mouse, dog, cricket, sneeze, laughter | Freesound, CC0: Kubuzz, ohmypro, AntumDeluge, JarredGibb, katzlbt, Zabuhailo, toefur, Jace, ipears1, ClaudeDebussy, fattirewhitey, kim.headlee, Reitanna |
 | Poochkin | Freesound, CC0: fabiopx, esperri, moffet; the panting is made for this game |
+| The audience at the dog show | Freesound, CC0: gladkiy, qubodup |
 
 The two clips under CC BY-SA stay under that licence. The visitors from other people's stories keep the recordings they came with.
 
