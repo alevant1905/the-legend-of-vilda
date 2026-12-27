@@ -117,6 +117,7 @@ device (localStorage) and re-used next time.
 | E / Enter | Gather, light, rest, cook, trade, ride, play, high five |
 | B | Call: Poochkin and your pony come, and sisters hear it |
 | N | Dog school: the number keys give Poochkin commands, E says "good boy" |
+| 7 8 9 0, at the water | Bait: worms, bread, shiny lure; skip a stone |
 | T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
 | O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
@@ -176,8 +177,13 @@ device (localStorage) and re-used next time.
 - **The tree house** stands in a great oak east of the pond: a ladder, a spyglass, a bell the others can hear, and a tin with one
   cookie a day. Nothing can hurt her up there.
 - **The rope across the pond** starts at the tree house. Hold on to the far bank, or let go and try to land on the floating planks.
-- **Fishing** from the landing stage, the floating planks or the stump on the south bank. Wait until the float goes right under,
-  then reel, but not while the fish pulls. Five kinds live there, the oldest comes up only after dark, and all of them are let go.
+- **Fishing**, from anywhere along the shore, the landing stage or the planks. Pick a bait, press E, and a ring travels over the
+  water: press again when it is over one of the fish you can see swimming. When the float goes right under, press, then reel,
+  but not while the fish pulls. Roach like bread, perch like worms (by the planks), tench hide among the lily pads, the pike
+  lies by the reeds and only takes the shiny lure, and the old golden carp comes up after dark. All of them are let go again.
+- **Fisher Finn** sits at the west end of the pond with four tasks: a first fish; a roach, a perch and a tench; a pike; and the
+  golden carp. His fish book shows who likes what and how big the biggest was. The last task earns a golden rod. Playing
+  together, the sisters fill one fish book.
 
 - **Dog school.** Ten commands in three lessons: sit, lie down, come, stay, shake a paw, speak, roll over, spin, take a bow, jump.
   Give a command, watch him, and praise him the very moment he does it. Praise at the right moment is worth a whole paw, late
@@ -188,8 +194,8 @@ device (localStorage) and re-used next time.
   whatever he does best, with a bow at the end. Biscuit, Snowball and Rocket are after the golden cup as well, and after every win
   they come back a little better. Playing together, the sisters take turns, and tricks they do one after the other count more.
 
-  Poochkin, the tree house, the rope and the fishing are in the sections `POOCHKIN` and `POOCHKIN'S SUMMER` of the code, the
-  school and the show in `THE GREAT DOG SHOW`: the commands are in `CMDS`, what the judge says in `JUDGE_SAYS`.
+  Poochkin, the tree house, the rope and the reeling are in the sections `POOCHKIN` and `POOCHKIN'S SUMMER` of the code, the
+  shore, the bait and Finn in `FISHER FINN AND THE POND` (`CHAPTERS`, `LIKES`, `SHAD`), the school and the show in `THE GREAT DOG SHOW`: the commands are in `CMDS`, what the judge says in `JUDGE_SAYS`.
 
 ## The riddle book
 Every keeper has a character, a voice and riddles of her or his own: forty-seven in all. A wrong answer is struck out and gets a
@@ -208,7 +214,7 @@ without one it is only written.
 ## Voices and where they come from
 | | |
 |---|---|
-| Keepers, talking animals, Tolla, Balo, Madam Truffle, the calls at dog school, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
+| Keepers, talking animals, Tolla, Balo, Madam Truffle, Fisher Finn, the calls at dog school, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
 | Wolves, elk, finches, the rumble in Balo's roar | U.S. Fish and Wildlife Service, public domain |
 | Moblins | [Boar growls](https://commons.wikimedia.org/wiki/File:Boar.Grwls%281%29.ogg) by GrWolf1129, CC BY-SA 4.0, shortened and changed in pitch |
 | Owl | [Strix aluco male](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga) by Vianney Bajart, CC BY-SA 4.0, shortened |
