@@ -16,7 +16,7 @@ head, so they need no photographs. They blink, beam when something good happens,
 notice, and wave together from the dock on the title screen, each in her own way. All three play the same way; the story uses the name of
 the one you chose. The builder is one function (`buildHero`) and everything that sets a girl apart is in `HEROES`.
 
-Everything (3D art, sound, music) is generated in code with a custom WebGL engine — no external assets, works fully offline.
+The 3D art and the music are generated in code with a custom WebGL engine; the voices are recordings kept inside the same file. No external assets, works fully offline.
 
 ## The story: the light with three hearts
 Balo, the keeper of the wood, was too proud to be helped. He carried its light alone until it broke into three: the
@@ -84,7 +84,7 @@ Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an
 | Sword | Strike; hold to charge a spin |
 | Arrow pointing up | Jump, or leap in the saddle |
 | Round arrow / shield | Dodge / hold to block, raise it just in time to parry |
-| Little face / bell | Dance, sit, laugh, wave / call the pony and your sisters |
+| Little face / bell | Dance, sit, laugh, wave, camera / call the pony and your sisters |
 | Bow | Hold to draw, drag to aim, let go to loose |
 | Sign at the bottom | Use, gather, talk |
 | Small ring / eye / bowl / star / arrows | Lock on / creep / eat / starlight / change weapon |
@@ -115,7 +115,8 @@ device (localStorage) and re-used next time.
 | F | Lock on to the nearest foe |
 | E / Enter | Gather, light, rest, cook, trade, ride, play, high five |
 | B | Call: your pony comes, and sisters hear it |
-| T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave |
+| T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
+| O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
 | Q | Starlight, once found |
 | 1 – 6 | Change weapon |
@@ -142,16 +143,42 @@ device (localStorage) and re-used next time.
 - **Jumping**, also over the shockwaves Balo sends along the ground.
 - **Dancing and the rest.** Sisters see each other dance, turn cartwheels, laugh and sit. Sitting by a lit fire mends hearts
   slowly. Two sisters side by side can **high five**, which does both good.
-- **The maypole**, between Tolla's fire and the paddock, has four games. Nothing bites while one is on:
+- **The maypole**, between Tolla's fire and the paddock, has five games. Nothing bites while one is on:
 
 | Game | |
 |---|---|
 | The ring race | Twice round through fourteen rings, on foot or in the saddle. Ribbons for good times |
 | Butterfly dash | As many as you can in a minute. Some fly high: jump |
 | Tag | For two or three. Do not be IT when the bell rings after ninety seconds |
+| Puffball battle | For two or three. Ninety seconds, every hit is a point |
 | Hide and seek | For two or three. One counts to twenty with her eyes shut; names, arrows and map dots disappear, and whoever hides giggles now and then |
 
   Best times are kept on the device. The code is in the sections `PONIES` and `FOR THE FUN OF IT`.
+- **Bouncing mushrooms.** Six fat caps stand between the start of the road and the maypole. Every bounce in a row throws higher
+  and sings a note higher; star-berries hang above them. Seven in a row earn springy shoes.
+- **Puffballs** grow in little rings. Pick some and the strike button throws them: a cloud of dust in the thrower's colour, and
+  whoever is hit has to sneeze. Creatures forget what they were angry about.
+- **The camera and the album.** Eighteen animals can be photographed, each with a true fact and its own voice. Turned round, it
+  takes a picture of everybody together after three seconds. Pictures stay on the device.
+- **Frogs** sit on the lily pads. They hop off when somebody comes too close without creeping.
+
+## The riddle book
+Every keeper has a character, a voice and riddles of her or his own: forty-seven in all. A wrong answer is struck out and gets a
+hint; the loudspeaker (or R) says everything again. Keepers stay where they are, and whoever comes back gets another riddle, one she
+has not solved on that device yet. The questions are in `BOOK`, one block per keeper: `q` the question, `a` three answers with the
+right one first, `h` the hint, `y` what is printed when it is solved. A new or changed question needs a new recording to be heard;
+without one it is only written.
+
+## Voices and where they come from
+| | |
+|---|---|
+| Keepers, talking animals, Tolla, Balo, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
+| Wolves, elk, finches, the rumble in Balo's roar | U.S. Fish and Wildlife Service, public domain |
+| Moblins | [Boar growls](https://commons.wikimedia.org/wiki/File:Boar.Grwls%281%29.ogg) by GrWolf1129, CC BY-SA 4.0, shortened and changed in pitch |
+| Owl | [Strix aluco male](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga) by Vianney Bajart, CC BY-SA 4.0, shortened |
+| Horse, crow, duck, frog, mouse, dog, cricket, sneeze, laughter | Freesound, CC0: Kubuzz, ohmypro, AntumDeluge, JarredGibb, katzlbt, Zabuhailo, toefur, Jace, ipears1, ClaudeDebussy, fattirewhitey, kim.headlee, Reitanna |
+
+The two clips under CC BY-SA stay under that licence. The visitors from other people's stories keep the recordings they came with.
 
 ## Around the main road
 - **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the wood at dawn, storms roll through,
@@ -246,5 +273,6 @@ device (localStorage) and re-used next time.
 - Debug URL params for testing: `?autostart=1&x=<tile>&y=<tile>&front=1&camdist=<n>&yaw=<rad>&god=1&dbg=1&look=painted&style=short&skin=r,g,b&hair=r,g,b&hood=r,g,b&creator=1&inv=1`.
 - Camera-relative movement and a smooth over-the-shoulder follow camera; press **C** for first-person.
   A trunk, a crown or anybody standing between the lens and her is seen through along the line of sight.
-- Original WebAudio soundtrack (D dorian loop) + synthesized sound effects.
+- Original WebAudio soundtrack (D dorian loop) + synthesized sound effects. Voices are MP3, played through the same mixer: placed by
+  distance and direction, with an echo between the trees, and the music steps back while somebody speaks (`Vox`, `Speak`, `Beast`).
 - Value-noise-generated forest, hand-placed paths, clearings, pond and boss arena.
