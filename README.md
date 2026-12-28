@@ -157,6 +157,21 @@ What there is to do in winter:
 The code is in the section `THE FOUR SEASONS`; what the shaders do is in `SNOW_GLSL`, `SNOW_GROUND`, `SNOW_TOPS` and `ICE_MAIN`. Devices
 without WebGL 2 stay in summer. `?season=winter` in the address picks one for testing.
 
+## Friends of the wild
+
+Roe deer graze, prick up their ears and bound away; rabbits nibble, sit up and hop; small birds come and go at the bird table near the first campfire. All of them can be fed by hand:
+
+1. Take a handful of seeds from the bird table, or pick berries and apples.
+2. Stand still near an animal and press **E** when the sign says *Hold out…*
+3. Do not move. When it stops and pricks up its ears, press **E** again to whisper, and it dares to come closer.
+4. While a deer or a rabbit eats, she can stroke it.
+
+Birds like seeds and berries, rabbits like berries, apples and seeds, deer like apples and berries, and ducks come to the bank for seeds. After three times they know her: deer and rabbits no longer run when she walks by, and when she rests a bird may come and sit on her shoulder. Feeding all four fills a page in the journal and earns a heart container. Playing together, the sisters see each other's guests.
+
+In real life, watch wild animals from far away, and ask a grown-up before you feed any.
+
+After a shower, look away from the sun for the rainbow, and jump in the puddles.
+
 ## Staying together
 
 When sisters play together, **Stay with** (a sister's name) brings you beside her and walks you along, so that both show
