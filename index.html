@@ -221,6 +221,8 @@
   @media (max-height:520px){ #tale{ padding:10px 22px; } #tale svg{ width:130px; } #tale h2{ font-size:19px; margin:5px 0 4px; } #tale p{ font-size:15.5px; line-height:1.38; margin-bottom:7px; } }
   #btnTv{ position:fixed; right:26px; bottom:104px; z-index:5; font-size:17px; padding:11px 20px; border-radius:12px; background:rgba(18,20,12,0.82); } #btnTv small{ display:block; font-size:12px; color:#c6b98c; margin-top:2px; }
   #btnTv.low{ bottom:8px; padding:7px 16px; font-size:15px; }
+  #ties{ position:fixed; left:calc(10px + env(safe-area-inset-left,0px)); top:calc(108px + env(safe-area-inset-top,0px)); z-index:4; display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+  #ties .btn{ margin:0; font-size:14px; padding:7px 12px; border-radius:12px; background:rgba(18,20,12,.8); animation:none; opacity:1; text-align:left; } #ties .btn small{ display:block; font-size:10.5px; color:#c6b98c; } #ties .btn small:empty{ display:none; }
   #tv{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:30; width:min(560px,92vw); max-height:94vh; overflow:auto; text-align:center; padding:18px 24px; border-radius:18px; background:linear-gradient(rgba(24,22,12,.97),rgba(10,9,5,.98)); border:1.5px solid rgba(216,180,90,.7); color:#f4ecd2; font-family:Georgia,serif; }
   #tv.hidden{ display:none; } #tv h2{ margin:2px 0 10px; color:#ffd982; letter-spacing:.08em; } #tv p{ margin:7px 0; } #tv p.step{ font-size:16px; text-align:left; } #tv canvas.qr{ position:static; display:block; margin-left:auto !important; margin-right:auto !important; width:min(36vh,240px); height:min(36vh,240px); image-rendering:pixelated; border-radius:8px; margin:6px 0 0; } #tv p.code{ font:bold 34px Georgia,serif; letter-spacing:.18em; margin:2px 0; color:#fff6dd; } #tv p.note{ font-size:13.5px; color:#c6b98c; }
   body.tv #dlg{ font-size:1.12em; } 
@@ -399,7 +401,7 @@ const SAFE = { l: 0, t: 0, r: 0, b: 0 };       // notch, rounded corners, home b
 let touchUI = LITE;                             // on-screen controls: on with the first touch, off with the first key or mouse click
 const K = (kb, tc) => touchUI || typeof RC !== 'undefined' && RC.links.size ? tc : kb;        // every sign names the control she is actually using
 const QL = LITE ? { lod: 13, grass: 18, shadowR: 22, scale: 1 } : { lod: 1e9, grass: 0, shadowR: 34, scale: 1.5 };
-const TVQ = { on: false, was: null };
+const TVQ = { on: false, was: null, mode: 'auto' };
 const glc = document.getElementById('gl');
 const huc = document.getElementById('hud');
 const hud = huc.getContext('2d');
@@ -421,7 +423,7 @@ function fitCanvas(){
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   VW = Math.max(320, innerWidth); VH = Math.max(240, innerHeight); fitZoom();
   if (navigator.standalone){ const p = document.getElementById('tall').offsetHeight; if (p > VH && p < VH + 80){ VH = p; document.documentElement.style.minHeight = document.body.style.minHeight = p + 'px'; } }
-  const gd = LITE ? Math.min(dpr, Math.sqrt(1.6e6 / (VW * VH))) : TVQ.on ? Math.min(dpr, Math.sqrt(2.1e6 / (VW * VH))) : dpr, hd = TVQ.on ? Math.min(dpr, 1.5) : dpr;
+  const gd = LITE ? Math.min(dpr, Math.sqrt(1.6e6 / (VW * VH))) : TVQ.on ? Math.min(dpr, Math.sqrt(2.1e6 / (VW * VH))) : TVQ.mode === 'sharp' ? Math.min(dpr, Math.sqrt(8.4e6 / (VW * VH))) : dpr, hd = TVQ.on ? Math.min(dpr, 1.5) : dpr;
   GLW = Math.round(VW * gd); GLH = Math.round(VH * gd);
   const hw = Math.round(VW * hd), hh = Math.round(VH * hd);
   if (glc.width !== GLW || glc.height !== GLH){ glc.width = GLW; glc.height = GLH; }
@@ -3287,7 +3289,7 @@ function disposeRT(rt){
   if (rt.dtex) gl.deleteTexture(rt.dtex);
 }
 function ensurePost(){
-  const ss = LITE ? clamp(Math.sqrt(QL.px / (GLW * GLH)), 0.3, 1.25) : QL.ss; // supersample: restores the AA that MSAA used to give us
+  const ss = LITE ? clamp(Math.sqrt(QL.px / (GLW * GLH)), 0.3, 1.25) : TVQ.mode === 'auto' && GLW * GLH > 6e6 ? Math.min(QL.ss, Math.max(0.8, Math.sqrt(12e6 / (GLW * GLH)))) : QL.ss; // supersample: restores the AA that MSAA used to give us
   const w = Math.max(64, Math.round(GLW * ss)), h = Math.max(64, Math.round(GLH * ss));
   if (post && post.scene.w === w && post.scene.h === h) return;
   if (post){ disposeRT(post.scene); disposeRT(post.bright); disposeRT(post.blurA); disposeRT(post.blurB); disposeRT(post.rays); disposeRT(post.sharp); if (post.aoA){ disposeRT(post.aoA); disposeRT(post.aoB); } }
@@ -11251,7 +11253,7 @@ function drawHUD(t){
       ['I / TAB', 'satchel and journal'], ['C', 'through her eyes'], ['H  ·  M', 'photo mode  ·  sound'],
       ['T, in play', 'dance, sit, laugh, wave'], ['O', 'camera'],
     ];
-    keys.push(['B', COOP.on ? 'your sisters, and the code' : 'invite your sisters'], ['U', 'TV, phone controller']);
+    keys.push(['B', COOP.on ? 'your sisters, and the code' : 'invite your sisters'], ['U', 'TV, phone controller']); if (COOP.on) keys.push(['Y', 'walk together']);
     const rowH = (ph - 176) / Math.ceil(keys.length / 3);
     for (let i = 0; i < keys.length; i++){
       const kx = VW / 2 + (i % 3 - 1) * pw * 0.315, ky = py + 104 + ((i / 3) | 0) * rowH;
@@ -11503,6 +11505,7 @@ function onPress(code){
   }
   if (gameState === 'play' && (code === 'KeyI' || code === 'Tab')){ toggleInv(); return; }
   if (gameState === 'play' && code === 'KeyQ'){ useStar(); return; }
+  if (gameState === 'play' && code === 'KeyY' && !dlgOpen && !invOpen){ tieKey(); return; }
   if (gameState === 'play' && code === 'KeyJ' && !dlgOpen && !invOpen){ bellRing(); return; }
   if (code === 'KeyM'){ AU.muted = !AU.muted; if (AU.muted) Speak.stop(); if (AU.master) AU.master.gain.value = AU.muted ? 0 : 0.30; toast(AU.muted ? 'Sound off' : 'Sound on'); return; }
   /* cont100: photo mode — H wipes the whole HUD (hearts, minimap, quest line, toasts) so Vilda's
@@ -11911,6 +11914,7 @@ function heroMove(dt){
   if (keys.ArrowUp || keys.KeyW) iy -= 1;
   if (keys.ArrowDown || keys.KeyS) iy += 1;
   if (PAD.on){ ix = PAD.x; iy = PAD.y; } if (GAME.s === 'ready' || GAME.blind > 0) ix = iy = 0;
+  [ix, iy] = tieSteer(ix, iy, dt);
   if (dt <= 0){ P.moving = false; return; }
   if (SUM.on || SUM.fly || ZIP.on || HOUSE.climb) ix = iy = 0;
   P.moving = (ix || iy) !== 0;
@@ -11932,6 +11936,7 @@ function heroMove(dt){
   let top = P.sprint ? 236 : P.guard ? 86 : P.draw >= 0 ? 72 : P.sneak ? 74 : P.charge > 0.2 ? 96 : P.tired ? 112 : 152;
   if (PAD.on && !P.sprint) top *= lerp(0.35, 1, PAD.m);
   if (P.sick > 0) top *= P.sickK === 'tummy' ? 0.72 : 0.5;
+  top *= TIE.pace;
   if (P.atkT > 0) top *= 0.30; if (P.swim) top = P.sprint ? 156 : 108; else if (GAME.k === 'tag' && GAME.it === COOP.me) top *= 1.07;
   top *= P.spdMul * (P.swift > 0 ? 1.15 : 1);
 
@@ -12344,7 +12349,7 @@ function placeCamera(dt){
   const fk = S.fk || 0, yaw = cam.yaw, cs = Math.cos(yaw), sn = Math.sin(yaw), pitch = 0.5 + cam.pitchOff * (1 - fk) + 0.12 * fk;
   const tx = S.x - sn * S.side, tz = S.z + cs * S.side;
   // pull in until the eye (and its neighbours, for canopy overhang) is clear of solid tiles
-  const MIND = 2.0; let wantD = Math.max(SNAP.on && SNAP.us ? 3.1 + (S.back || 0) + 0.7 * Math.min(2, snapMates().length) : aim ? Math.min(cam.dist, 3.3) : (S.fk || 0) > 0.05 ? lerp(cam.dist, 4.3, S.fk) : P.deck ? Math.min(cam.dist, 2.75) : cam.dist + (S.back || 0), MIND), near = MIND;
+  const MIND = 2.0; let wantD = Math.max(SNAP.on && SNAP.us ? 3.1 + (S.back || 0) + 0.7 * Math.min(2, snapMates().length) : aim ? Math.min(cam.dist, 3.3) : (S.fk || 0) > 0.05 ? lerp(cam.dist, 4.3, S.fk) : P.deck ? Math.min(cam.dist, 2.75) : cam.dist + (S.back || 0) + TIE.wide, MIND), near = MIND;
   // she may be glimpsed past a trunk, but never through masonry: the first wall behind her is as far as the lens goes
   const wall = (x, z) => { const c = gridAt(x * T, z * T); return c === WALL || c === DOOR; };
   for (let r = 0.4; r < wantD; r += 0.25){ const x = tx - cs * r, z = tz - sn * r; if (wall(x, z) || wall(x - sn * 0.3, z + cs * 0.3) || wall(x + sn * 0.3, z - cs * 0.3)){ wantD = Math.max(0.7, r - 0.45); near = Math.min(MIND, wantD); break; } }
@@ -13887,11 +13892,11 @@ function frame(now){
   // on screen for the screenshot) but draw nothing more — an idle frame costs almost nothing.
   if (DBG_STOP){ last = now; requestAnimationFrame(frame); return; }
   if (TVQ.on && now - last < 30){ requestAnimationFrame(frame); return; }
-  if (!TVQ.on) govern(now - last);
+  if (TVQ.mode === 'auto') govern(now - last);
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // clamp: clock jumps must never inflate timers
   last = now; camDt = dt;
   const t = now / 1000;
-  syncTouch(); rcTick(); larkFrame(dt); if (LATER.size && DBG_FRAME_CT > 4 && !(DBG_FRAME_CT % 3)){ const [k, f] = LATER.entries().next().value; LATER.delete(k); f(); }
+  syncTouch(); tieBar(); rcTick(); larkFrame(dt); if (LATER.size && DBG_FRAME_CT > 4 && !(DBG_FRAME_CT % 3)){ const [k, f] = LATER.entries().next().value; LATER.delete(k); f(); }
   if (DBG_NO_PH) PHMIX = 0;
   if (PHMIX < 1){
     if (!PH_T0) PH_T0 = now;
@@ -14338,7 +14343,7 @@ function syncTouch(){
   if (gameState !== 'title' || rcCount()){ $id('btnTog').classList.add('hidden'); $id('btnTv').classList.toggle('hidden', !(gameState === 'pause' && !rcCount() && !touchUI && !COOP.panel && !invOpen && !shotMode && tvEl.classList.contains('hidden'))); $id('btnTv').classList.toggle('low', gameState === 'pause'); }
   // title, pause, falling and winning get real buttons
   const st = (touchUI || rcCount()) && !shotMode && !invOpen && !COOP.panel && ['title', 'pause', 'over', 'win'].includes(gameState) ? gameState : '';
-  const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson + COOP.on + COOP.mates.size + TVQ.on + rcCount() : '');
+  const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson + COOP.on + COOP.mates.size + TVQ.mode + rcCount() : '');
   if (ms !== menuSig){
     menuSig = ms; tMenuEl.className = st ? 'm-' + st : 'hidden'; tMenuEl.innerHTML = '';
     const key = k => () => onPress(k), add = (label, small, fn, main) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.innerHTML = label + (small ? '<small>' + small + '</small>' : ''); b.addEventListener('click', () => { wakeAudio(); fn(); }); tMenuEl.appendChild(b); };
@@ -14346,7 +14351,7 @@ function syncTouch(){
     if (st === 'over'){ add('Wake by the last fire', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'win'){ add('Keep wandering the wood', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'pause'){
-      add('Resume', '', key('KeyP'), 1); if (!touchUI) add('Phone controller', 'show the square for the iPhone', () => rcOpen()); if (rcCount() || TVQ.on) add('Smooth picture: ' + (TVQ.on ? 'on' : 'off'), TVQ.on ? 'for a TV that stutters, or casting' : 'turn on if the TV stutters', () => tvPicture(!TVQ.on, true)); add('Challenge: ' + DIFF().name, DIFF().desc, key('KeyD')); add('Sound: ' + (AU.muted ? 'off' : 'on'), '', key('KeyM'));
+      add('Resume', '', key('KeyP'), 1); if (!touchUI) add('Phone controller', 'show the square for the iPhone', () => rcOpen()); if (!touchUI || TVQ.mode !== 'auto') add('Picture: ' + TV_NAME[TVQ.mode], TV_SUB[TVQ.mode], () => tvNext()); add('Challenge: ' + DIFF().name, DIFF().desc, key('KeyD')); add('Sound: ' + (AU.muted ? 'off' : 'on'), '', key('KeyM'));
       add(firstPerson ? 'Step back behind her' : 'See through her eyes', '', () => { gameState = 'play'; onPress('KeyC'); });
       add(COOP.on ? 'Your sisters' : 'Invite your sisters', COOP.on ? COOP.mates.size + ' here, code ' + coShow(COOP.code) : 'to play in this wood with you', key('KeyB'));
       add('Photo mode', 'drag to look, tap to leave', key('KeyH')); add(COOP.guest() ? 'Leave' : 'Save and leave', 'to the title screen', key('KeyT'));
@@ -14374,7 +14379,7 @@ const GOV = { sum: 0, n: 0, wait: 2, prev: 0, dir: 0, noHelp: 0, slowScreen: fal
 /* on a computer: four steps down from the finest picture, taken only while it stutters: sharpness first, then blades of grass and hairs of fur */
 const STEPS = [[1.5, 1, 1], [1.2, 0.8, 0.8], [1.0, 0.6, 0.5], [0.8, 0.4, 0.3]]; QL.step = 0; QL.ss = 1.5; QL.sward = 1; QL.fur = 1;
 function govern(ms){
-  if (gameState !== 'play' || ms > 250 || ms <= 0) return;
+  if (gameState !== 'play' || ms > 250 || ms <= 0 || TVQ.mode !== 'auto') return;      // only Auto gives up picture for speed
   if (!LITE){ GOV.sum += ms; GOV.n++; if (GOV.sum < 2000 || GOV.n < 8) return; const avg = GOV.sum / GOV.n; GOV.sum = GOV.n = 0; if (GOV.wait > 0){ GOV.wait--; return; } if (avg > 25 && QL.step < STEPS.length - 1){ [QL.ss, QL.sward, QL.fur] = STEPS[++QL.step]; GOV.wait = 1; } return; }
   GOV.sum += ms; GOV.n++; if (GOV.sum < 1500 || GOV.n < 8) return;
   const avg = GOV.sum / GOV.n; GOV.sum = GOV.n = 0;
@@ -14429,7 +14434,7 @@ const COOP = {
   on: false, host: false, me: 'h', code: '', state: '', note: '', panel: '', borrowed: false,
   mates: new Map(), links: new Map(), mine: new Map(), n: 1, hush: false, rolls: 0, roll0: 0, sendT: 0, foeT: 0, handT: 0, skyT: 0, skyHold: 0, emptyT: 0, tries: 0
 };
-const CO_PROTO = 1, CO_VER = 13,      // the number on the panel: both machines should show the same
+const CO_PROTO = 1, CO_VER = 14,      // the number on the panel: both machines should show the same
   CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
 const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
 const CO_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -14659,21 +14664,27 @@ function rcPanel(){
   add('p', 'step', '2. Point the iPhone\u2019s camera at this square, and tap the link it shows.');
   if (RC.ready){ const cv = add('canvas', 'qr'); if (!qrDraw(cv, rcLink())) cv.remove(); add('p', 'code', coShow(RC.code)); add('p', 'note', 'or open ' + rcBase().replace(/^https?:\/\//, '') + 'pad.html and type the code'); }
   else add('p', 'note', RC.note || 'Getting a code\u2026');
-  const q = add('button', 'btn', 'Smooth picture: ' + (TVQ.on ? 'On' : 'Off')); q.id = 'tvPic'; q.addEventListener('click', () => { tvPicture(!TVQ.on, true); rcPanel(); });
-  add('p', 'note', 'Turn it on if the picture stutters on the TV, or when casting without a cable.');
+  const q = add('button', 'btn', 'Picture: ' + TV_NAME[TVQ.mode]); q.id = 'tvPic'; q.addEventListener('click', () => { tvNext(); rcPanel(); });
+  add('p', 'note', 'Picture ' + TV_SUB[TVQ.mode] + '. Press to change.');
   add('p', 'note', rcCount() ? 'The phone is connected!' : RC.lost ? 'The phone stepped away. Open the controller on it again and it comes straight back, or scan the square.' : 'Waiting for the phone\u2026');
   const b = add('button', 'btn', rcCount() ? 'Play' : 'Close'); b.addEventListener('click', () => rcClose());
 }
-/* ---------------- the smooth picture: off unless asked for ---------------- */
-const tvPref = () => { try { return localStorage.getItem('vildaTvPic') === '1'; } catch (e){ return false; } };
-function tvPicture(on, keep){
-  if (keep) try { localStorage.setItem('vildaTvPic', on ? '1' : '0'); } catch (e){}
-  if (TVQ.on === !!on) return; TVQ.on = !!on;
-  if (on){ TVQ.was = { ss: QL.ss, sward: QL.sward, fur: QL.fur, step: QL.step, grain: POSTK.grain, ca: POSTK.ca, sharp: POSTK.sharp };
-    Object.assign(POSTK, { grain: 0, ca: 0, sharp: POSTK.sharp * 0.5 }); if (!LITE){ QL.step = 1; QL.ss = 1.2; QL.sward = 0.7; QL.fur = 0.6; } }
-  else { const w = TVQ.was; Object.assign(POSTK, { grain: w.grain, ca: w.ca, sharp: w.sharp }); if (!LITE){ QL.step = w.step; QL.ss = w.ss; QL.sward = w.sward; QL.fur = w.fur; } GOV.sum = GOV.n = 0; GOV.wait = 2; }
+/* ---------------- the picture: Auto, Sharp for a 4K television, or Smooth ---------------- */
+const TV_NAME = { auto: 'Auto', sharp: 'Sharp (4K)', smooth: 'Smooth' }, TV_SUB = { auto: 'keeps itself moving', sharp: 'the finest picture, even if it slows', smooth: 'for a TV that stutters, or casting' };
+const tvPref = () => { try { const v = localStorage.getItem('vildaTvPic'); return v === '2' ? 'sharp' : v === '1' ? 'smooth' : 'auto'; } catch (e){ return 'auto'; } };
+function tvPicture(mode, keep){
+  if (keep) try { localStorage.setItem('vildaTvPic', mode === 'sharp' ? '2' : mode === 'smooth' ? '1' : '0'); } catch (e){}
+  if (TVQ.mode === mode) return;
+  if (TVQ.mode === 'auto') TVQ.was = { ss: QL.ss, sward: QL.sward, fur: QL.fur, step: QL.step, grain: POSTK.grain, ca: POSTK.ca, sharp: POSTK.sharp };
+  const w = TVQ.was; Object.assign(POSTK, { grain: w.grain, ca: w.ca, sharp: w.sharp }); if (!LITE){ QL.step = w.step; QL.ss = w.ss; QL.sward = w.sward; QL.fur = w.fur; }
+  TVQ.mode = mode; TVQ.on = mode === 'smooth';
+  if (TVQ.on){ Object.assign(POSTK, { grain: 0, ca: 0, sharp: w.sharp * 0.5 }); if (!LITE){ QL.step = 1; QL.ss = 1.2; QL.sward = 0.7; QL.fur = 0.6; } }
+  else if (mode === 'sharp'){ if (!LITE){ QL.step = 0; QL.ss = 1; QL.sward = 1; QL.fur = 1; } }
+  else { GOV.sum = GOV.n = 0; GOV.wait = 2; }
   fitCanvas();
 }
+const tvNext = () => tvPicture({ auto: 'sharp', sharp: 'smooth', smooth: 'auto' }[TVQ.mode], true);
+setTimeout(() => { if (!touchUI) tvPicture(tvPref()); }, 1300);
 function rcHosting(){ return COOP.on ? COOP.host : COOP.host && RC.on; }
 function rcOpen(){
   if (COOP.on && !COOP.host){ coSay('Only the one who opened the wood can put it on the TV.'); return; }
@@ -14826,7 +14837,7 @@ function coWelcome(L, m){
   const s = snapshot(); delete s.who; s.hero = Object.assign({}, s.hero, { hp: s.hero.maxhp });
   L.id = id;
   coSend(L, { k: 'in', id, hero, snap: s, foes: enemies.filter(e => !e.dead).map(foePack), boss: boss && !boss.dead && bossActive ? foePack(boss) : null, mates: [{ id: 'h', hero: LOOK.hero, look: myLook() }, ...[...COOP.mates.values()].map(q => ({ id: q.id, hero: q.hero, look: q.look }))] });
-  coAll({ k: 'join', id, hero, look, from: 'h' }, false, id); addMate(id, hero, look, P.x, P.y); coPanel();
+  coAll({ k: 'join', id, hero, look, from: 'h' }, false, id); addMate(id, hero, look, P.x, P.y); coPanel(); if (RC.on) coSay('To have her on the TV with you, press Gather sisters.');
 }
 function addMate(id, hero, look, x, y){
   if (!HEROES[hero]) return null;
@@ -14856,11 +14867,11 @@ const coAwake = () => gameState === 'play' && !SNAP.open && !invOpen && !dlgOpen
 const ponyWord = () => { const p = myPony(); return p && p.tame ? [r1(p.x), r1(p.y), r3(p.dir), p.name] : 0; };
 function coState(){
   const bits = (P.sneak ? 1 : 0) | (P.sprint ? 2 : 0) | (P.guard ? 4 : 0) | (P.dead ? 8 : 0) | (coAwake() ? 16 : 0) | (P.flurry > 0 ? 32 : 0) | (P.might > 0 ? 64 : 0) | (P.inv > 0.3 ? 128 : 0) | (P.spin > 0 ? 256 : 0) | (P.rollBack ? 512 : 0) | (P.deck ? 1024 : 0);
-  coPost({ k: 'p', x: r1(P.x), y: r1(P.y), f: r3(P.faceA), vx: Math.round(P.vx), vy: Math.round(P.vy), b: bits, d: r3(P.draw), c: r3(P.charge), l: r3(P.lean), s: P.swingId, sc: P.combo, sd: r3(P.atkDur), r: COOP.rolls, h: r3(P.hp), m: P.maxhp, w: equippedWeapon, z: r3(P.z || 0), o: P.ride ? 1 : 0, dv: P.dive > 0 ? 1 : 0, pn: ponyWord(), pk: COOP.host ? palWord() : 0 }, true);
+  coPost({ k: 'p', x: r1(P.x), y: r1(P.y), f: r3(P.faceA), vx: Math.round(P.vx), vy: Math.round(P.vy), b: bits, d: r3(P.draw), c: r3(P.charge), l: r3(P.lean), s: P.swingId, sc: P.combo, sd: r3(P.atkDur), r: COOP.rolls, h: r3(P.hp), m: P.maxhp, w: equippedWeapon, z: r3(P.z || 0), ti: TIE.to, yw: r3(cam.yaw), o: P.ride ? 1 : 0, dv: P.dive > 0 ? 1 : 0, pn: ponyWord(), pk: COOP.host ? palWord() : 0 }, true);
 }
 function coMate(m, s){
   const n = (v, d) => typeof v === 'number' && isFinite(v) ? v : d, b = n(s.b, 0);
-  m.nx = n(s.x, m.x); m.ny = n(s.y, m.y); m.age = 0; m.vx = n(s.vx, 0); m.vy = n(s.vy, 0); m.nf = n(s.f, 0); m.hp = n(s.h, 1); m.maxhp = n(s.m, 8); m.eq = clamp(n(s.w, 0) | 0, 0, WEAPONS.length - 1);
+  m.nx = n(s.x, m.x); m.ny = n(s.y, m.y); m.age = 0; m.tie = typeof s.ti === 'string' ? s.ti : ''; m.camYaw = n(s.yw, m.camYaw); m.vx = n(s.vx, 0); m.vy = n(s.vy, 0); m.nf = n(s.f, 0); m.hp = n(s.h, 1); m.maxhp = n(s.m, 8); m.eq = clamp(n(s.w, 0) | 0, 0, WEAPONS.length - 1);
   m.sneak = !!(b & 1); m.sprint = !!(b & 2); if (!!(b & 4) !== m.guard){ m.guard = !m.guard; m.guardT = m.guard ? 0 : -1; } const down = !!(b & 8); if (down && !m.dead) coSay(m.name + ' has fallen! Go to her and help her up.'); m.dead = down; m.live = !!(b & 16); m.flurry = b & 32 ? 0.3 : 0; m.might = b & 64 ? 1 : 0; m.inv = b & 128 ? 0.3 : 0;
   m.deck = !!(b & 1024); if (s.pk && !COOP.host) palHeard(s.pk);
   { const z = clamp(n(s.z, 0), -2, 6); m.vz = z > (m.z || 0) ? 2 : -2; m.z = z; m.ride = s.o === 1; if (s.dv === 1 && !(m.dive > 0)) m.dive = 1.15; const sw = !m.ride && inPond(m.x, m.y) && z < 0.05; if (sw !== m.swim){ m.swim = sw; if (sw && coNear(m.x, m.y, 14 * T)) bigSplash(m.x, m.y, 0.6); }
@@ -16109,9 +16120,9 @@ function play2HUD(t){
   if (gameState === 'play' && P.puff > 0 && !touchUI && !SNAP.on && !dlgOpen && !invOpen && !GAME.s){ const u = HU(), y = VH - 34 * u - SAFE.b, n = P.puff; hud.save(); for (let i = 0; i < n; i++){ const x = VW / 2 + (i - (n - 1) / 2) * 21 * u; hud.fillStyle = 'rgba(0,0,0,0.35)'; hud.beginPath(); hud.arc(x + 1, y + 2, 8 * u, 0, 7); hud.fill(); hud.fillStyle = '#f0eadc'; hud.beginPath(); hud.arc(x, y, 8 * u, 0, 7); hud.fill(); hud.fillStyle = 'rgba(255,255,255,0.8)'; hud.beginPath(); hud.arc(x - 2.5 * u, y - 3 * u, 2.4 * u, 0, 7); hud.fill(); } hud.restore(); }
   snapHUD(t);
 }
-function play2Tick(dt){ play3Tick(dt); play4Tick(dt); play5Tick(dt); angleTick(dt); mushTick(dt); larkTick(dt); boomTick(dt); ballTick(dt); frogTick(dt); snapTick(dt); beastTick(dt); }
+function play2Tick(dt){ play3Tick(dt); play4Tick(dt); play5Tick(dt); angleTick(dt); mushTick(dt); larkTick(dt); tieTick(dt); boomTick(dt); ballTick(dt); frogTick(dt); snapTick(dt); beastTick(dt); }
 function play2Near(C){ if (play4Near(C) || play5Near(C) || play3Near(C)) return; angleNear(C); mushNear(C); larkNear(C); for (const r of puffRings) if (r.n > 0 && (P.puff || 0) < 9) C(r.x, r.y, 40, 'Pick puffballs', () => puffTake(r)); bookNear(C); }
-function play2Reset(){ play3Reset(); play4Reset(); dogReset(); angleReset(); mushReset(); larkReset(); bookNow = {}; plantBooms(); plantPuffs(); hatchFrogs(); snapOpen(false); capNow = null; capEl.classList.add('hidden'); }
+function play2Reset(){ play3Reset(); play4Reset(); dogReset(); angleReset(); mushReset(); larkReset(); Object.assign(TIE, { to: '', pace: 1, wide: 0, sig: 'x' }); bookNow = {}; plantBooms(); plantPuffs(); hatchFrogs(); snapOpen(false); capNow = null; capEl.classList.add('hidden'); }
 Object.assign(CO_NEWS, {
   boing(m){ boing(m.i | 0, false, clamp(m.n | 0, 1, 15)); },
   toss(m){ const q = COOP.mates.get(m.from); if (!q || [m.x, m.y, m.z, m.vx, m.vy, m.vz].some(v => !isFinite(v)) || balls.length > 40) return; balls.push({ x: +m.x, y: +m.y, z: clamp(+m.z, 0, 5), vx: clamp(+m.vx, -500, 500), vy: clamp(+m.vy, -500, 500), vz: clamp(+m.vz, -9, 9), by: m.from, h: q.hero, t: 0 }); q.emo = 'toss'; q.emoT = 0; },
@@ -17289,6 +17300,80 @@ function buildLark(){
     CUR_MAT = 0.42; loft(a, [[0, 1.247, -0.008, 0.002, 0.002], [0, 1.237, -0.010, 0.052, 0.054], [0, 1.216, -0.014, 0.079, 0.083], [0, 1.186, -0.022, 0.091, 0.089], [0, 1.146, -0.040, 0.092, 0.078], [0, 1.100, -0.050, 0.080, 0.060], [0, 1.074, -0.052, 0.030, 0.028]], (u, v, p) => sc(HA, 0.84 + 0.24 * ns(p[0] * 3, p[1] * 3, p[2] * 3) + 0.05 * Math.sin(u * 140)), 30, 18, 'L'); for (let k = 0; k < 44; k++){ const th = 1.0 + h2(k, 12) * 4.3, y = 1.070 + 0.150 * h2(k, 15), R = 0.081; ball(a, Math.sin(th) * R, y, Math.cos(th) * R * 0.96, 0.023 + 0.008 * h2(k, 19), sc(HA, 0.82 + 0.3 * h2(k, 17)), [1, 0.85, 1], 8); }
     ball(a, 0, 1.235, -0.055, 0.052, HA, [1, 0.9, 1], 14); loft(a, [[0.040, 1.230, -0.060, 0.003, 0.003], [0.080, 1.290, -0.085, 0.004, 0.018], [0.110, 1.345, -0.120, 0.003, 0.014], [0.122, 1.380, -0.150, 0.002, 0.002]], (u, v) => Math.sin(v * 40) > 0.3 ? col(96, 150, 196) : col(206, 224, 238), 10, 22, [1, 0, 0]);
     CUR_MAT = M0; });
+}
+
+/* ================================================================================
+   STAYING TOGETHER: one sister can walk at another's side, so that both are in the same picture (on the TV,
+   say). She stands beside her, comes along by herself, may stray a few steps, and can let go at any time.
+   ================================================================================ */
+const TIE = { to: '', best: 1e9, stuck: 0, pace: 1, sig: '', wide: 0 };
+const tieLead = () => TIE.to && COOP.on ? COOP.mates.get(TIE.to) || null : null;
+const tiedToMe = () => COOP.on ? [...COOP.mates.values()].filter(m => m.tie === COOP.me) : [];
+/* her place: beside the other, a little ahead as the other's screen sees it */
+function tieSpot(m){
+  const a = m.camYaw === undefined ? m.faceA : m.camYaw, fx = Math.cos(a), fy = Math.sin(a), mine = [COOP.me, ...[...COOP.mates.values()].filter(q => q.tie === TIE.to && q.id !== TIE.to).map(q => q.id)].sort().indexOf(COOP.me) ? -1 : 1;
+  for (const [side, ahead] of [[mine * 1.15, 0.45], [-mine * 1.15, 0.45], [mine * 0.7, 0], [-mine * 0.7, 0], [0, -0.8]]){
+    const x = m.x - fy * side * T + fx * ahead * T, y = m.y + fx * side * T + fy * ahead * T; if (!boxSolid(x, y, 9)) return { x, y };
+  }
+  return { x: m.x, y: m.y };
+}
+function tieJump(m){
+  const s = tieSpot(m); if (FISH.on) fishOff(); spawnRing(P.x, P.y, 10, col(255, 224, 160), 1);
+  P.x = s.x; P.y = s.y; P.vx = P.vy = 0; P.z = P.vz = 0; P.floor = undefined; P.deck = !!m.deck; P.faceA = m.faceA; cam.yaw = m.camYaw === undefined ? m.faceA : m.camYaw; camS.ready = false; TIE.best = 1e9; TIE.stuck = 0;
+  spawnRing(P.x, P.y, 14, col(255, 224, 160), 1.6); AU.tone(660, 0.12, 'triangle', 0.09, 990);
+}
+function tieTo(id, asked){
+  const m = COOP.mates.get(id); if (!m) return;
+  if (m.tie === COOP.me) COOP.tell('untie', { to: id });      // they cannot each be following the other
+  TIE.to = id; TIE.best = 1e9; TIE.stuck = 0; if (Math.hypot(P.x - m.x, P.y - m.y) > 3 * T) tieJump(m);
+  coSay(asked ? m.name + ' wants you beside her. You are walking with her now.' : 'You are walking with ' + m.name + '.'); TIE.sig = '';
+}
+function tieOff(quiet){ if (!TIE.to) return; const m = COOP.mates.get(TIE.to); TIE.to = ''; TIE.pace = 1; TIE.sig = ''; if (!quiet) coSay('You let go of ' + (m ? m.name : 'her') + '.'); }
+function tieGather(){ if (!COOP.on || !COOP.mates.size) return; tieOff(true); COOP.tell('gather', {}); coSay('You call your sisters to your side.'); AU.tone(523, 0.3, 'triangle', 0.1, 784); TIE.sig = ''; }
+function tieRelease(){ for (const m of tiedToMe()) COOP.tell('untie', { to: m.id }); TIE.sig = ''; }
+/* one key for it: a sister walks with the one who opened the wood; the one who opened it gathers or lets go */
+function tieKey(){
+  if (!COOP.on || !COOP.mates.size){ coSay('This is for when your sisters are playing with you.'); return; }
+  if (TIE.to){ tieOff(); return; } if (!COOP.host){ tieTo(COOP.mates.has('h') ? 'h' : [...COOP.mates.keys()][0]); return; }
+  if (tiedToMe().length) tieRelease(); else tieGather();
+}
+CO_NEWS.gather = m => { if (COOP.mates.has(m.from)) tieTo(m.from, true); };
+CO_NEWS.untie = m => { if (TIE.to === m.from) tieOff(); };
+
+/* ---------------- walking beside her ---------------- */
+/* the stick she would push, if she is not pushing her own */
+function tieSteer(ix, iy, dt){
+  TIE.pace = 1; const m = tieLead(); if (!m || dt <= 0 || P.dead) return [ix, iy];
+  if (FISH.on || SCH.on || SHOW.on && atShow(P) || SUM.on || SUM.fly || ZIP.on || HOUSE.climb || GAME.s || P.ride){ if (Math.hypot(P.x - m.x, P.y - m.y) > 15 * T && !GAME.s && !P.ride) tieJump(m); return [ix, iy]; }
+  const s = tieSpot(m), dx = s.x - P.x, dy = s.y - P.y, d = Math.hypot(dx, dy), far = Math.hypot(P.x - m.x, P.y - m.y);
+  if (far > 9 * T || !!m.deck !== !!P.deck && far > 2 * T){ tieJump(m); return [0, 0]; }
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  if (ix || iy){      // her own walking: free near her sister, held at the end of the reach
+    TIE.best = 1e9; TIE.stuck = 0; if (far > 3.6 * T){ const wx = -cy * iy - sy * ix, wy = -sy * iy + cy * ix; if (wx * (m.x - P.x) + wy * (m.y - P.y) < 0) return [0, 0]; } return [ix, iy];
+  }
+  if (d < 0.3 * T || d < 0.9 * T && Math.hypot(m.vx, m.vy) < 20){ TIE.best = 1e9; TIE.stuck = 0; if (Math.hypot(m.vx, m.vy) < 20) P.faceA += wrapA(m.faceA - P.faceA) * damp(3, dt); return [0, 0]; }
+  if (d < TIE.best - 6){ TIE.best = d; TIE.stuck = 0; } else if (d > 1.4 * T && (TIE.stuck += dt) > 1.1){ tieJump(m); return [0, 0]; }
+  TIE.pace = d > 1.6 * T ? 1.7 : clamp(d / T, 0.45, 1.15);
+  const wx = dx / d, wy = dy / d; return [-wx * sy + wy * cy, -(wx * cy + wy * sy)];
+}
+
+/* ---------------- the buttons ---------------- */
+const tieEl = document.createElement('div'); tieEl.id = 'ties'; tieEl.className = 'hidden'; document.body.appendChild(tieEl);
+function tieBar(){
+  const live = COOP.on && COOP.mates.size && gameState === 'play' && !dlgOpen && !invOpen && !taleOpen && !shotMode && !SNAP.open && !mapBig;
+  const mates = live ? [...COOP.mates.values()] : [], mine = live ? tiedToMe() : [];
+  const sig = !live ? '' : TIE.to + '|' + mates.map(m => m.id + m.hero + (m.tie === COOP.me ? '+' : '')).join();
+  if (sig === TIE.sig) return; TIE.sig = sig; tieEl.textContent = ''; tieEl.classList.toggle('hidden', !sig); if (!sig) return;
+  const add = (label, sub, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; if (sub){ const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); } b.addEventListener('click', () => { wakeAudio(); fn(); }); tieEl.appendChild(b); };
+  if (TIE.to){ const m = tieLead(); if (m) add('Let go of ' + m.name, K('Y', ''), () => tieOff()); return; }
+  if (mine.length < mates.length) add('Gather sisters', 'bring them to me', tieGather);
+  if (mine.length) add('Let sisters go', '', tieRelease);
+  else for (const m of mates) add('Stay with ' + m.name, '', () => tieTo(m.id));
+}
+function tieTick(dt){
+  if (TIE.to && (!COOP.on || !COOP.mates.has(TIE.to))){ TIE.to = ''; TIE.pace = 1; TIE.sig = ''; }
+  const close = tiedToMe().filter(m => Math.hypot(m.x - P.x, m.y - P.y) < 5 * T).length;      // a step back with the lens, to have them all in
+  TIE.wide += ((close ? 1.1 + 0.35 * close : 0) - TIE.wide) * damp(2.5, dt);
 }
 
 /* ================================================================================
