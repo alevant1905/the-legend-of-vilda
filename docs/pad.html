@@ -35,10 +35,11 @@
   #tShield{ right:calc(var(--r) + var(--b)*1.55); bottom:calc(var(--d) + var(--b)*1.18); }
   #tBow{ right:calc(var(--r) + var(--b)*.28); bottom:calc(var(--d) + var(--b)*1.86); }
   #tJump{ right:calc(var(--r) + var(--b)*.30); bottom:calc(var(--d) + var(--b)*2.98); }
-  #tEmo,#tLock,#tEat,#tStar,#tSwap,#tCreep,#tCall{ width:calc(var(--b)*.76); height:calc(var(--b)*.76); }
+  #tEmo,#tLock,#tEat,#tStar,#tSwap,#tCreep,#tCall,#tBell{ width:calc(var(--b)*.76); height:calc(var(--b)*.76); }
   #tLock{ right:calc(var(--r) + var(--b)*1.42); bottom:calc(var(--d) + var(--b)*2.32); }
   #tEat{ right:calc(var(--r) + var(--b)*2.98); bottom:calc(var(--d) + var(--b)*.06); }
   #tSwap{ right:calc(var(--r) + var(--b)*2.74); bottom:calc(var(--d) + var(--b)*1.02); }
+  #tBell{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*2.9); }
   #tStar{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*1.96); }
   #tEmo{ right:calc(var(--r) + var(--b)*2.42); bottom:calc(var(--d) + var(--b)*3.0); } #tCreep{ right:calc(var(--r) + var(--b)*1.5); bottom:calc(var(--d) + var(--b)*3.22); } #tCall{ right:calc(var(--r) + var(--b)*3.36); bottom:calc(var(--d) + var(--b)*2.3); }
   #tBag,#tPause{ width:44px; height:44px; top:var(--t); border-radius:12px; } #tPause{ right:var(--r); } #tBag{ right:calc(var(--r) + 52px); }
@@ -48,6 +49,8 @@
   #list{ flex:1 1 0; overflow:auto; touch-action:pan-y; display:flex; flex-wrap:wrap; align-content:flex-start; gap:8px; }
   #list button{ flex:1 1 40%; min-height:48px; padding:8px 10px; font-size:16px; touch-action:pan-y; } #list button small{ display:block; font-size:11.5px; color:#c6b98c; } #list button.off{ opacity:.45; }
   #empty{ width:100%; text-align:center; color:#8d835f; margin-top:12px; }
+  #sing{ display:flex; flex-direction:column; align-items:center; gap:6px; } #mic{ font-size:19px; padding:12px 26px; background:rgba(232,184,74,.38); touch-action:manipulation; } #mic.on{ background:rgba(112,190,86,.5); border-color:#a6e88c; }
+  #steps{ display:flex; gap:4px; } #steps span{ width:30px; height:26px; line-height:26px; text-align:center; font-size:12px; border-radius:7px; border:1px solid rgba(216,180,90,.5); } #steps span.done{ background:rgba(112,190,86,.55); border-color:#a6e88c; } #steps span.now{ border-color:#ffe9a0; box-shadow:0 0 10px rgba(255,216,74,.6); }
   #bar{ display:flex; gap:8px; } #bar button{ flex:1; min-height:52px; font-size:18px; }
   #turn{ display:none; }
   @media (orientation:portrait){
@@ -76,7 +79,7 @@
   <div id="status"></div>
   <div id="strip"></div>
   <div id="keys"></div>
-  <div id="menu" class="hidden"><div id="talk"><b></b><span></span></div><div id="list"></div><div id="bar"></div></div>
+  <div id="menu" class="hidden"><div id="talk"><b></b><span></span></div><div id="sing" class="hidden"><div id="steps"></div><button id="mic">\ud83c\udfa4 Sing into this phone</button></div><div id="list"></div><div id="bar"></div></div>
 </div>
 <script>
 "use strict";
@@ -254,8 +257,41 @@ const TICON = {
   bag: '<path d="M10 18 H38 L41 42 H7 Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><path d="M16 22 V14 A8 8 0 0 1 32 14 V22" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>',
   jump: '<path d="M24 5 L38 21 H30 V33 H18 V21 H10 Z" fill="currentColor"/><path d="M10 42 H38" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>',
   face: '<circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="3.8"/><path d="M15 28 C18 35 30 35 33 28" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><circle cx="17.5" cy="19.5" r="2.7" fill="currentColor"/><circle cx="30.5" cy="19.5" r="2.7" fill="currentColor"/>',
+  song: '<path d="M19 36 V11 L39 7 V32" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><ellipse cx="13.5" cy="36.5" rx="6" ry="4.6" fill="currentColor"/><ellipse cx="33.5" cy="32.5" rx="6" ry="4.6" fill="currentColor"/>',
   pause: '<path d="M16 9 V39 M32 9 V39" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
 };
+/* PITCH-BEGIN */
+/* the note in a slice of sound, in Hz, or 0 when there is none to be sure of (the YIN method) */
+function pitchOf(buf, sr){
+  let step = sr > 30000 ? 2 : 1; const n = Math.floor(buf.length / step), rate = sr / step, x = new Float32Array(n); let rms = 0;
+  for (let i = 0; i < n; i++){ x[i] = step === 2 ? (buf[2 * i] + buf[2 * i + 1]) / 2 : buf[i]; rms += x[i] * x[i]; }
+  if (Math.sqrt(rms / n) < 0.008) return 0;
+  const lo = Math.floor(rate / 1100), hi = Math.min(Math.ceil(rate / 110), n >> 1), W = n - hi - 1, d = new Float32Array(hi + 2); let sum = 0, best = 0; d[0] = 1;
+  for (let t = 1; t <= hi + 1; t++){ let s = 0; for (let j = 0; j < W; j++){ const q = x[j] - x[j + t]; s += q * q; } sum += s; d[t] = sum ? s * t / sum : 1; }
+  for (let t = lo; t <= hi; t++) if (d[t] < 0.16){ while (t < hi && d[t + 1] < d[t]) t++; best = t; break; }
+  if (!best) return 0;
+  const a = d[best - 1], b = d[best], c = d[best + 1], den = a - 2 * b + c; return rate / (best + (den ? clamp9(0.5 * (a - c) / den, -1, 1) : 0));
+}
+const clamp9 = (v, a, b) => v < a ? a : v > b ? b : v;
+/* PITCH-END */
+
+/* ---------------- singing into the phone ---------------- */
+let ear = null, earRun = 0;
+for (const s of ['Do', 'Re', 'Mi', 'Fa', 'So', 'La', 'Ti', 'Do']){ const e = document.createElement('span'); e.textContent = s; $id('steps').appendChild(e); }
+function earOff(){ earRun++; if (!ear) return; clearInterval(ear.beat); for (const t of ear.stream.getTracks()) t.stop(); ear.ac.close().catch(() => {}); ear = null; $id('mic').classList.remove('on'); $id('mic').textContent = '\ud83c\udfa4 Sing into this phone'; }
+function earOn(){
+  if (ear){ earOff(); return; }
+  const run = ++earRun, ac = new (window.AudioContext || window.webkitAudioContext)(), no = () => { ac.close().catch(() => {}); if (run === earRun) $id('mic').textContent = 'No microphone. Allow it, then tap again.'; };
+  if (ac.resume) ac.resume().catch(() => {});
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ no(); return; }
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } }).then(stream => {
+    if (run !== earRun){ for (const t of stream.getTracks()) t.stop(); ac.close().catch(() => {}); return; }
+    const an = ac.createAnalyser(); an.fftSize = 2048; ac.createMediaStreamSource(stream).connect(an); const buf = new Float32Array(2048); let last = coNow();
+    ear = { ac, stream, beat: setInterval(() => { const now = coNow(), d = Math.min(0.12, (now - last) / 1000); last = now; an.getFloatTimeDomainData(buf); say({ t: 'pitch', f: Math.round(pitchOf(buf, ac.sampleRate) * 10) / 10, d: Math.round(d * 1000) / 1000 }, true); }, 60) };
+    $id('mic').classList.add('on'); $id('mic').textContent = 'Listening\u2026 tap to stop';
+  }).catch(no);
+}
+$id('mic').addEventListener('click', earOn);
 
 /* ---------------- joining the game ---------------- */
 let line = null, state = null, lastSig = '', wanted = '', retry = 0, lost = false;
@@ -283,6 +319,7 @@ function coPick(L){
 /* until the game has answered */
 function waiting(){ wasMenu = true; $id('menu').classList.remove('hidden'); $id('talk').classList.add('hidden'); $id('bar').classList.add('hidden'); $id('list').innerHTML = '<p id="empty">Waiting for the game\u2026</p>'; }
 function coLost(L){
+  if (L === line) earOff();
   if (!COOP.links.has(L.cid)) return; COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){}
   if (L === line){ line = null; lost = true; letGo(); COOP.state = ''; status(); clearTimeout(retry); retry = setTimeout(() => connect(wanted), 1200); }
 }
@@ -304,7 +341,7 @@ setInterval(() => {
 let lock = null;
 function awake(){ if (line && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden){ letGo(); return; }
+  if (document.hidden){ letGo(); earOff(); return; }
   awake(); if (line) line.last = coNow() - 4000; else if (wanted && lost) connect(wanted);
 });
 
@@ -353,7 +390,7 @@ function hold(b, code){
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { from = null; up(); });
 }
 for (const [id, ic, code, name] of [['tAtk', 'sword', 'KeyZ', 'Strike'], ['tJump', 'jump', 'Space', 'Jump'], ['tEmo', 'face', 'KeyT', 'Dance, sit, wave'], ['tRoll', 'roll', 'KeyX', 'Dodge'], ['tShield', 'shield', 'KeyK', 'Shield'], ['tBow', 'bow', 'KeyR', 'Bow'],
-  ['tLock', 'lock', 'KeyF', 'Lock on'], ['tEat', 'eat', 'KeyG', 'Eat'], ['tStar', 'star', 'KeyQ', 'Starlight'], ['tSwap', 'swap', 'swap', 'Change weapon'], ['tCreep', 'creep', 'KeyV', 'Creep'], ['tCall', 'call', 'KeyB', 'Call'], ['tBag', 'bag', 'KeyI', 'Inventory'], ['tPause', 'pause', 'KeyP', 'Pause'], ['tUse', '', 'KeyE', 'Use']]){
+  ['tLock', 'lock', 'KeyF', 'Lock on'], ['tEat', 'eat', 'KeyG', 'Eat'], ['tStar', 'star', 'KeyQ', 'Starlight'], ['tSwap', 'swap', 'swap', 'Change weapon'], ['tBell', 'song', 'KeyJ', 'Ring the songbell'], ['tCreep', 'creep', 'KeyV', 'Creep'], ['tCall', 'call', 'KeyB', 'Call'], ['tBag', 'bag', 'KeyI', 'Inventory'], ['tPause', 'pause', 'KeyP', 'Pause'], ['tUse', '', 'KeyE', 'Use']]){
   const b = document.createElement('button'); b.id = id; b.className = 'tb hidden'; b.setAttribute('aria-label', name); b.innerHTML = ic ? '<svg viewBox="0 0 48 48">' + TICON[ic] + '</svg><i></i>' : '<span></span>'; hold(b, code); $id('keys').appendChild(b);
 }
 const bar = (label, code) => { const b = document.createElement('button'); b.textContent = label; b.dataset.code = code; hold(b, code); $id('bar').appendChild(b); };
@@ -377,6 +414,7 @@ function show(st){
   $id('tLock').classList.toggle('on', !!st.lock); $id('tCreep').classList.toggle('on', !!st.creep);
   if ($id('tBow').lastChild.tagName === 'I') $id('tBow').lastChild.textContent = st.arrows || 0;
   const use = $id('tUse'); use.firstChild.textContent = st.sign || 'Use';
+  $id('sing').classList.toggle('hidden', !st.sing); if (!st.sing) earOff(); else for (let i = 0; i < 8; i++){ const e = $id('steps').children[i]; e.classList.toggle('done', i < st.sing.got); e.classList.toggle('now', i === st.sing.got); }
   const sig = JSON.stringify([menu, st.talk, st.btns, st.s]); if (sig === lastSig) return; lastSig = sig;
   const btns = st.btns || [];
   $id('talk').classList.toggle('hidden', !st.talk); if (st.talk){ $id('talk').firstChild.textContent = st.talk[0]; $id('talk').lastChild.textContent = st.talk[1]; }

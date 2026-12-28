@@ -27,7 +27,8 @@ def make(game, out):
              cut(src, 'const MEET = {', '/* ---------------- the long way round'),
              cut(src, 'const RND_TEST = ', 'function coHear('),
              cut(src, 'async function coRoads(', '\nconst CO_WHY = '),
-             cut(src, 'const TICON = {', '\n};', True) + '\n']
+             cut(src, 'const TICON = {', '\n};', True) + '\n',
+             cut(src, '/* PITCH-BEGIN */', '/* PITCH-END */', True) + '\n']
     code = '\n'.join(p.rstrip('\n') for p in parts)
     for a, b in (('Found her! Opening the way\\u2026', 'Found it! Connecting\\u2026'),
                  ('Her game has not answered yet. Is it open on her screen? Knocking again\\u2026', 'The game has not answered yet. Is \\u201cPlay on the TV\\u201d showing? Trying again\\u2026'),

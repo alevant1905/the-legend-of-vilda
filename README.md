@@ -137,6 +137,7 @@ alone: the computer is what draws the wood.
 | N | Dog school: the number keys give Poochkin commands, E says "good boy" |
 | 7 8 9 0, at the water | Bait: worms, bread, shiny lure; skip a stone |
 | U | Play on the TV, with a phone as the controller |
+| J | Ring the Silver Songbell, once you have it |
 | T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
 | O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
@@ -203,6 +204,15 @@ alone: the computer is what draws the wood.
 - **Fisher Finn** sits at the west end of the pond with four tasks: a first fish; a roach, a perch and a tench; a pike; and the
   golden carp. His fish book shows who likes what and how big the biggest was. The last task earns a golden rod. Playing
   together, the sisters fill one fish book.
+- **Mushrooms**, twelve real kinds. Walk up to one, look underneath, at the stem and inside, smell it, see where it
+  grows, and then name it, with a photograph of the real thing beside you. Seven are good to eat once cooked, two are
+  poisonous and three are deadly. Eating a bad one makes her ill; a deadly one makes her faint, and she wakes beside
+  **Hazel the forager**, who sets three tasks and keeps the field guide. **In real life, never eat or taste a wild
+  mushroom**; some deadly ones look just like good ones.
+- **Elder Lark** asks for the scale, do re mi fa so la ti do. Sing it one note at a time, starting on any note, into the
+  computer's microphone or into the phone controller; she lights each step as you reach it. Or tap eight bells in order
+  from low to high. She gives the **Silver Songbell**: ring it (**J**) and hearts mend for everyone near, and creatures
+  stop to listen. The sound is only listened to on the device itself; nothing is recorded or sent anywhere.
 
 - **Dog school.** Ten commands in three lessons: sit, lie down, come, stay, shake a paw, speak, roll over, spin, take a bow, jump.
   Give a command, watch him, and praise him the very moment he does it. Praise at the right moment is worth a whole paw, late
@@ -233,7 +243,7 @@ without one it is only written.
 ## Voices and where they come from
 | | |
 |---|---|
-| Keepers, talking animals, Tolla, Balo, Madam Truffle, Fisher Finn, the calls at dog school, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
+| Keepers, talking animals, Tolla, Balo, Madam Truffle, Fisher Finn, Hazel, Elder Lark, the calls at dog school, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
 | Wolves, elk, finches, the rumble in Balo's roar | U.S. Fish and Wildlife Service, public domain |
 | Moblins | [Boar growls](https://commons.wikimedia.org/wiki/File:Boar.Grwls%281%29.ogg) by GrWolf1129, CC BY-SA 4.0, shortened and changed in pitch |
 | Owl | [Strix aluco male](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga) by Vianney Bajart, CC BY-SA 4.0, shortened |
@@ -330,3 +340,23 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
 - Original WebAudio soundtrack (D dorian loop) + synthesized sound effects. Voices are MP3, played through the same mixer: placed by
   distance and direction, with an echo between the trees, and the music steps back while somebody speaks (`Vox`, `Speak`, `Beast`).
 - Value-noise-generated forest, hand-placed paths, clearings, pond and boss arena.
+
+## Mushroom photographs
+
+From Wikimedia Commons, resized for the game. Each link goes to the original and its licence. The facts on the cards
+were checked against the English Wikipedia article for each species.
+
+| Species | Photograph by | Licence |
+|---|---|---|
+| *Cantharellus cibarius* | [Strobilomyces](https://commons.wikimedia.org/wiki/File:Chanterelle_Cantharellus_cibarius.jpg) | CC BY-SA 3.0 |
+| *Omphalotus illudens* | [KeithMiklas](https://commons.wikimedia.org/wiki/File:Jack_o%27_Lantern_Mushroom_Fungus.png) | CC BY-SA 4.0 |
+| *Morchella americana* | [Alan Rockefeller](https://commons.wikimedia.org/wiki/File:Morchella_americana_closer.JPG) | CC BY-SA 4.0 |
+| *Gyromitra esculenta* | [Toffel](https://commons.wikimedia.org/wiki/File:Fr%C3%BChjahrslorchel.JPG) | CC BY-SA 3.0 |
+| *Calvatia gigantea* | [Sulfur](https://commons.wikimedia.org/wiki/File:Giant_Puffball.jpg) | CC BY-SA 3.0 |
+| *Amanita bisporigera* | [Dan Molter (shroomydan)](https://commons.wikimedia.org/wiki/File:Amanita_bisporigera_17932.jpg) | CC BY-SA 3.0 |
+| *Pleurotus ostreatus* | [Jean-Pol Grandmont](https://commons.wikimedia.org/wiki/File:Pleurotus_ostreatus_JPG7.jpg) | CC BY 3.0 |
+| *Boletus edulis* | [ReddishClover](https://commons.wikimedia.org/wiki/File:Boletus_edulis_IT.jpg) (cropped) | CC BY-SA 4.0 |
+| *Laetiporus sulphureus* | [Rror](https://commons.wikimedia.org/wiki/File:Laetiporus_sulphureus_big.jpg) | CC BY-SA 3.0 |
+| *Coprinus comatus* | [Bigredwine1](https://commons.wikimedia.org/wiki/File:Coprinus_comatus,_the_shaggy_ink_cap,_lawyer%27s_wig,_or_shaggy_mane_mushroom.jpg) | CC BY-SA 4.0 |
+| *Amanita muscaria* | [Kieran Roy Powell](https://commons.wikimedia.org/wiki/File:Amanita_muscaria_Aberystwyth_2023.jpg) | CC BY 4.0 |
+| *Galerina marginata* | [Alan Rockefeller](https://commons.wikimedia.org/wiki/File:Galerina_marginata_Point_Reyes.jpg) | CC BY-SA 4.0 |
