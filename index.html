@@ -2109,7 +2109,9 @@ void main(){
   vec3 curlN = vec3(0.0); float paleF = 0.0; vec3 n = normalize(vNormal);
   float mat = (vAlpha - 1.0) * 4.0, furL = uFur.x; if (furL > 0.0 && (mat > 0.12 && mat < 0.16 || mat > 0.36 && mat < 0.40 || mat > 0.46)){ if (uFur.y > 0.0) discard; furL = 0.0; } if (vWorld.y < uClipY) discard;
   // a trunk or a crown between the lens and her is dissolved along the line of sight, and only there; so is anybody right at the lens
-  if (uSee.w > 0.0){
+  if (uSee.w > 1.5){
+    float az9 = dot(normalize(vWorld - uCam), uSee.xyz); if (mat > 2.5 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < 0.97 * smoothstep(0.835, 0.925, az9)) discard;
+  } else if (uSee.w > 0.0){
     vec3 toHer = uSee.xyz - uCam, toP = vWorld - uCam; float far = length(toHer), along = dot(toP, toHer) / max(far, 0.01);
     if (along > 0.0 && along < far - 0.45 && length(vWorld.xz - uSee.xz) > (uDyn > 0.5 ? 1.30 : 0.46) && (mat > 6.5 || mat > 2.5 && mat < 3.4 || along < 1.5 && mat < 0.6)){
       float off = length(toP - toHer * (along / max(far, 0.01)));
@@ -10637,7 +10639,7 @@ function update(dt){
       [21.3 * T + 16, 32.3 * T + 16, 1.8 * T, 'Someone camped here once. The cold stones still remember the fire.'],
       [68 * T + 16, 28 * T + 16, 2.4 * T, 'The old watchtower — from its broken crown you could see the whole wood.'],
     ];
-    if (boat) spots.push([boat.x, boat.y, 1.7 * T, 'A rowboat, moored and waiting. The pond keeps its own secrets.']);
+    if (boat) spots.push([boat.x, boat.y, 1.7 * T, 'A rowing boat, moored and waiting. They say a captain once sailed this pond, and threw bottles overboard.']);
     for (let si2 = 0; si2 < spots.length; si2++){
       const sp = spots[si2];
       if (storySeen[si2]) continue;
@@ -10709,7 +10711,7 @@ function render3D(t){
   const pw = { x: P.x / T, z: P.y / T };
   const gy = groundAt(P.x, P.y);
   let ex, ey, ez;
-  if (firstPerson && gameState === 'play'){
+  if (firstPerson && gameState === 'play' && !STAR.on){
     const yaw = cam.yaw, stepB = Math.sin(P.walk * 12) * 0.014 * Math.min(1, Math.hypot(P.vx, P.vy) / 150);
     ex = pw.x; ey = gy + herUp() + (P.sneak ? 1.08 : 1.35) + stepB; ez = pw.z;
     const lookX = ex + Math.cos(yaw) * 4, lookZ = ez + Math.sin(yaw) * 4;
@@ -10747,7 +10749,7 @@ function render3D(t){
   gl.uniformMatrix4fv(loc.uVP, false, vpMatrix);
   gl.uniform1f(loc.uTime, t);
   gl.uniform3f(loc.uCam, camEye[0], camEye[1], camEye[2]);
-  gl.uniform1f(loc.uExpo, ENV.expo); gl.uniform4f(loc.uSee, P.x / T, groundAt(P.x, P.y) + 0.85 + herUp(), P.y / T, gameState === 'play' && !firstPerson ? 1 : 0);
+  gl.uniform1f(loc.uExpo, ENV.expo); seeFor(loc);
   setEnvUniforms();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, DET_TEX);
@@ -10769,7 +10771,7 @@ function render3D(t){
 
   trkUpdate(P.x / T, P.y / T); seasonUniforms();
   gl.uniform1f(loc.uGrassR, QL.grass); if (GL2 && staticSectors && SEAS.snow < 0.6) drawMirror(t); else MIRROR.on = 0;
-  gl.uniform4f(loc.uSee, P.x / T, groundAt(P.x, P.y) + 0.85 + herUp(), P.y / T, gameState === 'play' && !firstPerson ? 1 : 0);
+  seeFor(loc);
   gl.uniform3f(loc.uEyeV, camEye[0], camEye[1], camEye[2]);
   if (staticSectors) drawSectorsCulled(staticSectors, camEye[0], camEye[1], camEye[2]);
   if (grassSectors) drawSectorsCulled(grassSectors, camEye[0], camEye[1], camEye[2], QL.grass);
@@ -10827,7 +10829,7 @@ function bankOf(o, moving){
 function buildDynamicScene(t){
   facesTick(t);
   const U = 1 / T;
-  if (!(SNAP.on && !SNAP.us) && !SPY.on) drawHero(t, firstPerson && gameState === 'play');   // in first person only her hands and what they hold
+  if (!(SNAP.on && !SNAP.us) && !SPY.on && !STAR.on) drawHero(t, firstPerson && gameState === 'play');   // in first person only her hands and what they hold
   drawMates(t); sagaDraw(t); drawFun(t);
   drawFoes(t);
   drawProjectiles(t);
@@ -10940,7 +10942,7 @@ function buildDynamicScene(t){
       { roll: Math.sin(dq.t * 1.4 + dq.ph) * 0.06 });
   }
   /* cont136: the moored rowboat — a slow swell under the hull, a lazy roll, the oar at rest */
-  if (boat){
+  if (boat && !boatDraw(t)){
     /* dt lives in the update loop, not here — derive the frame delta from t, battleScars-style */
     if (boat.tPrev === undefined){ boat.tPrev = t; }
     boat.t += Math.min(0.05, Math.max(0, t - boat.tPrev)); boat.tPrev = t;
@@ -11984,7 +11986,7 @@ function titleCamera(t){
   gl.uniformMatrix4fv(loc.uVP, false, vpMatrix);
   gl.uniform1f(loc.uTime, t);
   gl.uniform3f(loc.uCam, camEye[0], camEye[1], camEye[2]);
-  gl.uniform1f(loc.uExpo, ENV.expo); gl.uniform4f(loc.uSee, P.x / T, groundAt(P.x, P.y) + 0.85 + herUp(), P.y / T, gameState === 'play' && !firstPerson ? 1 : 0);
+  gl.uniform1f(loc.uExpo, ENV.expo); seeFor(loc);
   setEnvUniforms();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, DET_TEX);
@@ -12007,7 +12009,7 @@ function titleCamera(t){
   }
   trkUpdate(P.x / T, P.y / T); seasonUniforms();
   gl.uniform1f(loc.uGrassR, QL.grass); if (GL2 && staticSectors && SEAS.snow < 0.6) drawMirror(t); else MIRROR.on = 0;
-  gl.uniform4f(loc.uSee, P.x / T, groundAt(P.x, P.y) + 0.85 + herUp(), P.y / T, gameState === 'play' && !firstPerson ? 1 : 0);
+  seeFor(loc);
   gl.uniform3f(loc.uEyeV, camEye[0], camEye[1], camEye[2]);
   if (staticSectors) drawSectorsCulled(staticSectors, camEye[0], camEye[1], camEye[2]);
   if (grassSectors) drawSectorsCulled(grassSectors, camEye[0], camEye[1], camEye[2], QL.grass);
@@ -12292,7 +12294,7 @@ function heroMove(dt){
   if (PAD.on){ ix = PAD.x; iy = PAD.y; } if (GAME.s === 'ready' || GAME.blind > 0) ix = iy = 0;
   [ix, iy] = tieSteer(ix, iy, dt);
   if (dt <= 0){ P.moving = false; return; }
-  if (SUM.on || SUM.fly || ZIP.on || HOUSE.climb || SLD.on) ix = iy = 0;
+  if (SUM.on || SUM.fly || ZIP.on || HOUSE.climb || SLD.on || BT.on || STAR.on) ix = iy = 0;
   P.moving = (ix || iy) !== 0;
   const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
   let wx = -cy * iy - sy * ix, wy = -sy * iy + cy * ix;
@@ -12391,7 +12393,7 @@ function splash(x, y, n){
   }
 }
 function heroDodge(){
-  if (SNAP.on) return; if (ZIP.on || SPY.on || P.deck || HOUSE.climb || SLD.on) return; if (P.ride){ hop(); return; } if (handsBusy() || P.z > 0.05) return;
+  if (SNAP.on) return; if (ZIP.on || SPY.on || P.deck || HOUSE.climb || SLD.on || BT.on || STAR.on) return; if (P.ride){ hop(); return; } if (handsBusy() || P.z > 0.05) return;
   if (P.roll > 0.10 || P.dead || dlgOpen || P.spin > 0) return; if (iceFoot() && !inCombat()){ pirouette(); return; }
   if (P.tired || P.stam < 6){ P.stamFlash = 0.4; return; }
   spendStam(19);
@@ -12405,7 +12407,7 @@ function heroDodge(){
 
 /* ---------------- sword ---------------- */
 function heroAttack(){
-  if (SUM.stone){ stoneThrow(); return; } if (SUM.toast){ mallowOut(); return; } if (SUM.on || SUM.fly || ZIP.on || HOUSE.climb || SLD.on) return; if (WIN.roll){ rollDown(); return; } if (FISH.on){ fishPull(); return; } if (SPY.on){ spyOn(false); return; }
+  if (SUM.stone){ stoneThrow(); return; } if (SUM.toast){ mallowOut(); return; } if (SUM.on || SUM.fly || ZIP.on || HOUSE.climb || SLD.on || BT.on || STAR.on) return; if (WIN.roll){ rollDown(); return; } if (FISH.on){ fishPull(); return; } if (SPY.on){ spyOn(false); return; }
   if (SNAP.on){ snapShoot(); return; } if (handsBusy()) return; if ((P.puff > 0 || puffPlenty()) && throwPuff()) return; P.emo = '';
   if (P.dead || dlgOpen) return;
   if (P.draw >= 0){ P.draw = -1; return; }
@@ -12711,7 +12713,9 @@ function drawPond(t){
   gl.activeTexture(gl.TEXTURE14); gl.bindTexture(gl.TEXTURE_2D, MIRROR.rt ? MIRROR.rt.tex : DET_TEX); gl.uniform1i(loc.uMIR, 14); gl.uniform3f(loc.uMirK, MIRROR.on, 1 / post.scene.w, 1 / post.scene.h); gl.uniform1f(loc.uPk, 1); gl.uniformMatrix4fv(loc.uModel, false, IDENT4);
   gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); bindAndDraw(pondMesh); gl.disable(gl.BLEND);
 }
+function seeFor(loc){ if (STAR.on) gl.uniform4f(loc.uSee, Math.cos(STAR.el) * Math.cos(STAR.yaw), Math.sin(STAR.el), Math.cos(STAR.el) * Math.sin(STAR.yaw), 2); else gl.uniform4f(loc.uSee, P.x / T, groundAt(P.x, P.y) + 0.85 + herUp(), P.y / T, gameState === 'play' && !firstPerson ? 1 : 0); }
 function placeCamera(dt){
+  if (STAR.on && gameState === 'play'){ starCam(); return; }
   const px = P.x / T, pz = P.y / T, gy = P.swim ? WATERLINE - 0.35 : groundAt(P.x, P.y), S = camS;
   const live = gameState === 'play';
   if (!S.ready || !live || Math.hypot(px - S.x, pz - S.z) > 4){ S.x = px; S.z = pz; S.y = gy; S.d = cam.dist; S.ready = true; S.side = 0; S.lift = herUp(); if (P.deck) S.d = Math.min(S.d, 2.75); S.fov = 0.94; }
@@ -13002,9 +13006,9 @@ function fireNear(px, py, r){
   return null;
 }
 function perceive(e, dt, d, a){
-  if (P.dead || GAME.s) { e.aware = 0; e.alert = false; return false; }
+  if (P.dead || GAME.s || STAR.on || BT.on) { e.aware = 0; e.alert = false; return false; }
   const B = BODY[e.kind];
-  let range = B.sight * (aloft(P) ? 0.12 : showCalm() ? 0.05 : 1) * (P.sneak ? 0.52 : 1) * lerp(1, P.sneak ? 0.60 : 0.86, e.kind === 'wolf' || e.kind === 'bat' ? 0 : ENV.night) * (1 - 0.30 * ENV.rain) * (P.still > 1 && P.sneak ? 0.7 : 1);
+  let range = B.sight * (HANDF.on ? 0.10 : aloft(P) ? 0.12 : showCalm() ? 0.05 : 1) * (P.sneak ? 0.52 : 1) * lerp(1, P.sneak ? 0.60 : 0.86, e.kind === 'wolf' || e.kind === 'bat' ? 0 : ENV.night) * (1 - 0.30 * ENV.rain) * (P.still > 1 && P.sneak ? 0.7 : 1);
   if (e.alert) range *= 1.55;
   e.losT = (e.losT || 0) - dt;
   if (e.losT <= 0){ e.losT = 0.14; e.los = d < range * 1.1 && losClear(e.x, e.y, P.x, P.y); }
@@ -13719,6 +13723,10 @@ const QUESTS = [
     desc: 'Six fat mushrooms grow between the start of the road and the maypole. Bounce seven times without touching the grass.', prize: 'springy shoes: higher jumps for ever', give(){} },
   { id: 'snowday', name: 'A day in the snow', goal: 5, now: () => (tally.pirou ? 1 : 0) + (tally.angel ? 1 : 0) + (tally.snowman ? 1 : 0) + (tally.sleds ? 1 : 0) + (tally.waltz ? 1 : 0),
     desc: 'In winter: spin a pirouette on the ice, leave a snow angel, build a snowman, ride the ice run from the tree house, and skate the waltz. No snow? Shake the globe by the first path.', prize: 'a heart container', give(){ P.maxhp = Math.min(20, P.maxhp + 1); P.hp = P.maxhp; } },
+  { id: 'stars', name: 'Reader of the stars', goal: 5, now: () => starCount(),
+    desc: 'After dark, lie down in a clearing (or drift in the boat) and look up. Join the stars of five constellations. They stand where the real ones stand at that time of year, so other seasons show others.', prize: '+20 stamina', give(){ P.stamMax += 20; } },
+  { id: 'captain', name: 'Captain Duckweed', goal: 5, now: () => bottleN() + (tally.chest9 ? 1 : 0),
+    desc: 'A rowing boat lies at the dock on the west bank. Four bottles drift on the pond, each with a piece of a treasure map. Fish them out, and dig where the cross is.', prize: 'a heart container', give(){ P.maxhp = Math.min(20, P.maxhp + 1); P.hp = P.maxhp; } },
   { id: 'wild', name: 'Friends of the wild', goal: 4, now: () => WILD_KIN.filter(k => fedOf(k)).length,
     desc: 'Hold out seeds, berries or an apple, keep still, and whisper when they are shy. Feed a bird, a rabbit, a duck and a deer from her hand. Seeds lie on the bird table near the first campfire.', prize: 'a heart container', give(){ P.maxhp = Math.min(20, P.maxhp + 1); P.hp = P.maxhp; } },
   { id: 'achoo', name: 'Bless you!', goal: 12, now: () => tally.achoo || 0,
@@ -13780,13 +13788,13 @@ function findNear(){
   let bd = 1e9; const C = (x, y, r, label, act) => { const d = Math.hypot(x - P.x, y - P.y); if (d < r && d - r * 0.5 < bd){ bd = d - r * 0.5; near = { x, y, label, act }; } };
   for (const f of fires) C(f.x, f.y, 50, f.lit ? 'Rest by the fire' : 'Light the fire', () => f.lit ? fireMenu(f) : lightFire(f));
   if (tolla) C(tolla.x, tolla.y, 58, 'Trade with Tolla', shopMenu);
-  sagaNear(C); funNear(C); if (GAME.s || P.ride || P.swim || P.deck || ZIP.on || HOUSE.climb || FISH.on || SCH.on || showCalm() || SUM.on || SUM.toast || SUM.stone) return;
+  if (starNear() || boatNear(C)) return; sagaNear(C); funNear(C); if (GAME.s || P.ride || P.swim || P.deck || ZIP.on || HOUSE.climb || FISH.on || SCH.on || showCalm() || SUM.on || SUM.toast || SUM.stone) return;
   for (const f of forage) if (!f.gone && !(f.kind === 'moonbloom' && ENV.night < 0.35)) C(f.x, f.y, 34, FOODS[f.kind].verb, () => f.kind === 'mushroom' ? mushLook(f) : pick(f));
   for (const l of LAMPS) if (l.out && !l.lit) C(l.x * T, l.z * T, 46, 'Relight the lantern', () => relight(l));
   if (COOP.on) for (const m of COOP.mates.values()) if (m.dead){ const d = Math.hypot(m.x - P.x, m.y - P.y); if (d < 58) near = { x: m.x, y: m.y, label: 'Help ' + m.name + ' up', act: () => { COOP.tell('up', { to: m.id }); m.dead = false; AU.heart(); P.gladT = 2; spawnRing(m.x, m.y, 14, col(255, 190, 200), 1.8); } }; }
-  if (HANDF.on) handNear(C); else { play4Last(); wildLast(); winterLast(); }
+  if (HANDF.on) handNear(C); else { play4Last(); lampLast(); starLast(); wildLast(); winterLast(); }
 }
-function interact(){ if (near && !dlgOpen && (P.emo !== 'five' || P.emoT > 0.8)){ if (P.emo !== 'fish' && P.emo !== 'feed') P.emo = ''; const n = near; P.faceA = Math.atan2(n.y - P.y, n.x - P.x); n.act(); near = null; } }
+function interact(){ if (near && !dlgOpen && (P.emo !== 'five' || P.emoT > 0.8)){ if (!/^(fish|feed|row|boat)$/.test(P.emo) && !STAR.on) P.emo = ''; const n = near; P.faceA = Math.atan2(n.y - P.y, n.x - P.x); n.act(); near = null; } }
 function pick(f){
   f.gone = 1; const k = f.kind === 'moonbloom' ? 1 : f.kind === 'apple' ? 1 : 1 + (srand() < 0.4 ? 1 : 0);
   bag[f.kind] = (bag[f.kind] || 0) + k; AU.pickup(); AU.noise(0.12, 0.08, 2600);
@@ -14825,7 +14833,7 @@ const COOP = {
   on: false, host: false, me: 'h', code: '', state: '', note: '', panel: '', borrowed: false,
   mates: new Map(), links: new Map(), mine: new Map(), n: 1, hush: false, rolls: 0, roll0: 0, sendT: 0, foeT: 0, handT: 0, skyT: 0, skyHold: 0, emptyT: 0, tries: 0
 };
-const CO_PROTO = 1, CO_VER = 16,      // the number on the panel: both machines should show the same
+const CO_PROTO = 1, CO_VER = 17,      // the number on the panel: both machines should show the same
   CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
 const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
 const CO_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -16078,7 +16086,7 @@ const handsBusy = () => SNAP.on || P.ride || P.swim || GAME.s === 'ready' || GAM
 
 /* ---------------- jumping ---------------- */
 function hop(){
-  if (SHOW.on && atShow(P)){ if (SHOW.st === 'jump') jumpCall(); return; } if (SUM.on){ swingOff(true); return; } if (ZIP.on){ zipOff(true); return; } if (SUM.fly || P.deck || HOUSE.climb || FISH.on || SLD.on) return;
+  if (SHOW.on && atShow(P)){ if (SHOW.st === 'jump') jumpCall(); return; } if (SUM.on){ swingOff(true); return; } if (ZIP.on){ zipOff(true); return; } if (SUM.fly || P.deck || HOUSE.climb || FISH.on || SLD.on || BT.on) return; if (STAR.on){ starsOff(); return; }
   if (P.dead || dlgOpen || P.roll > 0 || P.spin > 0 || (P.z || 0) > 0.03 || P.vz || P.swim || GAME.s === 'ready' || GAME.blind > 0) return;
   if (P.ride){ const p = myPony(); P.vz = p.sp > 120 ? 4.5 : 3.4; AU.noise(0.12, 0.14, 420); hoof(gridAt(P.x, P.y), 1); return; }
   P.vz = P.vz0 = questDone && questDone.boing ? 4.7 : 3.75; P.emo = ''; P.sneak = false; AU.noise(0.09, 0.07, 900); AU.tone(330, 0.12, 'sine', 0.045, 520);
@@ -16123,9 +16131,9 @@ function takePearl(i, who){ if (pearlsGot >> i & 1) return; pearlsGot |= 1 << i;
 const EMOTES = [ // sign, name, how long (0: until she moves)
   ['dance', '\u{1F483}', 'Dance', 0], ['wheel', '\u{1F938}', 'Cartwheel', 0.95], ['cheer', '\u{1F389}', 'Hooray', 2.0], ['laugh', '\u{1F604}', 'Laugh', 2.1], ['sit', '\u{1FA91}', 'Sit down', 0], ['bow', '\u{1F647}', 'Bow', 1.5], ['wave', '\u{1F44B}', 'Wave', 2.3]
 ];
-const EMO_LEN = Object.fromEntries(EMOTES.map(e => [e[0], e[3]])); EMO_LEN.five = 0.95; EMO_LEN.swing = 0; EMO_LEN.zip = EMO_LEN.climb = EMO_LEN.fish = 0; EMO_LEN.pat = 1.7; EMO_LEN.teach = 0.95; EMO_LEN.praise = 1.1; EMO_LEN.toss = 0.36; EMO_LEN.sled = EMO_LEN.lie = 0; EMO_LEN.pirou = 1.55; EMO_LEN.feed = 0;
+const EMO_LEN = Object.fromEntries(EMOTES.map(e => [e[0], e[3]])); EMO_LEN.five = 0.95; EMO_LEN.swing = 0; EMO_LEN.zip = EMO_LEN.climb = EMO_LEN.fish = 0; EMO_LEN.pat = 1.7; EMO_LEN.teach = 0.95; EMO_LEN.praise = 1.1; EMO_LEN.toss = 0.36; EMO_LEN.sled = EMO_LEN.lie = 0; EMO_LEN.pirou = 1.55; EMO_LEN.feed = EMO_LEN.row = EMO_LEN.boat = 0;
 function emote(id, quiet){
-  if (SLD.on || P.dead || P.roll > 0 || P.swim || P.ride && id !== 'wave' && id !== 'laugh' || (P.z || 0) > 0.05 || handsBusy() && !P.ride && !SNAP.on) return; if (id === 'wave'){ P.callT = 2.3; P.gladT = 2.3; if (!quiet) COOP.tell('emo', { i: 'wave' }); return; }
+  if (BT.on && id === 'wave'){ P.callT = 2.3; P.gladT = 2.3; if (!quiet) COOP.tell('emo', { i: 'wave' }); return; } if (SLD.on || BT.on || P.dead || P.roll > 0 || P.swim || P.ride && id !== 'wave' && id !== 'laugh' || (P.z || 0) > 0.05 || handsBusy() && !P.ride && !SNAP.on) return; if (id === 'wave'){ P.callT = 2.3; P.gladT = 2.3; if (!quiet) COOP.tell('emo', { i: 'wave' }); return; }
   P.emo = id; P.emoT = 0; P.guard = false; P.draw = -1; P.atkT = 0; P.vx = P.vy = 0; if (id !== 'sit' && id !== 'bow') P.gladT = Math.max(P.gladT || 0, EMO_LEN[id] || 3); emoSound(id, 1); if (!quiet) COOP.tell('emo', { i: id });
 }
 function stopEmote(){ if (P.emo){ P.emo = ''; COOP.tell('emo', { i: '' }); } }
@@ -16137,7 +16145,7 @@ function emoSound(id, v){ if (!AU.ac || v < 0.05) return; const t = AU.ac.curren
 const JIG = [523, 659, 784, 659, 880, 784, 659, 0, 587, 698, 880, 698, 784, 659, 523, 0];
 let jigN = -1;
 function emoTick(dt){
-  if (P.emo){ P.emoT += dt; const len = EMO_LEN[P.emo]; if (P.emo === 'swing'){ if (!SUM.on) stopEmote(); } else if (P.emo === 'sled'){ if (!SLD.on) stopEmote(); } else if (P.emo === 'zip' || P.emo === 'climb' || P.emo === 'fish'){ if (!ZIP.on && !HOUSE.climb && !FISH.on) stopEmote(); } else if (P.moving && P.emo !== 'wheel' && P.emo !== 'toss' && P.emo !== 'pirou' || P.atkT > 0 || P.hurtNow || len && P.emoT > len || P.z > 0.05) stopEmote(); else if (P.emo === 'wheel'){ const a = P.faceA + 1.5708, sp = 105 * Math.sin(clamp(P.emoT / 0.9, 0, 1) * 3.14159) * dt, nx = P.x + Math.cos(a) * sp, ny = P.y + Math.sin(a) * sp; if (!boxSolid(nx, ny, 9)){ P.x = nx; P.y = ny; } }
+  if (P.emo){ P.emoT += dt; const len = EMO_LEN[P.emo]; if (P.emo === 'swing'){ if (!SUM.on) stopEmote(); } else if (P.emo === 'sled'){ if (!SLD.on) stopEmote(); } else if (P.emo === 'row' || P.emo === 'boat'){ if (!BT.on) stopEmote(); } else if (P.emo === 'zip' || P.emo === 'climb' || P.emo === 'fish'){ if (!ZIP.on && !HOUSE.climb && !FISH.on) stopEmote(); } else if (P.moving && P.emo !== 'wheel' && P.emo !== 'toss' && P.emo !== 'pirou' || P.atkT > 0 || P.hurtNow || len && P.emoT > len || P.z > 0.05) stopEmote(); else if (P.emo === 'wheel'){ const a = P.faceA + 1.5708, sp = 105 * Math.sin(clamp(P.emoT / 0.9, 0, 1) * 3.14159) * dt, nx = P.x + Math.cos(a) * sp, ny = P.y + Math.sin(a) * sp; if (!boxSolid(nx, ny, 9)){ P.x = nx; P.y = ny; } }
     // a rest by the fire mends, slowly
     else if (P.emo === 'sit' && P.hp < P.maxhp && fires.some(f => f.lit && dist2(f.x, f.y, P.x, P.y) < (3.2 * T) ** 2)){ P.hp = Math.min(P.maxhp, P.hp + dt * 0.5); if (srand() < dt * 0.8) hearts(P.x, P.y, 1); } }
   for (const m of COOP.on ? COOP.mates.values() : []) if (m.emo){ m.emoT += dt; const len = EMO_LEN[m.emo]; if (len && m.emoT > len) m.emo = ''; }
@@ -16159,7 +16167,7 @@ function heroPose(t, vs, who){
     const sp = clamp((Math.hypot(P.vx, P.vy) - 18) / 50, 0, 1), c = ((t * (0.55 + 0.35 * sp) + (HERO_IDS.indexOf(who) * 0.31)) % 1), dv = P.dive > 0 ? S((1.15 - P.dive) / 1.15 * PI) : 0, reach = k(c / 0.28) * (1 - k((c - 0.40) / 0.30)), pull = k((c - 0.40) / 0.30) * (1 - k((c - 0.78) / 0.20));
     return { y: lerp(0, -0.93 * vs + 0.05 + 0.05 * sp + 0.03 * S(t * 2.1) - 0.75 * dv, sw), py: 0.93, pitch: 0.92 * sp * sw + 1.1 * dv, roll: 0.03 * S(t * 1.3), yaw: 0, nod: -1.02 * sp * sw - 0.10 + 0.9 * dv, tilt: 0.04 * S(t * 1.1), leg: s => [lerp(0.35 + 0.18 * S(t * 3.4 + s), 0.55 * pull + 0.06, sp), lerp(0.55 + 0.25 * S(t * 3.4 + s * 1.4), 1.25 * pull + 0.10 + 0.1 * S(t * 9 + s * 1.6), sp), 0.10 + 0.22 * pull],
       arm: s => sp > 0.3 ? [s * lerp(0.10, 0.045, reach) + s * 0.24 * pull, lerp(0.98, 1.30, reach) + 0.02, lerp(0.20, 0.09, reach)] : [s * (0.27 + 0.03 * S(t * 2.6)), 0.93 + 0.04 * S(t * 2.6 + s), 0.13 + 0.06 * S(t * 2.6 + 1)] }; }
-  if (P.emo === 'feed') return feedPose(t, vs); if (P.emo === 'sled' || P.emo === 'lie') return winterPose(t, vs); if (iceFoot(P) && (!P.emo || P.emo === 'pirou') && !P.dead) return (P.z || 0) > 0.05 ? axelPose() : skatePose(t, vs, who);
+  if (P.emo === 'row' || P.emo === 'boat') return boatPose(t, vs); if (P.emo === 'feed') return feedPose(t, vs); if (P.emo === 'sled' || P.emo === 'lie') return winterPose(t, vs); if (iceFoot(P) && (!P.emo || P.emo === 'pirou') && !P.dead) return (P.z || 0) > 0.05 ? axelPose() : skatePose(t, vs, who);
   if (P.emo === 'swing') return play3Pose(t, vs); if (P.emo === 'zip' || P.emo === 'climb' || P.emo === 'fish' || P.emo === 'pat') return play4Pose(t, vs); if (P.emo === 'teach' || P.emo === 'praise') return play5Pose(t);
   if ((P.z || 0) > 0.05 && !P.deck){ const u = clamp((P.vz || 0) / 3.6, -1, 1), h = clamp(P.z / 0.45, 0, 1); return { y: 0, pitch: 0.06, nod: -0.06, tilt: 0, leg: s => [(s < 0 ? 0.72 : 0.12) * h, (s < 0 ? 1.15 : 0.55) * h + 0.05, 0.03], arm: s => [s * (0.24 + 0.04 * h), 0.92 + 0.16 * h * Math.max(0, u) + 0.05 * h, 0.12] }; }
   if (!P.emo) return null; const e = P.emoT, id = P.emo;
@@ -16254,7 +16262,7 @@ function drawFun(t){
     PEARLS.forEach(([x, y], i) => { if (pearlsGot >> i & 1 || SEAS.ice) return; const q = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.9); fxGlow(x, WATERLINE + 0.05, y, 0.34 + 0.12 * q, [0.86, 0.94, 1.0], 0.34 + 0.30 * q); fxGlow(x, WATERLINE + 0.06, y, 0.10, [1, 1, 1], 0.7); if (srand() < 0.02) particles.push({ x: x * T + (srand() - 0.5) * 14, y: y * T + (srand() - 0.5) * 14, vx: 0, vy: 0, vz: 0.2, h: 0.32, life: 0.8, maxLife: 0.8, color: [0.8, 0.9, 1], size: 0.03 }); });
   }
   for (const r of ripples){ if (r.t < 0) continue; const k = r.t / 1.9, R = (0.25 + 1.5 * k) * r.s, a = 0.34 * (1 - k) * (1 - k); for (let i = 0; i < 18; i++){ const th = i / 18 * 6.283, l = R * 0.19; fxStreak(r.x * U + Math.cos(th) * R, WATERLINE + 0.03, r.y * U + Math.sin(th) * R, -Math.sin(th) * l, 0, Math.cos(th) * l, 0.022, [0.80, 0.90, 0.96], a); } }
-  drawPlay2(t); drawPlay3(t); drawPlay4(t); drawPlay5(t); drawAngle(t); drawHazel(t); drawLark(t); winterDraw(t);
+  drawPlay2(t); drawPlay3(t); drawPlay4(t); drawPlay5(t); drawAngle(t); drawHazel(t); drawLark(t); winterDraw(t); pondThings(t); starDraw(t);
   // butterflies over the flowers on a fine day, whether anybody is playing or not
   if (ENV.night < 0.4 && ENV.rain < 0.2 && !GAME.s && SEAS.snow < 0.3) for (let i = 0; i < 7; i++){ const cx = POLE.x + 5 * Math.sin(i * 2.1), cy = POLE.y + 4 * Math.cos(i * 1.7), x = cx + Math.sin(t * 0.31 + i) * 2.2 + Math.sin(t * 1.3 + i * 2) * 0.3, z = cy + Math.cos(t * 0.27 + i * 1.4) * 2.0; if (near(x, z, 22)) flyDraw(x, groundAt(x * T, z * T) + 0.75 + 0.35 * Math.sin(t * 0.9 + i * 1.1), z, t * 0.4 + i, t * 11 + i, FLY_C[i % 4], 1); }
   if (!GAME.s) return;
@@ -16514,7 +16522,7 @@ function drawPlay2(t){
 }
 function play2HUD(t){
   if (gameState === 'play' && P.puff > 0 && !touchUI && !SNAP.on && !dlgOpen && !invOpen && !GAME.s){ const u = HU(), y = VH - 34 * u - SAFE.b, n = P.puff; hud.save(); for (let i = 0; i < n; i++){ const x = VW / 2 + (i - (n - 1) / 2) * 21 * u; hud.fillStyle = 'rgba(0,0,0,0.35)'; hud.beginPath(); hud.arc(x + 1, y + 2, 8 * u, 0, 7); hud.fill(); hud.fillStyle = '#f0eadc'; hud.beginPath(); hud.arc(x, y, 8 * u, 0, 7); hud.fill(); hud.fillStyle = 'rgba(255,255,255,0.8)'; hud.beginPath(); hud.arc(x - 2.5 * u, y - 3 * u, 2.4 * u, 0, 7); hud.fill(); } hud.restore(); }
-  winterHUD(); snapHUD(t);
+  winterHUD(); starHUD(t); snapHUD(t);
 }
 function play2Tick(dt){ winterTick(dt); play3Tick(dt); play4Tick(dt); play5Tick(dt); angleTick(dt); mushTick(dt); larkTick(dt); tieTick(dt); boomTick(dt); ballTick(dt); frogTick(dt); snapTick(dt); beastTick(dt); }
 function play2Near(C){ if (SLD.on || WIN.roll){ winterNear(C); return; } if (HANDF.on){ near = null; handNear(C); return; } wildNear(C); if (play4Near(C) || play5Near(C) || play3Near(C)) return; if (winterNear(C)) return; angleNear(C); mushNear(C); larkNear(C); for (const r of puffRings) if (r.n > 0 && (P.puff || 0) < 9) C(r.x, r.y, 40, SEAS.snow > 0.5 ? 'Take snowballs' : 'Pick puffballs', () => puffTake(r)); bookNear(C); }
@@ -16654,8 +16662,8 @@ function play3HUD(t){
    ================================================================================ */
 const OAK = { x: 88.2, y: 46.4 }, DECK = { x0: 84.35, x1: 87.45, z0: 44.55, z1: 47.85, h: 2.9 }, LADDER = { x: 85.25, y0: 48.75, y1: 47.72 }, ZIPA = { x: 84.30, y: 45.75 }, ZIPB = { x: 63.7, y: 41.75 }, STUMP = { x: 76.9, y: 50.05 }, HANG = 1.80;
 const HOUSE = { climb: null, tin: 0, bell: 0 }, ZIP = { on: false, s: 0, v: 0, back: 1, hum: 0 }, SPY = { on: false, z: 0.42, was: false, tag: '' }, FISH = { on: false };
-const oakY = () => groundAt(OAK.x * T, OAK.y * T), deckY = () => oakY() + DECK.h, herUp = () => P.deck || ZIP.on || HOUSE.climb || SLD.on ? Math.max(0, P.z || 0) : 0;
-const aloft = p => p === P ? !!(P.deck || ZIP.on || HOUSE.climb || SLD.on) : !!(p.deck || p.emo === 'zip' || p.emo === 'climb' || p.emo === 'sled');
+const oakY = () => groundAt(OAK.x * T, OAK.y * T), deckY = () => oakY() + DECK.h, herUp = () => P.deck || ZIP.on || HOUSE.climb || SLD.on || BT.on ? Math.max(0, P.z || 0) : 0;
+const aloft = p => p === P ? !!(P.deck || ZIP.on || HOUSE.climb || SLD.on || BT.on) : !!(p.deck || p.emo === 'zip' || p.emo === 'climb' || p.emo === 'sled' || p.emo === 'row' || p.emo === 'boat');
 const inOak = (x, y) => x > (DECK.x0 - 0.2) * T && x < (DECK.x1 + 0.2) * T && y > (DECK.z0 - 0.2) * T && y < (DECK.z1 + 0.2) * T;
 const zipLen = Math.hypot(ZIPB.x - ZIPA.x, ZIPB.y - ZIPA.y), zipA = Math.atan2(ZIPB.y - ZIPA.y, ZIPB.x - ZIPA.x), zipFoot = s => { const a = deckY(), b = groundAt(ZIPB.x * T, ZIPB.y * T) + 0.02; return lerp(a, b, s) - 2.8 * s * (1 - s); };      // where her feet hang
 const zipAt = s => [lerp(ZIPA.x, ZIPB.x, s), lerp(ZIPA.y, ZIPB.y, s), zipFoot(s)], zipS = p => clamp(((p.x / T - ZIPA.x) * Math.cos(zipA) + (p.y / T - ZIPA.y) * Math.sin(zipA)) / zipLen, 0, 1);
@@ -16735,7 +16743,7 @@ function palThink(dt){
     const g = digs[PAL.goal]; PAL.sp = 0; if (g){ PAL.a = Math.atan2(g.y - PAL.y, g.x - PAL.x); if (PAL.t < 2.6){ dig = 1; if (Math.random() < dt * 16) puff(g.x - Math.cos(PAL.a) * 20, g.y - Math.sin(PAL.a) * 20, col(108, 82, 56), 1); if (Math.random() < dt * 5) AU.noise(0.07, 0.05, 900); } else if (PAL.barkT <= 0){ PAL.barkT = 2.4; palBark(PAL.t < 4 ? 'woof' : 'bark'); } }
     if (!g || g.found){ if (g && d < 5){ PAL.wagT = 6; palBark('woof'); if (tally && L === P) tally.nose = (tally.nose || 0) + 1; if (COOP.on) COOP.tell('pooch', { a: 'nose', to: PAL.who }); } PAL.st = 'follow'; PAL.nose = 45; } else if (PAL.t > 20 || fight || d > 15){ PAL.st = 'follow'; PAL.nose = 60; }
   } else {
-    const up = aloft(L), wait = castle ? [(ARENA.doorX + 0.5) * T, (ARENA.y1 + 3.2) * T] : up && L.emo !== 'zip' && L.emo !== 'sled' ? [(LADDER.x + 0.9) * T, (LADDER.y0 + 0.8) * T] : null, far = wait ? Math.hypot(wait[0] - PAL.x, wait[1] - PAL.y) / T : d;
+    const up = aloft(L), wait = castle ? [(ARENA.doorX + 0.5) * T, (ARENA.y1 + 3.2) * T] : L.emo === 'row' || L.emo === 'boat' ? [66.6 * T, 45.6 * T] : up && L.emo !== 'zip' && L.emo !== 'sled' ? [(LADDER.x + 0.9) * T, (LADDER.y0 + 0.8) * T] : null, far = wait ? Math.hypot(wait[0] - PAL.x, wait[1] - PAL.y) / T : d;
     if (far > 24 && !castle || PAL.stuck > 1.8 && far > 4.5){ if (wait){ PAL.x = wait[0]; PAL.y = wait[1]; PAL.stuck = 0; } else if (!palBy(L, 9)) palBy(L, 3); }
     if (fight){ const a = Math.atan2(foe.e.y - L.y, foe.e.x - L.x) + 2.5, close = palGo(L.x + Math.cos(a) * 1.7 * T, L.y + Math.sin(a) * 1.7 * T, 300, dt, 16); if (close) PAL.a += wrapA(Math.atan2(foe.e.y - PAL.y, foe.e.x - PAL.x) - PAL.a) * damp(8, dt); if (PAL.barkT <= 0){ PAL.barkT = 1.3 + Math.random() * 1.2; palBark(Math.random() < 0.5 ? 'bark' : 'woof'); const e = foe.e; if ((e.own === undefined || e.own === COOP.me) && typeof e.cd === 'number' && !(PAL.scare > gameTime)){ PAL.scare = gameTime + 7; e.cd = Math.max(e.cd, 1.2); } } }
     else if (wait){ if (palGo(wait[0], wait[1], 260, dt, 20)){ sit = 1; PAL.a += wrapA(Math.atan2(L.y - PAL.y, L.x - PAL.x) - PAL.a) * damp(4, dt); } }
@@ -17141,7 +17149,7 @@ function play5Pose(t){
 /* ---------------- drawn ---------------- */
 const RIV_AT = [[3.35, -1.55, 'npcKid'], [3.72, 0.35, 'npcReed'], [3.05, 1.95, 'npcLantern']], RIV_K = [1.10, 0.74, 1.02];
 const CROWD = [['npcRabbit', 5.0, -2.6, 1.3], ['npcRabbit', 5.35, -1.8, 1.15], ['npcMouse', 5.2, -1.15, 1.3], ['npcFawn', 6.0, -0.2, 1.0], ['npcRabbit', 5.3, 0.9, 1.4], ['npcDuckF', 5.1, 1.7, 1.2], ['npcDuckM', 5.5, 2.3, 1.2], ['npcMouse', 5.0, 2.9, 1.2], ['npcHeron', 6.1, 3.2, 1.0]];
-const STROKES = { D: [[[0, 0], [0, 1], [0.45, 1], [0.72, 0.75], [0.72, 0.25], [0.45, 0], [0, 0]]], O: [[[0.2, 0], [0, 0.25], [0, 0.75], [0.2, 1], [0.55, 1], [0.75, 0.75], [0.75, 0.25], [0.55, 0], [0.2, 0]]], G: [[[0.75, 0.8], [0.55, 1], [0.2, 1], [0, 0.75], [0, 0.25], [0.2, 0], [0.55, 0], [0.75, 0.2], [0.75, 0.45], [0.42, 0.45]]], S: [[[0.68, 0.82], [0.5, 1], [0.18, 1], [0, 0.8], [0.1, 0.58], [0.58, 0.42], [0.7, 0.2], [0.5, 0], [0.18, 0], [0, 0.18]]], H: [[[0, 0], [0, 1]], [[0.7, 0], [0.7, 1]], [[0, 0.5], [0.7, 0.5]]], W: [[[0, 1], [0.2, 0], [0.45, 0.7], [0.7, 0], [0.9, 1]]], 1: [[[0.1, 0.75], [0.38, 1], [0.38, 0]]], 2: [[[0, 0.75], [0.18, 1], [0.5, 1], [0.66, 0.75], [0.55, 0.5], [0, 0], [0.7, 0]]], 3: [[[0, 0.85], [0.2, 1], [0.5, 1], [0.64, 0.78], [0.5, 0.55], [0.28, 0.54], [0.5, 0.52], [0.68, 0.27], [0.5, 0], [0.18, 0], [0, 0.16]]] };
+const STROKES = { I: [[[0.35, 0], [0.35, 1]]], L: [[[0, 1], [0, 0], [0.62, 0]]], D: [[[0, 0], [0, 1], [0.45, 1], [0.72, 0.75], [0.72, 0.25], [0.45, 0], [0, 0]]], O: [[[0.2, 0], [0, 0.25], [0, 0.75], [0.2, 1], [0.55, 1], [0.75, 0.75], [0.75, 0.25], [0.55, 0], [0.2, 0]]], G: [[[0.75, 0.8], [0.55, 1], [0.2, 1], [0, 0.75], [0, 0.25], [0.2, 0], [0.55, 0], [0.75, 0.2], [0.75, 0.45], [0.42, 0.45]]], S: [[[0.68, 0.82], [0.5, 1], [0.18, 1], [0, 0.8], [0.1, 0.58], [0.58, 0.42], [0.7, 0.2], [0.5, 0], [0.18, 0], [0, 0.18]]], H: [[[0, 0], [0, 1]], [[0.7, 0], [0.7, 1]], [[0, 0.5], [0.7, 0.5]]], W: [[[0, 1], [0.2, 0], [0.45, 0.7], [0.7, 0], [0.9, 1]]], 1: [[[0.1, 0.75], [0.38, 1], [0.38, 0]]], 2: [[[0, 0.75], [0.18, 1], [0.5, 1], [0.66, 0.75], [0.55, 0.5], [0, 0], [0.7, 0]]], 3: [[[0, 0.85], [0.2, 1], [0.5, 1], [0.64, 0.78], [0.5, 0.55], [0.28, 0.54], [0.5, 0.52], [0.68, 0.27], [0.5, 0], [0.18, 0], [0, 0.16]]] };
 /* letters painted with a round brush. put(u, v) says where on the board a point lies */
 function lettering(a, txt, put, h, w, c){ const wid = ch => ch === ' ' ? 0.55 : ch === 'W' ? 1.15 : ch === '1' ? 0.7 : 0.98; let u = -[...txt].reduce((q, ch) => q + wid(ch), 0) * h / 2 + 0.1 * h; for (const ch of txt){ for (const l of STROKES[ch] || []) tube(a, l.map(([x, y]) => put(u + x * h, (y - 0.5) * h)), l.map(() => w), c, null, { radial: 5, per: 1 }); u += wid(ch) * h; } }
 function buildPlay5(){
@@ -18027,7 +18035,7 @@ function heapTick(dt){
 function leapHeap(h, mine){ const v = clamp(1 - Math.hypot(h.x - P.x, h.y - P.y) / (14 * T), 0, 1); for (let i = 0; i < 5; i++) AU.noise(0.12 + 0.1 * Math.random(), 0.16 * v, 1800 + Math.random() * 2600, AU.ac && AU.ac.currentTime + i * 0.05); for (let i = 0; i < 54; i++){ const a = Math.random() * 6.283, s = 20 + Math.random() * 90, c = [[0.80, 0.42, 0.06], [0.72, 0.24, 0.05], [0.52, 0.10, 0.05], [0.66, 0.54, 0.10], [0.42, 0.22, 0.08]][i % 5]; particles.push({ x: h.x + Math.cos(a) * 10, y: h.y + Math.sin(a) * 10, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 1.6 + Math.random() * 2.6, g: 3.2, h: 0.25, life: 1.5 + Math.random(), maxLife: 2.5, color: c, leaf: true, size: 0.05 + Math.random() * 0.03 }); } if (mine){ P.gladT = 4; if (tally) tally.heaps = (tally.heaps || 0) + 1; Beast.at('giggle', undefined, undefined, { v: 0.8, gap: 2 }); hint('heap', 'A heap of leaves! Run into it, or jump. The wind sweeps it together again.'); } }
 
 /* ---------------- tick, signs, together ---------------- */
-function winterTick(dt){ seasonTick(dt); if (dt <= 0) return; tracksTick(); skateTick(dt); waltzTick(dt); sledTick(dt); rollTick(dt); menTick(dt); angelTick(dt); heapTick(dt); handTick(dt); }
+function winterTick(dt){ seasonTick(dt); if (dt <= 0) return; tracksTick(); skateTick(dt); waltzTick(dt); sledTick(dt); rollTick(dt); menTick(dt); angelTick(dt); heapTick(dt); handTick(dt); boatTick(dt); starTick(dt); }
 /* true when nothing else is within reach */
 function winterNear(C){
   const at = (x, y, label, act) => { near = { x, y, label, act }; return true; };
@@ -18036,7 +18044,7 @@ function winterNear(C){
   if (SEAS.ice && !WLZ.on && !P.ride) C(BOX.x * T, BOX.y * T, 46, 'Wind up the music box', waltzOn); if (!P.ride) for (const m of WIN.men) if (m.r.length === 3) C(m.x, m.y, 52, 'Another hat?', () => manHat(m)); return false;
 }
 function winterLast(){ if (near || P.ride || P.swim || P.deck || P.moving || inCombat() || SCH.on || showCalm() || GAME.s || SUM.stone || P.emo || P.still < 0.7 || !snowy(P.x, P.y)) return; const x = P.x + Math.cos(P.faceA) * 36, y = P.y + Math.sin(P.faceA) * 36; near = P.puff > 0 ? { x, y, label: 'Roll a big snowball', act: rollOn } : { x, y, label: 'Make a snowball', act: snowTake }; }
-function winterReset(){ WIN.roll = null; WIN.men = []; WLZ.on = false; Object.assign(SLD, { on: false, glide: null, again: 0, drop: null, path: null, low: null }); if (MESHGL.icerun) delete MESHGL.icerun; if (typeof MESH !== 'undefined') delete MESH.icerun; heaps = []; if (!COOP.on) SEAS.theirs = ''; seasonJump(COOP.guest() && SEAS.theirs || ''); if (TRK) TRK.list.length = 0; iceTurned(); }
+function winterReset(){ if (STAR.on) starsOff(); BT.on = ''; BT.far = null; LAMPION.length = 0; if (boat) boatHome(); WIN.roll = null; WIN.men = []; WLZ.on = false; Object.assign(SLD, { on: false, glide: null, again: 0, drop: null, path: null, low: null }); if (MESHGL.icerun) delete MESHGL.icerun; if (typeof MESH !== 'undefined') delete MESH.icerun; heaps = []; if (!COOP.on) SEAS.theirs = ''; seasonJump(COOP.guest() && SEAS.theirs || ''); if (TRK) TRK.list.length = 0; iceTurned(); }
 Object.assign(CO_NEWS, {
   season(m, who){ if (!SEASON_IDS.includes(m.s)) return; if (COOP.guest()){ SEAS.theirs = m.s; if (m.s !== SEAS.now) coSay('Somebody has shaken the season globe.'); return; } if (m.s !== SEAS.now) coSay(who + ' has shaken the season globe.'); SEAS.pick = m.s; COOP.tell('season', { s: m.s }); },
   waltz(m, who){ if (m.a === 'on'){ if (WLZ.on) return; const t = COOP.tell; COOP.tell = () => {}; waltzOn(); COOP.tell = t; if (coNear(BOX.x * T, BOX.y * T, 22 * T)) coSay(who + ' has wound up the music box.'); } else if (m.a === 'n') waltzTake(m.i | 0, who); },
@@ -18282,6 +18290,229 @@ function buildFeed(){
 function plank9(a, x, y, z, w, h, d, c){ for (const [n, u, v] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]]){ const S = [w, h, d], p = (i, j) => [x + (n[0] + u[0] * i + v[0] * j) * S[0], y + (n[1] + u[1] * i + v[1] * j) * S[1], z + (n[2] + u[2] * i + v[2] * j) * S[2]]; pushTriVNC(a, p(-1, -1), p(1, -1), p(1, 1), n, n, n, c, c, c, 1); pushTriVNC(a, p(-1, -1), p(1, 1), p(-1, 1), n, n, n, c, c, c, 1); } }
 
 /* ================================================================================
+   THE ROWING BOAT: a small clinker boat, two oars, and a pond to cross.
+   The rower sits with her back to where she is going, as rowers do; a sister can sit in the stern or the bow.
+   ================================================================================ */
+const BT = { on: '', ph: 0.72, v: 0, u: 0, w: 0, t: 0, n: 0, lamp: 0, map: 0, tell: 0, x9: 0 }, MOOR = { x: 69.72, y: 44.55, a: -Math.PI / 2 }, SEATS = { row: [-0.02, 0.09], stern: [-0.74, 0.11], bow: [0.62, 0.11] }, LOCK = 0.385, INB = 0.46;
+const LAMPION = [], LAMP_COL = [[1.0, 0.62, 0.26], [1.0, 0.46, 0.40], [0.62, 0.80, 1.0], [1.0, 0.86, 0.46], [0.86, 0.56, 1.0]];
+const BOTTLES = [[78.6, 41.0], [80.6, 45.6], [73.6, 47.4], [71.4, 40.4]], bottled = () => (tally && tally.bottle) | 0, bottleN = () => [0, 1, 2, 3].filter(i => bottled() >> i & 1).length;
+const BOTTLE_SAYS = ['Day 1. I have set sail. The sea is smaller than I had hoped. A duck is following me.', 'Day 2. The duck is still there. I have made it first mate.', 'Day 3. I have buried my treasure where nobody will look: in a spot with nothing to see at all.', 'Day 4. Home in time for supper. Whoever has all four pieces may keep the treasure. Give the duck my regards.'];
+let DIG9 = null; const digAt = () => DIG9 || (DIG9 = openSpot(82.6, 39.4, 1));
+const boatDry = () => SEAS.snow > 0.25, boatSeatAt = k => { const s = SEATS[k][0]; return [boat.x + Math.cos(boat.a) * s * T, boat.y + Math.sin(boat.a) * s * T]; }, boatBob = () => 0.016 * Math.sin(BT.t * 1.1) + 0.009 * Math.sin(BT.t * 1.9 + 1);
+function boatHome(){ if (!boat) return; boat.x = MOOR.x * T; boat.y = MOOR.y * T; boat.a = MOOR.a; BT.v = BT.u = BT.w = 0; }
+/* where the hull touches something that is not open water: that place, or null */
+function boatHits(x, y, a){ const c = Math.cos(a), s = Math.sin(a); for (const [z, w] of [[1.10, 0], [0.72, 0.30], [0.72, -0.30], [0.15, 0.46], [0.15, -0.46], [-0.45, 0.44], [-0.45, -0.44], [-0.98, 0.30], [-0.98, -0.30]]){ const px = x + (c * z - s * w) * T, py = y + (s * z + c * w) * T; if (gridAt(px, py) !== WATER || pondF(px / T, py / T) > 0.985) return [px, py]; } return null; }
+function boatOn(){
+  if (BT.on || !boat || P.ride) return; if (boatDry()){ toast('The boat is asleep under its blanket of snow. It wakes in spring.'); return; }
+  const rower = COOP.on && [...COOP.mates.values()].find(m => m.emo === 'row'), taken = COOP.on && [...COOP.mates.values()].some(m => m.emo === 'boat' && m.seat9 !== 'bow'); BT.on = rower ? taken ? 'bow' : 'stern' : 'row'; BT.ph = 0.72; BT.x9 = 0;
+  spyOn(false); P.emo = BT.on === 'row' ? 'row' : 'boat'; P.emoT = 0; P.moving = false; P.guard = P.sneak = P.sprint = false; P.draw = -1; P.atkT = 0; P.lock = null; P.swim = false; P.gladT = 4; AU.noise(0.25, 0.12, 500); AU.tone(150, 0.16, 'sine', 0.08, 100); ripple(boat.x, boat.y, 1.6); COOP.tell('emo', { i: P.emo }); COOP.tell('boat', { s: BT.on }); boatPlace();
+  if (BT.on === 'row') hint('row9', K('Row with W, A, S and D: the boat turns towards where you steer. Shift pulls harder. E steps ashore.', 'Row with the stick: the boat turns towards where you steer. Come close to the bank to step ashore.'));
+}
+/* the nearest dry place to step onto */
+function boatLand(){ let b = null, d = 1.75; for (let r = 0.7; r < 1.8; r += 0.22) for (let i = 0; i < 20; i++){ const a = i / 20 * 6.28319, x = boat.x + Math.cos(a) * r * T, y = boat.y + Math.sin(a) * r * T; if (r < d && !inPond(x, y) && !heroSolid(x, y, 9)){ d = r; b = [x, y]; } } return b; }
+function boatOff(to){
+  if (!BT.on) return; const was = BT.on; BT.on = ''; if (P.emo === 'row' || P.emo === 'boat') P.emo = ''; COOP.tell('emo', { i: '' }); COOP.tell('boat', { s: '' }); P.vx = P.vy = P.vz = 0; P.z = 0; P.floor = undefined;
+  if (to){ P.x = to[0]; P.y = to[1]; P.faceA = Math.atan2(P.y - boat.y, P.x - boat.x); AU.noise(0.12, 0.10, 700); footstep(gridAt(P.x, P.y), 1); ripple(boat.x, boat.y, 1.4); if (was === 'row'){ BT.v *= 0.3; BT.u -= Math.sign(Math.sin(P.faceA - boat.a)) * 0.10; } }
+}
+function boatPlace(){ const k = BT.on, [x, y] = boatSeatAt(k); P.x = x; P.y = y; P.vx = P.vy = P.vz = 0; P.moving = false; P.swim = false; P.floor = floorAt(x, y); P.z = WATERLINE + SEATS[k][1] + boatBob() - P.floor; P.faceA = wrapA(boat.a + (k === 'stern' ? 0 : Math.PI)); P.emoT = Math.max(P.emoT || 0, 0.8); }
+function boatTick(dt){
+  if (!boat || dt <= 0) return; if (boat.a === undefined) boatHome(); BT.t += dt; const S9 = [...(COOP.on ? COOP.mates.values() : [])], rower = S9.find(m => m.emo === 'row');
+  if (boatDry()){ if (BT.on) boatOff(boatLand() || openSpot(65.4, 46.6, 0).map(v => v * T)); BT.v = BT.u = BT.w = 0; if (dist2(boat.x, boat.y, MOOR.x * T, MOOR.y * T) > 4) boatHome(); }
+  if (BT.on && (P.dead || P.emo !== (BT.on === 'row' ? 'row' : 'boat'))){ P.emo = 'row'; boatOff(boatLand()); }
+  const row = BT.on === 'row'; let ix = 0, iy = 0; const oars = row && !STAR.on;
+  if (oars){ if (keys.ArrowLeft || keys.KeyA) ix--; if (keys.ArrowRight || keys.KeyD) ix++; if (keys.ArrowUp || keys.KeyW) iy--; if (keys.ArrowDown || keys.KeyS) iy++; if (PAD.on){ ix = PAD.x; iy = PAD.y; } }
+  const pull = Math.min(1, Math.hypot(ix, iy)), hard = oars && (keys.ShiftLeft || keys.ShiftRight || PAD.run) ? 1 : 0, go = oars && pull > 0.2;
+  if (!row && rower){ // somebody else has the oars: follow what she says
+    const q = BT.far; if (q){ const k = damp(7, dt), jump = dist2(q.x, q.y, boat.x, boat.y) > (3 * T) ** 2; q.x += Math.cos(q.a) * q.v * T * dt; q.y += Math.sin(q.a) * q.v * T * dt; boat.x += (q.x - boat.x) * (jump ? 1 : k); boat.y += (q.y - boat.y) * (jump ? 1 : k); boat.a = wrapA(boat.a + wrapA(q.a - boat.a) * (jump ? 1 : k)); BT.v = q.v; const d9 = q.p - BT.ph; BT.ph = Math.abs(d9) > 0.5 ? q.p : BT.ph + d9 * damp(9, dt); if (q.go) q.p = (q.p + dt * (q.h ? 0.86 : 0.64)) % 1; }
+  } else {
+    let want = null; if (go){ const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw); want = Math.atan2(-sy * iy + cy * ix, -cy * iy - sy * ix); }
+    const was = BT.ph, D = 0.42; if (go || BT.ph < D) BT.ph += dt * (hard ? 0.86 : 0.64); else if (BT.ph < 0.72) BT.ph = Math.min(0.72, BT.ph + dt * 0.5); else if (BT.ph > 0.72) BT.ph = Math.max(0.72, BT.ph - dt * 0.6);
+    if (BT.ph >= 1){ BT.ph -= 1; strokeIn(1); } if (was < D && BT.ph >= D) strokeOut(1);
+    const df = want === null ? 0 : wrapA(want - boat.a), drive = BT.ph < D && go ? Math.sin(BT.ph / D * Math.PI) : 0, ahead = Math.max(0, Math.cos(df)); BT.v += (hard ? 8.0 : 5.6) * drive * ahead * pull * dt; BT.v -= (0.42 * BT.v + 0.26 * BT.v * Math.abs(BT.v)) * dt; BT.u *= Math.exp(-2.4 * dt); const tw = clamp(df * 1.5, -1.15, 1.15); BT.w += ((go ? tw : 0) - BT.w) * damp(go ? 2.2 : 0.9, dt);
+    const c = Math.cos(boat.a), s = Math.sin(boat.a), nx = boat.x + (c * BT.v - s * BT.u) * T * dt, ny = boat.y + (s * BT.v + c * BT.u) * T * dt, na = wrapA(boat.a + BT.w * dt), hit = Math.abs(BT.v) + Math.abs(BT.u) + Math.abs(BT.w) > 0.004 && boatHits(nx, ny, na);
+    if (!hit){ boat.x = nx; boat.y = ny; boat.a = na; } else { // a gentle bump: away from what was touched, and the bow swings round
+      const ax = boat.x - hit[0], ay = boat.y - hit[1], l = Math.hypot(ax, ay) || 1, knock = Math.abs(BT.v) + Math.abs(BT.u), side = Math.sign(-s * (hit[0] - boat.x) + c * (hit[1] - boat.y)) || 1, fore = Math.sign(c * (hit[0] - boat.x) + s * (hit[1] - boat.y)); if (knock > 0.35){ AU.noise(0.10, clamp(knock * 0.16, 0.04, 0.25), 380); AU.tone(120, 0.14, 'sine', clamp(knock * 0.12, 0.02, 0.16), 70); if (row) cam.shake = Math.max(cam.shake || 0, 0.05 * knock); }
+      BT.v *= -0.18; BT.u = 0; BT.w = -side * fore * 0.35; for (const k of [1, 2, 4]){ const px = boat.x + ax / l * k * 1.2, py = boat.y + ay / l * k * 1.2; if (!boatHits(px, py, boat.a)){ boat.x = px; boat.y = py; break; } } }
+    if (row){ const sp = Math.hypot(BT.v, BT.u); BT.n += sp * dt; if (go && lookT > 1.1) cam.yaw += wrapA(boat.a - cam.yaw) * damp(0.55 * Math.max(0, Math.cos(df)) , dt); if ((BT.tell -= dt) <= 0){ BT.tell = 0.12; COOP.tell('boat', { x: Math.round(boat.x * 10) / 10, y: Math.round(boat.y * 10) / 10, a: r3(boat.a), v: r3(BT.v), p: r3(BT.ph), g: go ? 1 : 0, h: hard }); } if (tally && BT.n > 1){ tally.row = Math.round((tally.row || 0) + BT.n); BT.n = 0; } }
+    else if (!BT.on && !rower && Math.hypot(P.x - boat.x, P.y - boat.y) > 24 * T && dist2(boat.x, boat.y, MOOR.x * T, MOOR.y * T) > T * T) boatHome();      // somebody kind has rowed it back
+  }
+  if (BT.on) boatPlace(); for (const m of S9) if (m.emo === 'row' || m.emo === 'boat'){ const k = m.emo === 'row' ? 'row' : m.seat9 || 'stern', [x, y] = boatSeatAt(k); m.x = x; m.y = y; m.z = WATERLINE + SEATS[k][1] + boatBob() - floorAt(x, y); m.faceA = wrapA(boat.a + (k === 'stern' ? 0 : Math.PI)); m.swim = false; }
+  // the wake: rings that open behind her
+  if (!boatDry() && Math.abs(BT.v) > 0.35 && (BT.wake = (BT.wake || 0) - dt) <= 0){ BT.wake = 0.30; const c = Math.cos(boat.a), s = Math.sin(boat.a); ripple(boat.x - c * T * 1.0, boat.y - s * T * 1.0, 0.5 + 0.35 * Math.min(2, BT.v)); }
+  lampTick(dt); BT.map = Math.max(0, BT.map - dt); mapShow();
+}
+const bladeAt = (s, ph) => { const o = oarPose(ph), z = SEATS.row[0] - 0.30 + Math.sin(o[0]) * 1.30, w = s * (0.47 + Math.cos(o[0]) * 1.30), c = Math.cos(boat.a), q = Math.sin(boat.a); return [boat.x + (c * z - q * w) * T, boat.y + (q * z + c * w) * T]; };
+/* the oar through one stroke: how far it swings (plus = the blade towards the bow), how high the blade is, how it is turned */
+function oarPose(ph){ const D = 0.42, sm = sm9; const turn = (sw, h, f) => [sw, Math.asin(clamp((LOCK - h) / 1.30, -0.6, 0.6)), f]; if (ph < D){ const k = ph / D; return turn(lerp(0.62, -0.58, k * k * (3 - 2 * k)), lerp(0.06, -0.09, Math.min(1, Math.sin(k * 3.14159) * 3)), 0); } const k = (ph - D) / (1 - D); return turn(lerp(-0.58, 0.62, sm(k)), 0.06 + 0.13 * Math.sin(k * 3.14159), 1.35 * sm(k * 5) * (1 - sm((k - 0.80) / 0.20))); }
+/* where the end of the handle is, in the boat: sideways, up, along */
+const handleAt = ph => { const o = oarPose(ph), c = Math.cos(o[1]) * (INB - 0.05); return [0.47 - Math.cos(o[0]) * c, LOCK + Math.sin(o[1]) * (INB - 0.05), SEATS.row[0] - 0.30 - Math.sin(o[0]) * c]; };
+function strokeIn(v){ const near9 = clamp(1 - Math.hypot(boat.x - P.x, boat.y - P.y) / (12 * T), 0, 1) * v; if (near9 <= 0) return; for (const s of [-1, 1]){ const [x, y] = bladeAt(s, 0); ripple(x, y, 0.7); if (near9 > 0.5) splash(x, y, 2); } AU.noise(0.22, 0.10 * near9, 900); AU.tone(210, 0.07, 'triangle', 0.018 * near9, 150); }
+function strokeOut(v){ const near9 = clamp(1 - Math.hypot(boat.x - P.x, boat.y - P.y) / (12 * T), 0, 1) * v; if (near9 <= 0) return; for (const s of [-1, 1]){ const [x, y] = bladeAt(s, 0.41); ripple(x, y, 0.9); } AU.noise(0.10, 0.05 * near9, 1700); if (AU.ac) for (let i = 0; i < 4; i++) AU.tone(1500 + 900 * Math.random(), 0.05, 'sine', 0.010 * near9, 2300, AU.ac.currentTime + 0.12 + i * 0.09 + Math.random() * 0.05); }
+/* ---------------- little lights for the water ---------------- */
+function lampOut(x, y, c, own){ LAMPION.push({ x, y, c: c | 0, t: 0, a: Math.random() * 6.283, vx: 0, vy: 0 }); if (LAMPION.length > 16) LAMPION.shift(); ripple(x, y, 0.8); AU.tone(659 + 60 * (c | 0), 0.9, 'sine', 0.05, null); AU.tone(988 + 60 * (c | 0), 1.2, 'sine', 0.03, null, AU.ac && AU.ac.currentTime + 0.10); if (own){ BT.lamp = 1.2; P.gladT = 3; tally.lamp = (tally.lamp || 0) + 1; COOP.tell('float9', { x: Math.round(x), y: Math.round(y), c: c | 0 }); if (tally.lamp === 1) coSay('A little light for the pond. Make a wish, but do not tell.'); } }
+function lampTick(dt){ BT.lamp = Math.max(0, BT.lamp - dt); for (const l of LAMPION){ l.t += dt; const a = l.a + 0.8 * Math.sin(l.t * 0.13 + l.a * 3), f = 0.10; l.vx += (Math.cos(a) * f - l.vx) * damp(0.8, dt); l.vy += (Math.sin(a) * f - l.vy) * damp(0.8, dt); if (boat){ const dx = l.x - boat.x, dy = l.y - boat.y, d = Math.hypot(dx, dy); if (d < 1.1 * T && d > 0.1){ l.vx += dx / d * 0.9 * dt; l.vy += dy / d * 0.9 * dt; } } const nx = l.x + l.vx * T * dt, ny = l.y + l.vy * T * dt; if (gridAt(nx, ny) === WATER && pondF(nx / T, ny / T) < 0.95){ l.x = nx; l.y = ny; } else { l.a += 2.2; l.vx *= -0.5; l.vy *= -0.5; } } for (let i = LAMPION.length - 1; i >= 0; i--) if (LAMPION[i].t > 240 || SEAS.ice) LAMPION.splice(i, 1); }
+/* ---------------- the captain's bottles ---------------- */
+function bottleTake(i){ tally.bottle = bottled() | 1 << i; P.gladT = 4; AU.pickup(); splash(BOTTLES[i][0] * T, BOTTLES[i][1] * T, 8); const n = bottleN(); openMenu({ name: 'A message in a bottle', x: P.x, y: P.y, text: BOTTLE_SAYS[n - 1] + ' Signed: Captain Duckweed.', items: [{ label: n < 4 ? 'Keep the piece of map (' + n + ' of 4)' : 'Put the map together', act: () => { dlgClose(); BT.map = 12; } }] }); saveGame(true); }
+function digUp(){ tally.chest9 = 1; P.gladT = 6; AU.fanfare(); const [x, y] = digAt(); puff(x * T, y * T, col(120, 92, 62), 16); hearts(x * T, y * T, 6); rupees += 50; toast('Under the roots: a tin with 50 rupees, and a note. \u201cWell rowed! The duck says so too.\u201d'); saveGame(true); COOP.tell('dig9', {}); }
+let mapEl = null;
+function mapShow(){
+  const on = BT.map > 0 && gameState === 'play' && !dlgOpen; if (!mapEl){ if (!on) return; mapEl = document.createElement('canvas'); mapEl.width = 640; mapEl.height = 430; mapEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-2deg);width:min(74vw,560px);z-index:7;pointer-events:none;transition:opacity .5s;filter:drop-shadow(0 12px 26px rgba(0,0,0,.55))'; document.body.appendChild(mapEl); }
+  const sig = on ? 'm' + bottled() : ''; mapEl.style.opacity = on ? clamp(BT.map, 0, 1) : 0; if (!on || mapEl.dataset.s === sig) return; mapEl.dataset.s = sig; mapDraw(mapEl.getContext('2d'));
+}
+function mapDraw(g){
+  g.clearRect(0, 0, 640, 430); const tx = x => 320 + (x - 74.6) * 31, ty = y => 222 + (y - 44) * 31, R = k => h2(k * 7.3, k * 1.9); g.save(); g.beginPath(); const cells = [[0, 0], [320, 0], [0, 215], [320, 215]]; for (let i = 0; i < 4; i++) if (bottled() >> i & 1){ const [x, y] = cells[i], e = (k, o) => (R(i * 40 + k + o) - 0.5) * 13; g.moveTo(x + 8, y + 8); for (let k = 0; k <= 9; k++) g.lineTo(x + 6 + k / 9 * 308, y + 8 + e(k, 0)); for (let k = 0; k <= 7; k++) g.lineTo(x + 314 + e(k, 10), y + 8 + k / 7 * 200); for (let k = 9; k >= 0; k--) g.lineTo(x + 6 + k / 9 * 308, y + 208 + e(k, 20)); for (let k = 7; k >= 0; k--) g.lineTo(x + 6 + e(k, 30), y + 8 + k / 7 * 200); g.closePath(); } g.clip();
+  const p = g.createRadialGradient(320, 215, 60, 320, 215, 400); p.addColorStop(0, '#ecd9ab'); p.addColorStop(1, '#c39b5e'); g.fillStyle = p; g.fillRect(0, 0, 640, 430); for (let i = 0; i < 260; i++){ g.fillStyle = 'rgba(110,74,34,' + 0.05 * R(i) + ')'; g.beginPath(); g.arc(R(i + 1) * 640, R(i + 2) * 430, 3 + 16 * R(i + 3), 0, 7); g.fill(); }
+  g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#54381c'; g.lineWidth = 3; g.fillStyle = 'rgba(86,120,122,.30)'; g.beginPath(); for (let i = 0; i <= 80; i++){ const a = i / 80 * 6.28319, r = pondShape(a); g.lineTo(tx(POND.x + Math.cos(a) * POND.rx * r), ty(POND.y + Math.sin(a) * POND.ry * r)); } g.closePath(); g.fill(); g.stroke();
+  g.lineWidth = 1.4; for (let i = 0; i < 16; i++){ const x = tx(68.6 + R(i + 60) * 12), y = ty(41 + R(i + 80) * 6.4); g.beginPath(); g.moveTo(x - 9, y); g.quadraticCurveTo(x - 4, y - 5, x, y); g.quadraticCurveTo(x + 4, y + 5, x + 9, y); g.stroke(); }
+  g.font = 'italic 17px Georgia'; g.fillStyle = '#54381c'; g.textAlign = 'center'; const tree = (x, y, s) => { g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 12 * s); g.stroke(); g.beginPath(); for (let k = 0; k < 6; k++){ const a = k / 6 * 6.283; g.moveTo(x + Math.cos(a) * 9 * s + 6 * s, y - 20 * s + Math.sin(a) * 7 * s); g.arc(x + Math.cos(a) * 9 * s, y - 20 * s + Math.sin(a) * 7 * s, 6 * s, 0, 7); } g.stroke(); }; for (const [x, y] of [[65, 39.6], [66.4, 38.7], [83.8, 41.4], [65.2, 49.0], [79, 50.0], [81.4, 49.4]]) tree(tx(x), ty(y), 1); { const ox = Math.min(588, tx(OAK.x - 0.4)), oy = Math.max(268, ty(OAK.y)); tree(ox, oy, 2.0); g.fillText('big oak', ox - 4, oy + 18); } g.fillText('dock', tx(65.7), ty(45.6)); g.fillText('willow', tx(70.6), ty(50.0)); g.fillText('N', 34, 40); g.beginPath(); g.moveTo(34, 78); g.lineTo(34, 48); g.lineTo(28, 58); g.moveTo(34, 48); g.lineTo(40, 58); g.stroke();
+  const [dx, dy] = digAt(), X = tx(dx), Y = ty(dy); g.strokeStyle = '#a3261c'; g.setLineDash([9, 8]); g.lineWidth = 3; g.beginPath(); g.moveTo(tx(68.6), ty(44.7)); g.bezierCurveTo(tx(71), ty(39.4), tx(78), ty(47), X - 14, Y + 12); g.stroke(); g.setLineDash([]); g.lineWidth = 6; g.beginPath(); g.moveTo(X - 12, Y - 11); g.lineTo(X + 12, Y + 12); g.moveTo(X + 12, Y - 12); g.lineTo(X - 11, Y + 11); g.stroke(); g.restore();
+}
+/* ---------------- what E does ---------------- */
+function boatNear(C){
+  if (!boat || boat.a === undefined) return false; const here = (l, f) => { near = { x: P.x + Math.cos(P.faceA) * 30, y: P.y + Math.sin(P.faceA) * 30, label: l, act: f }; };
+  if (BT.on){ near = null; for (let i = 0; i < 4; i++) if (!(bottled() >> i & 1) && Math.hypot(BOTTLES[i][0] * T - boat.x, BOTTLES[i][1] * T - boat.y) < 1.55 * T){ here('Fish out the bottle', () => bottleTake(i)); return true; }
+    const to = Math.abs(BT.v) < 1.1 && boatLand(); if (to) here('Step ashore', () => boatOff(to)); else if (skyClear() && Math.abs(BT.v) < 0.5 && (BT.lamp > 0 || BT.t % 8 < 4)) here('Look at the stars', starsOn); else if (ENV.night > 0.35 && BT.lamp <= 0) here('Set a light on the water', () => boatLamp()); else if (BT.on !== 'row' && BT.x9 <= 0) here('Splash!', boatSplash); return true; }
+  if (P.ride || P.deck || dlgOpen) return false; if (Math.hypot(P.x - boat.x, P.y - boat.y) < 1.95 * T) C(boat.x, boat.y, 1.95 * T, COOP.on && [...COOP.mates.values()].some(m => m.emo === 'row') ? 'Climb in too' : 'Climb into the boat', boatOn);
+  if (bottleN() === 4 && !tally.chest9){ const [x, y] = digAt(); if (Math.hypot(P.x / T - x, P.y / T - y) < 1.5) C(x * T, y * T, 56, 'Dig here', digUp); } return false;
+}
+function boatLamp(){ const a = boat.a + (Math.random() < 0.5 ? 1 : -1) * 1.5708, x = boat.x + Math.cos(a) * 0.95 * T, y = boat.y + Math.sin(a) * 0.95 * T; if (gridAt(x, y) === WATER) lampOut(x, y, Math.floor(Math.random() * 5), true); else toast('A little further out.'); }
+function boatSplash(){ BT.x9 = 2.2; AU.noise(0.30, 0.2, 1500); splash(boat.x, boat.y, 14); COOP.tell('boat', { s: 'splash' }); P.gladT = 2.5; Beast.at('giggle', undefined, undefined, { v: 0.8, gap: 1 }); }
+/* from the bank, after dark, with nothing else to do */
+function lampLast(){ if (near && !(/^Go fishing/.test(near.label) && P.still > 2 && (P.still - 2) % 6 < 3) || BT.on || P.ride || P.swim || P.deck || P.moving || P.emo || ENV.night < 0.4 || SEAS.ice || BT.lamp > 0 || P.still < 1.2 || inCombat()) return; const a = Math.atan2(POND.y - P.y / T, POND.x - P.x / T); let to = null; for (let r = 0.5; r < 1.7 && !to; r += 0.2){ const x = P.x + Math.cos(a) * r * T, y = P.y + Math.sin(a) * r * T; if (inPond(x, y) && pondF(x / T, y / T) < 0.93) to = [x, y]; } if (to) near = { x: to[0], y: to[1], label: 'Set a light on the water', act: () => lampOut(to[0], to[1], Math.floor(Math.random() * 5), true) }; }
+Object.assign(CO_NEWS, {
+  boat(m){ const q = COOP.mates.get(m.from); if (m.s !== undefined){ if (m.s === 'splash'){ splash(boat.x, boat.y, 14); if (BT.on) coSay((q ? q.name : 'Your sister') + ' is splashing!'); return; } if (q) q.seat9 = SEATS[m.s] ? m.s : ''; if (BT.on === 'row' && m.s === 'row'){ BT.on = 'stern'; P.emo = 'boat'; COOP.tell('emo', { i: 'boat' }); COOP.tell('boat', { s: 'stern' }); } return; } if (![m.x, m.y, m.a, m.v, m.p].every(v => typeof v === 'number' && isFinite(v)) || Math.hypot(m.x / T - POND.x, m.y / T - POND.y) > 12) return; BT.far = { x: m.x, y: m.y, a: m.a, v: clamp(m.v, -3, 3), p: clamp(m.p, 0, 0.999), go: m.g, h: m.h }; },
+  float9(m){ if (isFinite(m.x) && isFinite(m.y) && gridAt(+m.x, +m.y) === WATER) lampOut(+m.x, +m.y, clamp(m.c | 0, 0, 4), false); },
+  dig9(m, who){ if (bottleN() === 4 && !tally.chest9){ tally.chest9 = 1; rupees += 50; } coSay(who + ' has dug up the captain\u2019s treasure!'); }
+});
+/* ---------------- how it looks ---------------- */
+function boatPose(t, vs){
+  const S = Math.sin; if (P.emo !== 'row') return { y: -0.40 * vs + 0.05, py: 0.42, pitch: -0.03 + 0.03 * S(t * 0.9), roll: 0.03 * S(t * 1.1), yaw: 0, nod: 0.03 * S(t * 0.7), tilt: 0.05 * S(t * 0.5), leg: s => [1.32, 1.18, 0.07], arm: s => [s * 0.21, 0.56, 0.10] };
+  const ph = BT.ph, o = oarPose(ph), back = -o[0], q = handleAt(ph), Y0 = -0.40 * vs + 0.05, lean = 0.10 - 0.32 * back, wy = (q[1] - SEATS.row[1] - Y0) / vs, wz = (SEATS.row[0] - q[2]) / vs, dy = wy - 0.42, y = 0.42 + dy * Math.cos(lean) + wz * Math.sin(lean), z = wz * Math.cos(lean) - dy * Math.sin(lean); return { y: Y0, py: 0.42, pitch: lean, roll: 0, yaw: 0, nod: 0.05 + 0.16 * back, tilt: 0.02 * S(t), leg: s => [1.42 + 0.10 * back, 0.72 - 0.34 * back, 0.09], arm: s => [s * Math.max(0.045, q[0] / vs), y, z] };
+}
+function boatDraw(t){
+  if (!boat || boat.a === undefined || !MESH.rowboat9) return false; if (dist2(boat.x, boat.y, camEye[0] * T, camEye[2] * T) > (52 * T) ** 2) return true; const U = 1 / T, dry = boatDry(), ry = Math.PI / 2 - boat.a;
+  if (dry){ const [x, y] = openSpot(65.3, 47.2, 0), g = groundAt(x * T, y * T); drawMesh('rowboat9', x, g, y, 0.7, 1, null, { pre: mat4Mul(mMove(0, 0.42, 0), mJoint(0, 0, 0, 0, Math.PI - 0.10)) }); return true; }
+  const wy = WATERLINE + boatBob(), roll = 0.028 * Math.sin(BT.t * 0.9) - 0.05 * BT.w - 0.02 * BT.u, pitch = 0.018 * Math.sin(BT.t * 0.7 + 1) - 0.022 * clamp(BT.v, 0, 2) * (BT.ph < 0.42 ? 1.3 : 0.8), tilt = mJoint(0, 0, 0, pitch, roll); drawMesh('rowboat9', boat.x * U, wy, boat.y * U, ry, 1, null, { pre: tilt });
+  const rowed = BT.on === 'row' || COOP.on && [...COOP.mates.values()].some(m => m.emo === 'row'), o = oarPose(BT.ph); for (const s of [-1, 1]){ if (rowed){ const M9 = mat4Mul(tilt, mat4Mul(mMove(s * 0.47, 0.385, SEATS.row[0] - 0.30), mat4Mul(mJoint(0, 0, 0, 0, -s * o[1], -s * o[0]), mJoint(0, 0, 0, o[2], 0)))); drawMesh(s < 0 ? 'oarL' : 'oarR', boat.x * U, wy, boat.y * U, ry, 1, null, { pre: M9 }); } else drawMesh('oarR', boat.x * U, wy, boat.y * U, ry, 1, null, { pre: mat4Mul(tilt, mat4Mul(mMove(s * 0.20, 0.315, -0.05), mJoint(0, 0, 0, 0.02, 0, -Math.PI / 2 + s * 0.05))) }); }
+  if (!BT.on && dist2(boat.x, boat.y, MOOR.x * T, MOOR.y * T) < (0.5 * T) ** 2) drawMesh('moorline', MOOR.x, WATERLINE, MOOR.y, 0, 1, null); if (ENV.night > 0.25){ const c = Math.cos(boat.a), q = Math.sin(boat.a), lx = boat.x * U + c * 1.0, lz = boat.y * U + q * 1.0; fxGlow(lx, wy + 0.62, lz, 0.42, [1.0, 0.66, 0.30], 0.40 * ENV.night); ptAdd(lx, wy + 0.62, lz, 5.0, 1.0 * ENV.night, 0.62 * ENV.night, 0.28 * ENV.night); }
+  return true;
+}
+function pondThings(t){
+  const U = 1 / T, near9 = (x, y, r) => dist2(x, y, camEye[0] * T, camEye[2] * T) < (r * T) ** 2; if (!near9(POND.x * T, POND.y * T, 60)) return;
+  if (!SEAS.ice) for (let i = 0; i < 4; i++) if (!(bottled() >> i & 1)){ const [x, z] = BOTTLES[i], w = t * 0.9 + i * 2; drawMesh('bottle9', x + 0.05 * Math.sin(w * 0.4), WATERLINE + 0.012 * Math.sin(w * 1.3), z + 0.05 * Math.cos(w * 0.37), i * 1.7 + 0.2 * Math.sin(w * 0.3), 1.25, null, { pitch: -0.95 + 0.10 * Math.sin(w), roll: 0.09 * Math.sin(w * 0.8) }); if (Math.sin(t * 1.4 + i * 2.2) > 0.93) fxGlow(x, WATERLINE + 0.16, z, 0.10, [1, 1, 0.92], 0.7); }
+  LAMPION.forEach((l, i) => { const x = l.x * U, z = l.y * U, c = LAMP_COL[l.c] || LAMP_COL[0], y = WATERLINE + 0.010 * Math.sin(t * 1.2 + i), f = 0.86 + 0.14 * Math.sin(t * 9 + i * 2.7) * Math.sin(t * 5.3 + i), k = Math.min(1, l.t * 1.5) * Math.min(1, (240 - l.t) / 12); drawMesh('lampion', x, y, z, l.a, 1, [0.35 + 0.65 * c[0], 0.35 + 0.65 * c[1], 0.35 + 0.65 * c[2]], { roll: 0.05 * Math.sin(t * 1.1 + i) }); fxGlow(x, y + 0.11, z, 0.34, c, 0.42 * f * k); fxGlow(x, y - 0.02, z, 0.60, c, 0.13 * f * k); if (i > LAMPION.length - 5) ptAdd(x, y + 0.2, z, 3.2, c[0] * 0.8 * f * k, c[1] * 0.8 * f * k, c[2] * 0.8 * f * k); });
+  if (bottleN() === 4 && !tally.chest9){ const [x, y] = digAt(), g = groundAt(x * T, y * T); drawMesh('mound9', x, g, y, 0.4, 1, null); if (Math.sin(t * 2.1) > 0.8) fxGlow(x, g + 0.25, y, 0.14, [1, 0.9, 0.5], 0.6); }
+}
+function buildBoat(){
+  const M0 = CUR_MAT, { loft, ball, mixc } = FOLK, sc = (c, k) => [c[0] * k, c[1] * k, c[2] * k], sm = sm9, PAINT = col(58, 116, 112), CREAMP = col(222, 208, 176), WOOD = col(186, 132, 80), DARK = col(122, 78, 44), IRON = col(150, 128, 78);
+  const Z = s => lerp(-1.05, 1.12, s), B = s => s < 0.42 ? lerp(0.30, 0.47, sm(s / 0.42)) : Math.max(0.010, 0.47 * Math.pow(Math.max(0, 1 - Math.pow((s - 0.42) / 0.58, 2.3)), 0.78)), G = s => 0.345 + (s < 0.42 ? 0.05 * ((0.42 - s) / 0.42) ** 2 : 0.17 * ((s - 0.42) / 0.58) ** 2), Kl = s => s > 0.78 ? lerp(-0.13, 0.17, ((s - 0.78) / 0.22) ** 2) : s < 0.18 ? lerp(-0.05, -0.13, sm(s / 0.18)) : -0.13;
+  const NS = 6, pt = (s, k, f, off, side) => { const q = (k + f) / NS, th = q * Math.PI / 2, x = B(s) * Math.pow(Math.sin(th), 0.72), y = lerp(Kl(s), G(s), Math.pow(1 - Math.cos(th), 0.92)), o = off + 0.014 * (1 - f); return [side * Math.max(0.004, x + o * (0.35 + 0.65 * Math.sin(th))), y - o * 0.45 * Math.cos(th), Z(s)]; };
+  const shell = (a, off, inner, paint) => { const NU = LITE ? 22 : 40, NF = 2; for (const side of [-1, 1]) for (let k = inner ? 1 : 0; k < NS; k++) for (let j = 0; j < NF; j++) for (let i = 0; i < NU; i++){ const at = (di, dj) => pt(clamp((i + di) / NU, 0, 1), k, (j + dj) / NF, off, side), P9 = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], nn = (di, dj) => { const e = 0.3, A = pt(clamp((i + di + e) / NU, 0, 1), k, clamp((j + dj) / NF, 0.02, 0.98), off, side), B9 = pt(clamp((i + di - e) / NU, 0, 1), k, clamp((j + dj) / NF, 0.02, 0.98), off, side), C = pt(clamp((i + di) / NU, 0.004, 0.996), k, clamp((j + dj) / NF + 0.2, 0, 1), off, side), D = pt(clamp((i + di) / NU, 0.004, 0.996), k, clamp((j + dj) / NF - 0.2, 0, 1), off, side), U = A.map((v, q) => v - B9[q]), V = C.map((v, q) => v - D[q]); let n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]]; const l = Math.hypot(...n) || 1, sg = (n[0] * side < 0 ? -1 : 1) * (inner ? -1 : 1); return n.map(v => v / l * sg); }, N9 = [nn(0, 0), nn(1, 0), nn(1, 1), nn(0, 1)], C9 = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([di, dj]) => paint((i + di) / NU, k, (j + dj) / NF)); const flip = (side > 0) !== !!inner; const T3 = (p, q, r) => flip ? pushTriVNC(a, P9[p], P9[q], P9[r], N9[p], N9[q], N9[r], C9[p], C9[q], C9[r], 1) : pushTriVNC(a, P9[p], P9[r], P9[q], N9[p], N9[r], N9[q], C9[p], C9[r], C9[q], 1); T3(0, 1, 2); T3(0, 2, 3); } };
+  const grain = (s, k, f) => 0.88 + 0.10 * Math.sin(s * 34 + k * 5 + 2.2 * Math.sin(f * 7 + k)) * Math.sin(f * 19 + s * 6) + 0.05 * Math.sin(s * 150 + k * 9);
+  const board = (a, x, y, z, w, h, d, c) => { for (const [n, u, v] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]]){ const S = [w, h, d], N4 = 6, p = (i, j) => [x + (n[0] + u[0] * i + v[0] * j) * S[0], y + (n[1] + u[1] * i + v[1] * j) * S[1], z + (n[2] + u[2] * i + v[2] * j) * S[2]]; for (let i = 0; i < N4; i++) for (let j = 0; j < N4; j++){ const e = q => q / N4 * 2 - 1, q = [p(e(i), e(j)), p(e(i + 1), e(j)), p(e(i + 1), e(j + 1)), p(e(i), e(j + 1))], c4 = q.map(r => sc(c, grain(r[0] * 0.9 + r[2] * 0.1, y * 40, r[2] * 5))); pushTriVNC(a, q[0], q[1], q[2], n, n, n, c4[0], c4[1], c4[2], 1); pushTriVNC(a, q[0], q[2], q[3], n, n, n, c4[0], c4[2], c4[3], 1); } } };
+  bakeMesh('rowboat9', a => {
+    CUR_MAT = 0.28; shell(a, 0, false, (s, k, f) => { const wear = h2(Math.floor(s * 46), k * 7) > 0.93 ? 0.72 : 1, wet = k < 2 ? 0.72 : 1; return sc(k === NS - 1 ? CREAMP : PAINT, (0.84 + 0.16 * f) * wear * wet * (0.96 + 0.05 * Math.sin(s * 90 + k * 3))); });
+    shell(a, -0.022, true, (s, k, f) => sc(WOOD, (0.66 + 0.10 * k) * grain(s, k, f) * (0.80 + 0.20 * f)));
+    // the transom, the stem and the keel
+    { const n = [0, 0, -1], n2 = [0, 0, 1], N9 = 14, e = q => { const th = q * Math.PI / 2; return [B(0) * Math.pow(Math.sin(th), 0.72), lerp(Kl(0), G(0), Math.pow(1 - Math.cos(th), 0.92))]; }; for (let i = 0; i < N9; i++){ const [x0, y0] = e(i / N9), [x1, y1] = e((i + 1) / N9), z0 = -1.056, z1 = -1.030, q = (x, y, z) => [x, y, z], c0 = sc(CREAMP, 0.84 + 0.10 * i / N9), w0 = sc(WOOD, 0.9); pushTriVNC(a, q(-x0, y0, z0), q(-x1, y1, z0), q(x1, y1, z0), n, n, n, c0, c0, c0, 1); pushTriVNC(a, q(-x0, y0, z0), q(x1, y1, z0), q(x0, y0, z0), n, n, n, c0, c0, c0, 1); pushTriVNC(a, q(-x0, y0, z1), q(x1, y1, z1), q(-x1, y1, z1), n2, n2, n2, w0, w0, w0, 1); pushTriVNC(a, q(-x0, y0, z1), q(x0, y0, z1), q(x1, y1, z1), n2, n2, n2, w0, w0, w0, 1); } }
+    tube(a, [[0, -0.135, -0.95], [0, -0.150, 0.0], [0, -0.140, 0.62], [0, -0.04, 0.94], [0, 0.20, 1.10], [0, 0.44, 1.145], [0, 0.575, 1.150]], [0.016, 0.018, 0.018, 0.018, 0.019, 0.019, 0.016], sc(DARK, 1.1), null, { radial: 8, per: 5, clean: true });
+    // a rail all round, ribs, a floor, three benches with a knee under each end
+    for (const s of [-1, 1]) tube(a, [...Array(17).keys()].map(i => { const q = i / 16; return [s * (B(q) + 0.010), G(q) + 0.006, Z(q)]; }), [0.019, 0.019], sc(WOOD, 1.05), sc(WOOD, 0.95), { radial: 8, per: 3, clean: true }); tube(a, [[-B(0), G(0) + 0.006, -1.045], [0, G(0) + 0.022, -1.045], [B(0), G(0) + 0.006, -1.045]], [0.019, 0.021, 0.019], WOOD, null, { radial: 8, per: 4, clean: true });
+    for (let r = 0; r < 11; r++){ const q = 0.09 + r * 0.080; for (const s of [-1, 1]) tube(a, [0.34, 0.55, 0.78, 0.99].map(f => pt(q, Math.floor(f * NS), f * NS % 1, -0.030, s)), [0.0095, 0.0095, 0.009, 0.0085], sc(DARK, 1.25), null, { radial: 6, per: 3, clean: true }); }
+    { const Y = 0.082, NZ = 34; for (let i = 0; i < NZ; i++){ const s0 = 0.03 + i / NZ * 0.90, s1 = 0.03 + (i + 1) / NZ * 0.90, half = s => { let b = 0.02; for (let k = 0; k < 40; k++){ const q = pt(s, 0, k / 40 * NS, -0.022, 1); if (q[1] >= Y) { b = q[0]; break; } } return b + 0.012; }, w0 = half(s0), w1 = half(s1), NB = 7; for (let b = 0; b < NB; b++){ const u0 = b / NB * 2 - 1, u1 = (b + 1) / NB * 2 - 1 - 0.018, n = [0, 1, 0], q = [[u0 * w0, Y, Z(s0)], [u1 * w0, Y, Z(s0)], [u1 * w1, Y, Z(s1)], [u0 * w1, Y, Z(s1)]], c = [s0, s0, s1, s1].map((s, j) => sc(WOOD, 0.62 * grain(s, b * 3, 0.3) * (0.92 + 0.12 * h2(b, 3)))); pushTriVNC(a, q[0], q[2], q[1], n, n, n, c[0], c[2], c[1], 1); pushTriVNC(a, q[0], q[3], q[2], n, n, n, c[0], c[3], c[2], 1); if (b < NB - 1){ const g0 = [[u1 * w0, Y - 0.004, Z(s0)], [(u1 + 0.02) * w0, Y - 0.004, Z(s0)], [(u1 + 0.02) * w1, Y - 0.004, Z(s1)], [u1 * w1, Y - 0.004, Z(s1)]], d = sc(DARK, 0.3); pushTriVNC(a, g0[0], g0[2], g0[1], n, n, n, d, d, d, 1); pushTriVNC(a, g0[0], g0[3], g0[2], n, n, n, d, d, d, 1); } } } }
+    const wide = (z, y) => { const q = (z + 1.05) / 2.17; let b = 0.05; for (let k = 0; k < 60; k++){ const p = pt(q, Math.floor(k / 10), k % 10 / 10, -0.022, 1); if (p[1] >= y){ b = p[0]; break; } } return b; }; for (const [z, d] of [[SEATS.row[0], 0.095], [-0.80, 0.140], [0.66, 0.080]]){ const w = Math.min(wide(z - d, 0.232), wide(z + d, 0.232)) - 0.004; board(a, 0, 0.245, z, w, 0.013, d, sc(WOOD, 1.12)); for (const s of [-1, 1]) tube(a, [[s * w * 0.98, 0.245, z], [s * w * 0.86, 0.150, z]], [0.013, 0.011], DARK, null, { radial: 6, per: 2, clean: true }); }
+    // brass: a crutch for each oar, a ring in the bow; a cushion, a coil of rope, a lantern on its hook
+    CUR_MAT = 0.48; for (const s of [-1, 1]){ const z = SEATS.row[0] - 0.30; tube(a, [[s * 0.470, 0.345, z], [s * 0.470, 0.372, z]], [0.011, 0.010], IRON, null, { radial: 8, per: 2, clean: true }); tube(a, [...Array(9).keys()].map(i => { const th = -2.5 + i / 8 * 5.0 - 1.5708; return [s * 0.470, 0.392 + Math.sin(th) * 0.024, z + Math.cos(th) * 0.024]; }), [0.0055, 0.0055], IRON, null, { radial: 6, per: 2, clean: true }); }
+    tube(a, [...Array(13).keys()].map(i => [Math.sin(i / 12 * 6.283) * 0.026, 0.385 + Math.cos(i / 12 * 6.283) * 0.026, 1.172]), [0.005, 0.005], IRON, null, { radial: 6, per: 1, clean: true });
+    CUR_MAT = 0.18; ball(a, 0, 0.275, -0.80, 0.16, col(186, 64, 58), [1.25, 0.16, 0.78], 18); CUR_MAT = 0.14; for (let k = 0; k < 4; k++) tube(a, [...Array(15).keys()].map(i => { const th = i / 14 * 6.283; return [Math.cos(th) * (0.075 - k * 0.005), 0.098 + k * 0.017, 0.40 + Math.sin(th) * (0.075 - k * 0.005)]; }), [0.0095, 0.0095], col(196, 172, 128), null, { radial: 6, per: 2, clean: true });
+    CUR_MAT = 0.48; tube(a, [[0, 0.56, 1.13], [0, 0.72, 1.12], [0, 0.755, 1.06], [0, 0.735, 1.00], [0, 0.715, 1.00]], [0.007, 0.006, 0.006, 0.006, 0.005], col(70, 62, 54), null, { radial: 6, per: 4, clean: true }); loft(a, [[0, 0.715, 1.0, 0.008, 0.008], [0, 0.700, 1.0, 0.040, 0.040], [0, 0.690, 1.0, 0.044, 0.044]], () => col(70, 62, 54), 12, 5, 'L'); loft(a, [[0, 0.575, 1.0, 0.044, 0.044], [0, 0.565, 1.0, 0.044, 0.044], [0, 0.560, 1.0, 0.010, 0.010]], () => col(70, 62, 54), 12, 4, 'L'); for (let k = 0; k < 4; k++){ const th = k / 4 * 6.283 + 0.785; tube(a, [[Math.cos(th) * 0.040, 0.690, 1.0 + Math.sin(th) * 0.040], [Math.cos(th) * 0.040, 0.575, 1.0 + Math.sin(th) * 0.040]], [0.004, 0.004], col(70, 62, 54), null, { radial: 5, per: 1, clean: true }); } CUR_MAT = 9; ball(a, 0, 0.620, 1.0, 0.022, [1.0, 0.72, 0.36], [0.8, 1.5, 0.8], 10);
+    // her name on the stern
+    CUR_MAT = 0.28; if (typeof lettering === 'function') lettering(a, 'WILLOW', (u, v) => [-u, 0.262 + v, -1.062], 0.075, 0.0042, col(44, 74, 72)); CUR_MAT = M0; });
+  for (const [n, s] of [['oarL', -1], ['oarR', 1]]) bakeMesh(n, a => { CUR_MAT = 0.28; const O = col(206, 158, 100); tube(a, [[-s * 0.46, 0, 0], [-s * 0.36, 0, 0]], [0.0165, 0.0175], sc(O, 0.80), null, { radial: 9, per: 2, clean: true }); tube(a, [[-s * 0.36, 0, 0], [s * 0.2, 0, 0], [s * 1.02, 0, 0]], [0.0205, 0.0205, 0.0150], O, sc(O, 0.92), { radial: 9, per: 5, clean: true }); tube(a, [[-s * 0.035, 0, 0], [s * 0.035, 0, 0]], [0.0245, 0.0245], col(116, 72, 44), null, { radial: 9, per: 1, clean: true });
+    loft(a, [[s * 0.98, 0, 0, 0.014, 0.014], [s * 1.08, 0, 0, 0.052, 0.0095], [s * 1.24, 0, 0, 0.068, 0.0070], [s * 1.38, 0, 0, 0.066, 0.0058], [s * 1.41, 0, 0, 0.050, 0.0030]], (u, v) => v > 0.62 && v < 0.74 ? CREAMP : v > 0.74 ? PAINT : O, 20, 26, [0, 1, 0]); CUR_MAT = M0; });
+  bakeMesh('moorline', a => { CUR_MAT = 0.14; const y0 = 0.40, p = [0, y0, -1.17], q = [-0.80, 0.62, -0.35]; tube(a, [p, [-0.22, 0.24, -0.92], [-0.52, 0.32, -0.62], q], [0.010, 0.010], col(196, 172, 128), null, { radial: 6, per: 6, clean: true }); CUR_MAT = 3; tube(a, [[-0.80, 0.10, -0.35], [-0.80, 0.74, -0.35]], [0.045, 0.040], col(150, 116, 78), null, { radial: 9, per: 2, clean: true }); CUR_MAT = 0.14; for (let k = 0; k < 3; k++) tube(a, [...Array(13).keys()].map(i => { const th = i / 12 * 6.283; return [-0.80 + Math.cos(th) * 0.052, 0.60 + k * 0.020, -0.35 + Math.sin(th) * 0.052]; }), [0.010, 0.010], col(196, 172, 128), null, { radial: 6, per: 2, clean: true }); CUR_MAT = M0; });
+  bakeMesh('bottle9', a => { CUR_MAT = 0.28; const GL9 = col(86, 142, 104); loft(a, [[0, -0.10, 0, 0.004, 0.004], [0, -0.098, 0, 0.040, 0.040], [0, -0.080, 0, 0.046, 0.046], [0, 0.030, 0, 0.046, 0.046], [0, 0.070, 0, 0.034, 0.034], [0, 0.100, 0, 0.016, 0.016], [0, 0.150, 0, 0.0145, 0.0145], [0, 0.156, 0, 0.019, 0.019], [0, 0.166, 0, 0.018, 0.018]], (u, v) => { const paper = v > 0.24 && v < 0.62 && Math.sin(u * 6.283 + 1) > -0.2; return paper ? mixc(GL9, col(230, 214, 168), 0.72) : sc(GL9, 0.72 + 0.5 * Math.pow(Math.abs(Math.sin(u * 3.14159 + 0.6)), 8)); }, 22, 30, 'L'); loft(a, [[0, 0.150, 0, 0.012, 0.012], [0, 0.190, 0, 0.015, 0.015], [0, 0.194, 0, 0.004, 0.004]], () => col(176, 128, 84), 10, 6, 'L'); CUR_MAT = M0; });
+  bakeMesh('lampion', a => { CUR_MAT = 0.28; const W9 = col(150, 112, 72); board(a, 0, 0.012, 0, 0.085, 0.014, 0.085, W9); CUR_MAT = 9; const h = 0.150, w = 0.058, w2 = 0.066; for (let k = 0; k < 4; k++){ const c = Math.cos(k * 1.5708), s = Math.sin(k * 1.5708), r = (x, y, z) => [x * c - z * s, y, x * s + z * c], n = r(0, 0, 1), N5 = 5; for (let i = 0; i < N5; i++) for (let j = 0; j < N5; j++){ const at = (u, v) => r(lerp(-1, 1, u) * lerp(w, w2, v), 0.027 + v * h, lerp(w, w2, v)), lit = (u, v) => { const q = Math.exp(-(((u - 0.5) / 0.42) ** 2 + ((v - 0.28) / 0.42) ** 2)); return [0.30 + 0.75 * q, 0.22 + 0.62 * q, 0.12 + 0.42 * q]; }, u0 = i / N5, u1 = (i + 1) / N5, v0 = j / N5, v1 = (j + 1) / N5; pushTriVNC(a, at(u0, v0), at(u1, v0), at(u1, v1), n, n, n, lit(u0, v0), lit(u1, v0), lit(u1, v1), 1); pushTriVNC(a, at(u0, v0), at(u1, v1), at(u0, v1), n, n, n, lit(u0, v0), lit(u1, v1), lit(u0, v1), 1); } } CUR_MAT = 0.28; for (let k = 0; k < 4; k++){ const a0 = k * 1.5708 + 0.7854, a1 = a0 + 1.5708, q = 1.4142; tube(a, [[Math.cos(a0) * w * q, 0.026, Math.sin(a0) * w * q], [Math.cos(a0) * w2 * q, 0.180, Math.sin(a0) * w2 * q]], [0.0032, 0.0032], sc(W9, 0.6), null, { radial: 4, per: 1, clean: true }); tube(a, [[Math.cos(a0) * w2 * q, 0.179, Math.sin(a0) * w2 * q], [Math.cos(a1) * w2 * q, 0.179, Math.sin(a1) * w2 * q]], [0.0032, 0.0032], sc(W9, 0.6), null, { radial: 4, per: 1, clean: true }); } CUR_MAT = M0; });
+  bakeMesh('mound9', a => { CUR_MAT = 1.35; sphere(a, 0, -0.02, 0, 0.34, col(112, 84, 56), 18, 8, 0, [1, 0.36, 0.86], { geoJit: 0.18 }); CUR_MAT = 3.44; tube(a, [[-0.16, 0.05, 0.02], [-0.02, 0.34, 0.0]], [0.018, 0.013], col(150, 118, 80), null, { radial: 6, per: 2, clean: true }); tube(a, [[0.10, 0.05, 0.0], [-0.10, 0.32, 0.02]], [0.018, 0.013], col(150, 118, 80), null, { radial: 6, per: 2, clean: true }); CUR_MAT = M0; });
+}
+
+/* ================================================================================
+   UNDER THE STARS: the real ones, at their real places for the time of year.
+   Lie down after dark, look up, and join them one by one.
+   [right ascension in hours, declination in degrees, brightness (small is bright), colour]
+   ================================================================================ */
+const STAR = { on: false, yaw: 0, el: 1.0, c: -1, n: 0, t: 0, lst: 0, sh: null, next: 6, wish: 0, name: 0, got: null, lx: 0, lp: 0, boat: false, dirs: null }, SKY9 = [
+  { id: 'dipper', name: 'The Big Dipper', of: 'part of the Great Bear', c: [12.40, 56.5], s: [[-9.5, 6.7, 1.8], [-11.3, 1.6, 2.4], [-4.5, -2.6, 2.4], [-1.2, 0.5, 3.3], [4.2, -0.3, 1.8], [8.6, -0.7, 2.2], [13.8, -5.3, 1.9]], p: [6, 5, 4, 3, 2, 1, 0, 3],
+    say: 'The two stars at the end of the bowl point straight to the North Star.', art: [[[13.8, -5.0], [8.6, 0.2], [4.2, 0.8], [-0.6, 1.6], [-5, 6.2], [-9.5, 8.0], [-14, 8.2], [-18, 8.6], [-20.2, 9.6], [-21.0, 11.2], [-22.0, 9.6], [-25, 7.2], [-24, 5.6], [-19.5, 4.6], [-17, 1.5], [-18.5, -5], [-19, -8.5], [-16.6, -8.6], [-15, -4], [-13.2, -1.2], [-9, -2.6], [-7, -4.5], [-8.5, -9.5], [-6, -9.8], [-3.6, -5], [-1, -2], [3.6, -1.6], [8.4, -2.0], [13.8, -5.6]]] },
+  { id: 'little', name: 'The Little Bear', of: 'Ursa Minor', c: [15.76, 80.0], s: [[0.2, 10.8, 2.0, [1, 0.95, 0.82]], [1.5, 7.0, 4.0], [2.1, 2.3, 4.0], [-0.1, -2.2, 4.0], [2.0, -4.1, 4.2], [-2.0, -8.1, 3.0], [-3.7, -5.4, 2.1, [1, 0.80, 0.58]]], p: [0, 1, 2, 3, 4, 5, 6, 3],
+    say: 'The tip of its tail is the North Star. It stays where it is, and all night long the whole sky turns around it.', art: [[[0.2, 11.0], [1.0, 6.8], [1.2, 1.6], [-0.8, -0.8], [-4.6, -4.2], [-5.6, -7.0], [-7.6, -9.2], [-8.8, -11.2], [-6.6, -11.8], [-4.0, -10.4], [-1.8, -9.6], [-0.8, -12.4], [1.2, -12.2], [1.6, -8.4], [3.6, -5.4], [6.4, -6.4], [6.9, -4.6], [3.8, -2.4], [2.9, 1.8], [2.0, 6.8], [0.4, 11.0]]] },
+  { id: 'cass', name: 'Cassiopeia', of: 'the queen', c: [0.99, 60.4], s: [[-6.4, -0.6, 2.3], [-2.6, -3.7, 2.2, [1, 0.80, 0.60]], [-0.3, 0.4, 2.5], [3.3, 0.0, 2.7], [6.1, 4.0, 3.4]], p: [0, 1, 2, 3, 4],
+    say: 'A queen from an old Greek story. Her five stars make a W, and on some nights an M.', art: [[[-6.4, -0.6], [-5.8, -4.0], [-4.8, -7.4]], [[-4.8, -7.4], [0.8, -8.0], [6.2, -4.6]], [[6.2, -4.6], [6.6, -0.6], [6.1, 4.0]], [[-4.5, -8.6], [1.2, -9.3], [6.9, -5.7]], [[-4.8, -7.4], [-4.5, -8.6]], [[6.2, -4.6], [6.9, -5.7]]] },
+  { id: 'orion', name: 'Orion', of: 'the hunter', c: [5.60, -1.1], s: [[4.8, 8.6, 0.5, [1, 0.62, 0.38]], [-2.7, 7.5, 1.6], [-1.0, 0.8, 2.2], [0.1, -0.1, 1.7], [1.2, -0.9, 1.8], [3.0, -8.7, 2.1], [-5.4, -7.2, 0.2, [0.70, 0.82, 1]]], p: [4, 0, 1, 2, 3, 4, 5, 6, 2],
+    say: 'The red star on his shoulder is Betelgeuse. It is so big that hundreds of suns would fit side by side across it.', art: [[[0.8, 10.6], [2.5, 12.0], [2.2, 14.0], [0.6, 14.6], [-0.8, 13.6], [-0.8, 11.8], [0.8, 10.6]], [[4.8, 8.6], [8.0, 11.6], [7.6, 15.8]], [[6.6, 14.6], [9.0, 18.4], [11.2, 21.6], [9.4, 22.4], [7.4, 19.0], [6.6, 14.6]], [[-2.7, 7.5], [-6.4, 9.2], [-9.0, 8.6]], [[-8.4, 14.2], [-10.8, 11.0], [-10.8, 6.4], [-8.2, 2.4]], [[4.8, 8.6], [2.8, 3.0], [2.2, -0.8], [4.0, -4.4], [3.0, -8.7], [3.6, -11.0]], [[-2.7, 7.5], [-1.6, 3.2], [-1.6, 0.8], [-4.0, -3.0], [-5.4, -7.2], [-5.4, -9.8]], [[4.0, -4.4], [0.2, -5.4], [-4.0, -3.0]], [[0.4, -1.0], [0.2, -4.6]]] },
+  { id: 'leo', name: 'Leo', of: 'the lion', c: [10.62, 18.6], s: [[-7.1, -6.5, 1.4, [0.76, 0.86, 1]], [-7.2, -1.7, 3.5], [-4.1, 1.3, 2.0, [1, 0.82, 0.58]], [-4.7, 5.0, 3.4], [-12.0, 5.8, 3.0], [8.7, 2.2, 2.6], [18.0, -3.3, 2.1], [9.0, -2.9, 3.3]], p: [4, 3, 2, 1, 0, 7, 6, 5, 2],
+    say: 'His heart is the star Regulus. The name means little king.', art: [[[-3.6, 2.0], [-3.4, 6.6], [-8.0, 8.8], [-12.8, 7.8], [-14.8, 4.0], [-16.4, 1.6], [-14.6, -0.4], [-11.4, -1.6], [-8.0, -3.2]], [[-3.9, 1.8], [2.0, 2.6], [8.7, 3.4], [12.5, 1.6], [14.0, -1.4], [13.4, -5.4], [11.6, -9.6], [8.0, -9.8]], [[13.4, -0.2], [18.0, -3.3], [21.0, -1.0], [21.6, 2.6]], [[-8.0, -3.2], [-7.8, -6.5], [-9.8, -10.0], [-13.0, -10.6]], [[-7.1, -6.5], [-3.0, -5.4], [4.0, -4.4], [9.0, -4.2], [10.4, -6.6]]] },
+  { id: 'swan', name: 'Cygnus', of: 'the swan', c: [20.21, 38.8], s: [[5.1, 6.8, 1.3], [1.9, 1.5, 2.2], [-9.4, -10.5, 3.0, [1, 0.78, 0.46]], [-4.9, 6.6, 2.9], [7.1, -4.5, 2.5]], p: [0, 1, 3, 1, 4, 1, 2],
+    say: 'It flies along the Milky Way with its wings spread wide.', art: [[[0.8, 0.8], [-4.2, -4.0], [-8.4, -8.8], [-9.6, -9.6], [-11.8, -12.8], [-10.4, -11.8], [-8.6, -10.6], [-3.4, -5.2], [1.6, -0.6]], [[2.4, 3.2], [-1.2, 6.8], [-4.9, 8.2], [-10.8, 10.8], [-7.8, 5.6], [-4.0, 2.6], [0.2, 0.6]], [[3.8, 1.4], [7.6, -2.2], [8.8, -5.2], [11.8, -11.4], [6.8, -8.0], [3.4, -4.6], [1.0, -0.6]], [[2.4, 3.2], [4.0, 6.4], [6.4, 9.8], [6.8, 6.6], [3.8, 1.4]]] },
+  { id: 'lyre', name: 'Lyra', of: 'the harp', c: [18.82, 35.9], s: [[-2.4, 2.9, 0.0, [0.78, 0.88, 1]], [-0.9, 1.7, 4.0], [0.2, -2.5, 3.5], [2.0, -3.2, 3.3], [1.1, 1.0, 4.0]], p: [0, 1, 2, 3, 4, 1],
+    say: 'Vega is one of the brightest stars of all. Its light has been travelling for twenty-five years to reach her eyes tonight.', art: [[[-2.0, 3.8], [-1.0, 3.0], [-0.9, 1.7], [-2.0, -0.6], [-1.4, -4.0], [1.0, -5.2], [3.2, -4.2], [3.6, -1.0], [2.0, 1.4], [2.2, 2.8], [3.2, 3.5]], [[-1.2, 1.9], [2.2, 1.4]], [[-0.5, 1.8], [-0.4, -4.4]], [[0.1, 1.7], [0.4, -4.8]], [[0.7, 1.6], [1.2, -4.9]], [[1.3, 1.5], [2.0, -4.6]]] },
+  { id: 'horse', name: 'Pegasus', of: 'the winged horse', c: [23.08, 20.2], s: [[0.0, -5.0, 2.5], [-0.2, 7.9, 2.4, [1, 0.70, 0.50]], [14.4, 10.0, 2.1], [17.0, -4.4, 2.8], [-21.0, -9.8, 2.4, [1, 0.78, 0.54]], [-5.8, -9.4, 3.4]], p: [4, 5, 0, 1, 2, 3, 0],
+    say: 'A horse with wings, from a very old story. In the sky it flies upside down!', art: [[[0.0, -5.0], [-5.8, -9.8], [-13.0, -13.0], [-16.4, -13.6], [-21.4, -10.6], [-20.8, -7.8], [-15.6, -8.8], [-11.0, -6.2], [-4.6, -1.0], [-3.2, 4.0], [-4.8, 10.2], [-10.0, 13.6], [-13.6, 11.0]], [[-0.2, 7.9], [-6.4, 12.6], [-10.6, 16.6]], [[-0.2, 7.9], [6.0, 8.0], [14.4, 10.0], [18.2, 4.0], [17.0, -4.4], [8.0, -6.0], [0.0, -5.0]], [[2.0, -3.4], [4.0, -9.0], [9.0, -14.6], [17.0, -17.4], [14.6, -12.6], [19.4, -11.4], [14.4, -8.4], [10.0, -5.6]]] },
+  { id: 'twins', name: 'Gemini', of: 'the twins', c: [7.05, 24.5], s: [[6.7, 7.7, 1.6], [9.4, 3.9, 1.1, [1, 0.80, 0.54]], [-4.4, 0.7, 3.0], [-9.4, -1.7, 2.9], [3.9, -2.5, 3.5], [-6.2, -8.1, 1.9]], p: [3, 2, 0, 1, 4, 5],
+    say: 'Castor and Pollux, side by side. The one never goes out without the other.', art: [[[7.2, 8.6], [8.9, 8.4], [10.0, 9.8], [9.2, 11.4], [7.4, 11.2], [6.7, 9.8], [7.2, 8.6]], [[10.0, 4.2], [11.8, 3.6], [13.2, 4.8], [12.8, 6.6], [11.0, 6.8], [9.8, 5.6], [10.0, 4.2]], [[6.9, 8.4], [1.6, 5.4], [-4.4, 1.2], [-9.4, -1.7]], [[1.6, 5.0], [-3.6, 4.0], [-8.8, 2.6]], [[9.6, 4.0], [3.9, -2.5], [-1.4, -5.6], [-6.2, -8.1]], [[3.6, -3.0], [-0.8, -8.0], [-5.0, -11.6]], [[5.0, 7.2], [5.6, 4.2], [6.4, 1.2]], [[5.8, 7.6], [3.4, 10.4], [4.8, 13.0]], [[6.6, 0.6], [8.6, -3.0], [6.2, -5.6]]] }
+];
+const starGot = () => (tally && tally.stars) | 0, starCount = () => SKY9.filter((_, i) => starGot() >> i & 1).length, LST9 = { winter: 6.5, spring: 11.5, summer: 19.5, autumn: 0.5 };
+/* a place in the sky, as east, up, north; seen from latitude 45 */
+function skyDir(ra, dec, lst){ const H = (lst - ra) * Math.PI / 12, d = dec * Math.PI / 180, f = Math.PI / 4; return [-Math.cos(d) * Math.sin(H), Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H), Math.cos(f) * Math.sin(d) - Math.sin(f) * Math.cos(d) * Math.cos(H)]; }
+/* tonight's sky: which figures are up, and a way to turn a place beside one into a direction. Those that stand low are lifted over the treetops. */
+function skyTonight(lst){
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; return SKY9.map(S => { const [ra, dec] = S.c, c = skyDir(ra, dec, lst), alt = Math.asin(clamp(c[1], -1, 1)), az = Math.atan2(c[0], c[2]); if (alt < 0.42) return null;
+    const e = 0.001, n1 = skyDir(ra, dec + e * 57.29578, lst), e1 = skyDir(ra + e * 3.819719 / Math.cos(dec * Math.PI / 180), dec, lst), eN = n1.map((v, i) => (v - c[i]) / e), eE = e1.map((v, i) => (v - c[i]) / e), fr = (al) => [[Math.cos(al) * Math.sin(az), Math.sin(al), Math.cos(al) * Math.cos(az)], [-Math.sin(al) * Math.sin(az), Math.cos(al), -Math.sin(al) * Math.cos(az)], [Math.cos(az), 0, -Math.sin(az)]], [, Z, R] = fr(alt), up = alt + Math.max(0, 1.12 - alt) * 0.52, [C2, Z2, R2] = fr(up), a = dot3(eE, R), b = dot3(eE, Z), p = dot3(eN, R), q = dot3(eN, Z), X = R2.map((v, i) => v * a + Z2[i] * b), Y = R2.map((v, i) => v * p + Z2[i] * q);
+    const at = (u, v) => { const tu = Math.tan(u * Math.PI / 180), tv = Math.tan(v * Math.PI / 180), d = C2.map((w, i) => w + X[i] * tu + Y[i] * tv), l = Math.hypot(...d); return [d[0] / l, d[1] / l, -d[2] / l]; }; return { S, mid: at(0, 0), at, st: S.s.map(s => at(s[0], s[1])) }; });
+}
+const skyClear = () => ENV.night > 0.55 && ENV.cloud < 0.62 && ENV.rain < 0.1;
+/* a clearing: no crowns overhead */
+function openSky(){ let n = 0; const x = Math.floor(P.x / T), y = Math.floor(P.y / T); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (gridAt((x + i + 0.5) * T, (y + j + 0.5) * T) === TREE) n++; return n < 4; }
+function starsOn(){
+  if (STAR.on || !skyClear()) return; STAR.boat = !!BT.on; if (!STAR.boat){ if (P.emo !== 'lie') emote('lie'); if (P.emo !== 'lie') return; } STAR.was = firstPerson; firstPerson = true; spyOn(false); const d = SEAS.now === 'winter' && SEAS.ice ? 'winter' : SEAS.now; Object.assign(STAR, { on: true, el: 0.95, yaw: cam.yaw, c: -1, n: 0, t: 0, lst: LST9[d] === undefined ? 19.5 : LST9[d], sh: null, next: 4 + Math.random() * 5, wish: 0, name: 0, got: null, lx: cam.yaw, lp: 0 }); cam.pitchOff = 0; STAR.dirs = skyTonight(STAR.lst); P.lock = null;
+  let b = -1, best = 9; STAR.dirs.forEach((D, i) => { if (!D || starGot() >> i & 1) return; const a = Math.abs(wrapA(Math.atan2(D.mid[2], D.mid[0]) - cam.yaw)); if (a < best){ best = a; b = i; } }); if (b >= 0){ const m = STAR.dirs[b].mid; STAR.yaw = Math.atan2(m[2], m[0]) + 0.35; STAR.el = Math.asin(m[1]) - 0.12; }
+  AU.tone(392, 1.6, 'sine', 0.03, null); AU.tone(587, 2.0, 'sine', 0.02, null, AU.ac && AU.ac.currentTime + 0.3); hint('stars9', K('Look around with the mouse or W, A, S and D. One star twinkles brighter: put the ring on it, then on the next.', 'Look around with the stick or a finger. One star twinkles brighter: put the ring on it, then on the next.'));
+}
+function starsOff(){ if (!STAR.on) return; STAR.on = false; firstPerson = STAR.was; cam.pitchOff = 0; cam.yaw = STAR.yaw; camS.ready = false; if (P.emo === 'lie') stopEmote(); }
+function starTick(dt){
+  if (!STAR.on || dt <= 0) return; if (P.dead || !skyClear() || inCombat() || dlgOpen || (STAR.boat ? !BT.on : P.emo !== 'lie')){ if (ENV.night <= 0.55) coSay('It is getting light. The stars are going home.'); starsOff(); return; } STAR.t += dt; P.still = 0;
+  // the hand turns the head
+  STAR.yaw += wrapA(cam.yaw - STAR.lx); STAR.el -= (cam.pitchOff - STAR.lp) * 0.9; let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iy = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0); if (PAD.on){ ix = PAD.x; iy = -PAD.y; } STAR.yaw = wrapA(STAR.yaw + ix * 0.85 * dt / Math.max(0.35, Math.cos(STAR.el))); STAR.el = clamp(STAR.el + iy * 0.62 * dt, 0.15, 1.50); cam.yaw = STAR.lx = STAR.yaw; cam.pitchOff = STAR.lp = 0; lookT = 0;
+  const f = [Math.cos(STAR.el) * Math.cos(STAR.yaw), Math.sin(STAR.el), Math.cos(STAR.el) * Math.sin(STAR.yaw)], near9 = d => Math.acos(clamp(f[0] * d[0] + f[1] * d[1] + f[2] * d[2], -1, 1)); STAR.name = Math.max(0, STAR.name - dt);
+  if (STAR.name <= 0){ let b = -1, best = STAR.c >= 0 && STAR.n > 0 ? 0.62 : 0.40; STAR.dirs.forEach((D, i) => { if (!D || starGot() >> i & 1) return; const a = near9(D.mid) - (i === STAR.c ? 0.12 : 0); if (a < best){ best = a; b = i; } }); if (b !== STAR.c){ STAR.c = b; STAR.n = 0; }
+    if (b >= 0){ const D = STAR.dirs[b], to = D.st[D.S.p[STAR.n]]; if (near9(to) < 0.050){ STAR.n++; const sc = [262, 294, 330, 392, 440, 523, 587, 659, 784]; AU.tone(sc[Math.min(8, STAR.n - 1)] * 2, 1.1, 'sine', 0.055, null); AU.tone(sc[Math.min(8, STAR.n - 1)] * 4, 0.7, 'sine', 0.018, null); if (STAR.n >= D.S.p.length) starDone(b); } } }
+  if (STAR.sh){ STAR.sh.t += dt; if (STAR.sh.t > 1.1) STAR.sh = null; } else if ((STAR.next -= dt) <= 0){ STAR.next = 9 + Math.random() * 14; const a = STAR.yaw + (Math.random() - 0.5) * 0.7, e = clamp(STAR.el + 0.10 + Math.random() * 0.22, 0.5, 1.4), q = a + (Math.random() < 0.5 ? 1 : -1) * (0.45 + Math.random() * 0.4), D = (y, l) => [Math.cos(l) * Math.cos(y), Math.sin(l), Math.cos(l) * Math.sin(y)]; STAR.sh = { a: D(a, e), b: D(q, e - 0.26 - Math.random() * 0.2), t: 0 }; STAR.wish = 5; AU.tone(2400, 0.7, 'sine', 0.012, 900); }
+  STAR.wish = Math.max(0, STAR.wish - dt);
+}
+function starDone(i){ const S = SKY9[i], first = !(starGot() >> i & 1); STAR.got = i; STAR.name = 7.5; STAR.n = 0; STAR.c = -1; if (first){ tally.stars = starGot() | 1 << i; saveGame(true); COOP.tell('star', { i }); } [523, 659, 784, 1047, 1319].forEach((f, k) => AU.tone(f, 1.5, 'sine', 0.045, null, AU.ac && AU.ac.currentTime + 0.12 * k)); P.gladT = 5; const up = STAR.dirs.filter((D, k) => D && !(starGot() >> k & 1)).length; if (first && !up) coSay(starCount() < SKY9.length ? 'That is everything the ' + SEAS.now + ' sky has to show. Other seasons bring other stars.' : 'Every figure in the sky is found!'); }
+function starWish(){ STAR.wish = 0; tally.wish = (tally.wish || 0) + 1; AU.tone(1568, 1.2, 'sine', 0.04, null); AU.tone(2093, 1.4, 'sine', 0.03, null, AU.ac && AU.ac.currentTime + 0.12); coSay(['A wish is made. Do not tell!', 'Whisper it quietly. There it goes.', 'The star has heard it.'][tally.wish % 3]); }
+/* the eye lies in the grass, or rocks with the boat */
+function starCam(){ const x = P.x / T, z = P.y / T, y = STAR.boat ? WATERLINE + 0.62 + boatBob() * 1.5 : floorAt(P.x, P.y) + 0.24, r = STAR.boat ? 0.012 * Math.sin(BT.t * 0.9) : 0, yaw = STAR.yaw + r, el = STAR.el + r * 0.6, fv = 0.98, l = [x + Math.cos(el) * Math.cos(yaw), y + Math.sin(el), z + Math.cos(el) * Math.sin(yaw)]; camEye = [x, y, z]; vpMatrix = mat4Mul(mat4Perspective(fv, VW / VH, 0.1, 220), mat4LookAt(x, y, z, l[0], l[1], l[2])); setCamBasis(x, y, z, l[0], l[1], l[2], Math.tan(fv / 2)); dofState.z = 0.999; }
+const skyPt = (d, r) => [camEye[0] + d[0] * (r || 90), camEye[1] + d[1] * (r || 90), camEye[2] + d[2] * (r || 90)];
+function starDraw(t){
+  if (!STAR.on || !STAR.dirs) return; STAR.dirs.forEach((D, i) => { if (!D) return; const done = starGot() >> i & 1; D.st.forEach((d, k) => { const s = D.S.s[k], m = s[2], c = s[3] || [0.90, 0.94, 1], q = skyPt(d), tw = 0.88 + 0.12 * Math.sin(t * (2.1 + k * 0.37) + i * 3 + k * 1.7), R = lerp(2.9, 1.25, clamp(m / 4, 0, 1)) * tw, next = i === STAR.c && STAR.name <= 0 && D.S.p[STAR.n] === k; fxGlow(q[0], q[1], q[2], R * 0.42, [1, 1, 1], 0.95); fxGlow(q[0], q[1], q[2], R, c, done ? 0.75 : 0.60); if (next){ const u = 0.5 + 0.5 * Math.sin(t * 4.2); fxGlow(q[0], q[1], q[2], R * (1.7 + 0.8 * u), [1, 0.90, 0.60], 0.40); fxRing(q[0], q[1], q[2], 3.0 + 1.1 * u, [1, 0.88, 0.55], 0.75 - 0.35 * u); } }); });
+  if (STAR.sh){ const s = STAR.sh, k = clamp(s.t / 0.75, 0, 1), at = u => { const d = s.a.map((v, i) => lerp(v, s.b[i], u)), l = Math.hypot(...d); return skyPt(d.map(v => v / l), 88); }, h = at(k), f = k < 0.95 ? 1 : 0; for (let i = 0; i < 9; i++){ const p = at(Math.max(0, k - i * 0.035)); fxGlow(p[0], p[1], p[2], 1.5 * (1 - i * 0.09), [0.86, 0.93, 1], (0.85 - i * 0.09) * clamp((1.1 - s.t) * 3, 0, 1)); } if (f) fxGlow(h[0], h[1], h[2], 2.6, [1, 1, 1], 0.8); }
+}
+/* the lines between them, the figure, its name */
+function starHUD(t){
+  if (!STAR.on || !STAR.dirs || gameState !== 'play') return; const u = Math.min(VW / 900, VH / 520, 1.6), M = vpMatrix, pr = d => { const q = skyPt(d), w = M[3] * q[0] + M[7] * q[1] + M[11] * q[2] + M[15]; return w < 1 ? null : [(0.5 + 0.5 * (M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]) / w) * VW, (0.5 - 0.5 * (M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13]) / w) * VH]; }, line = (L, w, c, smooth) => { const Q = L.map(pr); if (Q.some(q => !q)) return; hud.strokeStyle = c; hud.lineWidth = w; hud.beginPath(); hud.moveTo(Q[0][0], Q[0][1]); if (smooth && Q.length > 2){ for (let i = 0; i < Q.length - 1; i++){ const a = Q[Math.max(0, i - 1)], b = Q[i], e = Q[i + 1], f = Q[Math.min(Q.length - 1, i + 2)]; hud.bezierCurveTo(b[0] + (e[0] - a[0]) / 6, b[1] + (e[1] - a[1]) / 6, e[0] - (f[0] - b[0]) / 6, e[1] - (f[1] - b[1]) / 6, e[0], e[1]); } } else for (const q of Q.slice(1)) hud.lineTo(q[0], q[1]); hud.stroke(); };
+  hud.save(); hud.lineCap = hud.lineJoin = 'round'; hud.textAlign = 'center';
+  STAR.dirs.forEach((D, i) => { if (!D) return; const S = D.S, done = starGot() >> i & 1, now = STAR.name > 0 && STAR.got === i, k = now ? Math.min(1, (7.5 - STAR.name) * 1.2, STAR.name * 1.5) : 0; if (done || now) for (let e = 1; e < S.p.length; e++) line([D.st[S.p[e - 1]], D.st[S.p[e]]], (now ? 2.0 : 1.2) * u, 'rgba(190,212,255,' + (now ? 0.75 : 0.34) + ')'); else if (i === STAR.c) for (let e = 1; e < STAR.n; e++) line([D.st[S.p[e - 1]], D.st[S.p[e]]], 1.9 * u, 'rgba(255,232,176,0.85)');
+    if (k > 0) for (const A of S.art) { const L = A.map(q => D.at(q[0], q[1])); line(L, 6 * u, 'rgba(150,190,255,' + 0.10 * k + ')', true); line(L, 1.7 * u, 'rgba(206,222,255,' + 0.62 * k + ')', true); } if (done && !now){ const q = pr(D.mid); if (q){ hud.font = 'italic ' + Math.round(14 * u) + 'px Georgia'; hud.fillStyle = 'rgba(190,212,255,0.55)'; hud.fillText(S.name, q[0], q[1] + 4); } } });
+  if (STAR.c >= 0 && STAR.n > 0 && STAR.name <= 0){ const D = STAR.dirs[STAR.c], a = pr(D.st[D.S.p[STAR.n - 1]]); if (a){ hud.setLineDash([4 * u, 6 * u]); hud.strokeStyle = 'rgba(255,232,176,0.5)'; hud.lineWidth = 1.4 * u; hud.beginPath(); hud.moveTo(a[0], a[1]); hud.lineTo(VW / 2, VH / 2); hud.stroke(); hud.setLineDash([]); } }
+  const r = 15 * u; hud.strokeStyle = 'rgba(255,255,255,0.75)'; hud.lineWidth = 1.6 * u; hud.beginPath(); hud.arc(VW / 2, VH / 2, r, 0, 6.2832); hud.stroke(); if (STAR.name > 0 && STAR.got !== null){ const S = SKY9[STAR.got], k = Math.min(1, STAR.name * 1.5, (7.5 - STAR.name) * 2); hud.globalAlpha = k; hud.font = 'bold ' + Math.round(30 * u) + 'px Georgia'; const y = VH * 0.80; shadowText(S.name + ', ' + S.of, VW / 2, y, '#fff3d0'); hud.font = Math.round(16 * u) + 'px Georgia'; const W = S.say.split(' '), L = ['']; for (const w of W){ if (hud.measureText(L[L.length - 1] + ' ' + w).width > Math.min(VW * 0.86, 620 * u)) L.push(w); else L[L.length - 1] += (L[L.length - 1] ? ' ' : '') + w; } L.forEach((q, i) => shadowText(q, VW / 2, y + (28 + i * 21) * u, '#dbe6ff')); }
+  hud.restore();
+}
+function starNear(){ if (!STAR.on) return false; near = { x: P.x + Math.cos(STAR.yaw) * 30, y: P.y + Math.sin(STAR.yaw) * 30, label: STAR.wish > 0 ? 'Make a wish' : STAR.boat ? 'Back to the oars' : 'Get up', act: STAR.wish > 0 ? starWish : starsOff }; return true; }
+function starLast(){ if (P.ride || P.swim || P.deck || !skyClear() || inCombat() || GAME.s || STAR.on) return; if (P.emo === 'lie' || P.emo === 'sit'){ if (!near && openSky()) near = { x: P.x + Math.cos(P.faceA) * 30, y: P.y + Math.sin(P.faceA) * 30, label: 'Look at the stars', act: starsOn }; return; } if (near || P.moving || P.emo || P.still < 2.6 || !openSky() || inPond(P.x, P.y)) return; near = { x: P.x + Math.cos(P.faceA) * 30, y: P.y + Math.sin(P.faceA) * 30, label: 'Lie down and look at the stars', act: starsOn }; }
+Object.assign(CO_NEWS, { star(m, who){ const S = SKY9[m.i | 0]; if (S) coSay(who + ' has found ' + S.name + ', ' + S.of + '.'); } });
+
+/* ================================================================================
    FISHER FINN AND THE POND: fish you can see, bait they like, a cast you aim, and four tasks
    ================================================================================ */
 function drawHazel(t){ if (dist2(HAZEL.x * T, HAZEL.y * T, P.x, P.y) > (40 * T) ** 2) return; const g = groundAt(HAZEL.x * T, HAZEL.y * T), far = Math.hypot(P.x / T - HAZEL.x, P.y / T - HAZEL.y), a = far < 4.5 ? Math.atan2(P.y / T - HAZEL.y, P.x / T - HAZEL.x) : 0.9; MUSH.a = MUSH.a === undefined ? a : MUSH.a + wrapA(a - MUSH.a) * 0.06; drawMesh('hazel', HAZEL.x, g, HAZEL.y, Math.PI / 2 - MUSH.a, 1.14 + Math.sin(t * 1.5) * 0.004, null); }
@@ -18481,7 +18712,7 @@ function bookNear(C){ for (const st of [...npcs, babaSt, cairnSt, gcSt, marshSt]
 CO_NEWS.riddle = m => { bookMark(String(m.b), m.i | 0, true); };
 
 
-buildPonies(); buildFun(); buildPlay2(); buildPlay3(); buildPlay4(); buildPlay5(); buildAngle(); buildMush(); buildReal(); buildWinter(); buildFeed();
+buildPonies(); buildFun(); buildPlay2(); buildPlay3(); buildPlay4(); buildPlay5(); buildAngle(); buildMush(); buildReal(); buildWinter(); buildFeed(); if (GL2) buildBoat();
 
 
 $id('btnUpright').addEventListener('click', () => { document.body.classList.add('upright'); wakeAudio(); });

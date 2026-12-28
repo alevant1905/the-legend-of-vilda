@@ -172,6 +172,24 @@ In real life, watch wild animals from far away, and ask a grown-up before you fe
 
 After a shower, look away from the sun for the rainbow, and jump in the puddles.
 
+## The rowing boat
+
+A small wooden boat, the *Willow*, lies at the dock on the west bank of the pond. Walk up to it and press **E**.
+
+- **W A S D** or the stick rows: the boat turns towards where you steer. **Shift** pulls harder. Close to the bank, **E** steps ashore.
+- Playing together, a sister can climb in too, in the stern or the bow. She can splash.
+- Four bottles drift on the pond, each with a torn piece of a map by one Captain Duckweed. With all four, dig where the cross is.
+- After dark, set little lights on the water, from the boat or from the bank.
+- In winter the boat sleeps upside down on the bank. In spring it is back.
+
+## Under the stars
+
+On a clear night, stand still in a clearing and press **E** to lie down and look up, or do it from the boat. (Rest at a campfire until midnight if it is still day.)
+
+One star twinkles brighter than the others: put the ring on it, then on the next, until the figure is complete. The stars stand where the real ones stand, as seen from the middle of the northern half of the world, and other seasons show other figures: nine in all. Those that stand low are lifted a little over the treetops. When a shooting star falls, make a wish.
+
+Nobody disturbs her in the boat or under the stars.
+
 ## Staying together
 
 When sisters play together, **Stay with** (a sister's name) brings you beside her and walks you along, so that both show
