@@ -190,6 +190,17 @@ One star twinkles brighter than the others: put the ring on it, then on the next
 
 Nobody disturbs her in the boat or under the stars.
 
+## Only together
+
+Four things in the wood that nobody can do alone. They need two or three sisters, each on her own device (see [Playing together](#playing-together)). The board by the first path lists them and lights a pillar of light over the one that is chosen. Each gives a strand for the **friendship bracelet**.
+
+- **The long log.** Three logs lie in the north-east of the wood. One sister takes each end and they carry it in step: too close together, too far apart or in a hurry, and it tips. A third sister walking alongside makes it steadier. On the east bank of the pond they push at the same moment, and three logs make a bridge to the island that stays.
+- **The fog hollow.** Down in the fog one sees only her own feet. From the lookout rock one sees which stones are safe. The one above calls out, or sends arrows with the movement keys or the stick; the one below walks. A wrong stone puts her back to the start. Then they change places: everybody has to walk once.
+- **The sunbeam.** Three crystals are hidden behind stones where no light reaches them. Two sisters take a mirror each: one catches the beam and sends it to the other, who turns it onto the crystal.
+- **The bell choir.** Each sister gets her own bells, and an old tune comes along the line in the colour of each girl. Ring when your own note reaches the white line. 70 of 100 wins the strand.
+
+With all four strands, sisters can take each other's hands: they walk side by side and run faster. The best time through the fog and the best choir are kept on the board.
+
 ## Staying together
 
 When sisters play together, **Stay with** (a sister's name) brings you beside her and walks you along, so that both show
