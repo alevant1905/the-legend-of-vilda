@@ -113,7 +113,10 @@ The game runs on a computer, the computer casts it to the television, and an iPh
 
 On the phone, slide on the left to walk (further to run), slide on the right to look around, and use the buttons for the
 rest. Whenever the game asks something (menus, riddles, the bag, the story), the words and the choices appear on the phone.
-The phone stays with the game until the page is closed; if it sleeps, it finds its way back by itself.
+If the phone sleeps, or is used for something else, open the controller again and it finds its way back: the computer
+keeps the same code, remembers the phone for a day even across a reload, and shows the square again when the phone drops
+out. The square is also on the pause screen (**Play on the TV** / **Phone controller**). On the phone, **Try now** calls
+again and **Type a new code** starts over.
 
 Casting adds a short delay between the thumb and the picture, and can look blocky: the wood is hard to squeeze into a
 video. The best picture comes from an **HDMI cable** between the computer and the TV (on the Mac choose the TV as the main

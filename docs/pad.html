@@ -52,6 +52,7 @@
   #sing{ display:flex; flex-direction:column; align-items:center; gap:6px; } #mic{ font-size:19px; padding:12px 26px; background:rgba(232,184,74,.38); touch-action:manipulation; } #mic.on{ background:rgba(112,190,86,.5); border-color:#a6e88c; }
   #steps{ display:flex; gap:4px; } #steps span{ width:30px; height:26px; line-height:26px; text-align:center; font-size:12px; border-radius:7px; border:1px solid rgba(216,180,90,.5); } #steps span.done{ background:rgba(112,190,86,.55); border-color:#a6e88c; } #steps span.now{ border-color:#ffe9a0; box-shadow:0 0 10px rgba(255,216,74,.6); }
   #bar{ display:flex; gap:8px; } #bar button{ flex:1; min-height:52px; font-size:18px; }
+  #away{ position:absolute; inset:0; z-index:4; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:20px; text-align:center; background:rgba(20,18,11,.95); } #away p{ margin:0; max-width:32em; line-height:1.4; } #away button{ font-size:18px; padding:12px 34px; touch-action:manipulation; } #again{ background:rgba(232,184,74,.38); }
   #turn{ display:none; }
   @media (orientation:portrait){
     #play{ --b:clamp(44px,14.5vmin,72px); } #zone{ width:100%; top:36%; } #look{ width:100%; bottom:64%; } #hint{ top:28%; width:92%; }
@@ -79,7 +80,8 @@
   <div id="status"></div>
   <div id="strip"></div>
   <div id="keys"></div>
-  <div id="menu" class="hidden"><div id="talk"><b></b><span></span></div><div id="sing" class="hidden"><div id="steps"></div><button id="mic">\ud83c\udfa4 Sing into this phone</button></div><div id="list"></div><div id="bar"></div></div>
+  <div id="away" class="hidden"><p><b>Looking for the game again…</b></p><p>Leave the game open on the computer. It comes back by itself.</p><button id="again">Try now</button><button id="other">Type a new code</button></div>
+  <div id="menu" class="hidden"><div id="talk"><b></b><span></span></div><div id="sing" class="hidden"><div id="steps"></div><button id="mic">🎤 Sing into this phone</button></div><div id="list"></div><div id="bar"></div></div>
 </div>
 <script>
 "use strict";
@@ -143,6 +145,7 @@ function coLink(peer, cid){
   pc.ondatachannel = e => L.take(e.channel);
   COOP.links.set(cid, L); return L;
 }
+function coPrune(){ for (const L of COOP.links.values()) if (!L.open){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} return; } }
 const coKind = c => /\.local /.test(c) ? 'mdns' : (/ typ (\w+)/.exec(c) || [0, '?'])[1];
 /* one bad address must not spoil the others, and none that arrives early may be lost */
 async function coIce(L, c){ if (c.candidate) L.theirs.add(coKind(c.candidate)); if (!L.ready){ L.ice.push(c); return; } try { await L.pc.addIceCandidate(c); } catch (e){} }
@@ -151,6 +154,7 @@ async function coSignal(m){
   const p = m.payload || {}, cid = String(p.connectionId || '');
   if (p.type === 'round'){ if (m.type === 'OFFER'){ if (COOP.host) roundHost(m.src, cid, p); } else if (ROUND.wait) ROUND.wait(cid, !p.no); return; }
   if (m.type === 'OFFER'){
+    if (COOP.host && COOP.links.size > 7) coPrune();
     if (!COOP.host || COOP.links.size > 7 || COOP.links.has(cid)) return;
     const L = coLink(m.src, cid); await L.pc.setRemoteDescription(p.sdp); await coDescribed(L);
     await L.pc.setLocalDescription(await L.pc.createAnswer()); meetSend({ type: 'ANSWER', dst: m.src, payload: { type: 'data', connectionId: cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } }); return;
@@ -208,6 +212,7 @@ async function roundLink(peer, cid, at, g, side){
 }
 async function roundHost(src, cid, p){
   const say = no => meetSend({ type: 'ANSWER', dst: src, payload: { type: 'round', connectionId: cid, no } });
+  if (COOP.links.size > 7) coPrune();
   if (COOP.links.size > 7 || COOP.links.has(cid) || !RND_AT[p.at] || !/^[a-z0-9]{8}$/.test(p.g)) return;
   try { const L = await roundLink(src, cid, p.at, p.g, 'dn'); L.open = true; say(0); } catch (e){ say(1); }
 }
@@ -294,13 +299,15 @@ function earOn(){
 $id('mic').addEventListener('click', earOn);
 
 /* ---------------- joining the game ---------------- */
-let line = null, state = null, lastSig = '', wanted = '', retry = 0, lost = false;
+let line = null, state = null, lastSig = '', wanted = '', retry = 0, lost = false, auto = 0;
+const CODE_KEY = 'vildaPadCode';
+const savedCode = () => { try { return coCode(localStorage.getItem(CODE_KEY)); } catch (e){ return ''; } };
 const note = t => { $id('note').textContent = t; };
 function coPanel(){ note(COOP.note); if (!$id('play').classList.contains('hidden')) status(); }
-function status(){ const s = $id('status'); if (line){ s.textContent = COOP.longWay ? 'Connected the slow way. Same Wi-Fi as the computer?' : 'Connected'; s.className = COOP.longWay ? 'bad' : ''; } else { s.textContent = 'Lost the game. Trying again\u2026'; s.className = 'bad'; } }
-function connect(code){
+function status(){ const s = $id('status'); $id('away').classList.toggle('hidden', !lost); if (line){ s.textContent = COOP.longWay ? 'Connected the slow way. Same Wi-Fi as the computer?' : 'Connected'; s.className = COOP.longWay ? 'bad' : ''; } else { s.textContent = 'Lost the game. Trying again\u2026'; s.className = 'bad'; } }
+function connect(code, afresh){
   code = coCode(code); if (code.length < 6){ note('The code has six letters and numbers.'); return; }
-  if (COOP.state === 'calling') return; clearTimeout(retry); drop(); wanted = code; COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = 'Looking for the game\u2026'; COOP.longWay = false; $id('detail').textContent = ''; coPanel();
+  if (COOP.state === 'calling' && !afresh) return; clearTimeout(retry); drop(); wanted = code; COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = 'Looking for the game\u2026'; COOP.longWay = false; $id('detail').textContent = ''; coPanel();
   try { history.replaceState(null, '', '#' + code); } catch (e){}
   const id = CO_ROOM + code + '-' + coDraw(8).toLowerCase(); COOP.run++; COOP.picked = null; COOP.heard = COOP.blocked = COOP.expired = false; COOP.trace = [];
   meetOpen(id, () => coRoads(COOP.run, id).catch(e => { console.warn('pad:', e); coopFail('path'); }), () => coopFail('net'));
@@ -308,12 +315,12 @@ function connect(code){
 const WHY = { net: 'No connection. Is this phone online?', asleep: 'No game answers to that code. Is \u201cPlay on the TV\u201d showing on the computer, with the same code?', nobody: 'No game answers to that code. Check the letters.', path: 'The computer answered, but no way through worked. Put the phone on the same Wi-Fi as the computer and try again.', old: 'The game and this controller are different versions. Reload the page on both.' };
 function coopFail(why){
   if (COOP.state !== 'calling') return; COOP.state = ''; drop(); note(WHY[why] || WHY.path); $id('detail').textContent = why === 'path' || why === 'asleep' ? COOP.trace.join(' \u00b7 ') : '';
-  if (lost) retry = setTimeout(() => connect(wanted), 3000);
+  if (lost) retry = setTimeout(() => connect(wanted), 3000); else if (auto > 0){ auto--; retry = setTimeout(() => connect(wanted), 5000); }
 }
 function drop(){ meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } line = null; }
 function coPick(L){
   if (COOP.picked || COOP.state !== 'calling'){ setTimeout(() => coLost(L), 0); return; }
-  COOP.picked = L; line = L; COOP.state = 'on'; lost = false; L.last = coNow(); coSend(L, { k: 'rc', t: 'hi', v: PAD_V });
+  COOP.picked = L; line = L; COOP.state = 'on'; lost = false; auto = 0; L.last = coNow(); clearTimeout(retry); try { localStorage.setItem(CODE_KEY, wanted); } catch (e){} coSend(L, { k: 'rc', t: 'hi', v: PAD_V });
   $id('join').classList.add('hidden'); $id('play').classList.remove('hidden'); lastSig = ''; state = null; status(); awake(); waiting();
 }
 /* until the game has answered */
@@ -339,11 +346,17 @@ setInterval(() => {
 
 /* keep the screen lit while playing */
 let lock = null;
-function awake(){ if (line && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden){ letGo(); earOff(); return; }
-  awake(); if (line) line.last = coNow() - 4000; else if (wanted && lost) connect(wanted);
-});
+function awake(){ if ((line || lost) && !document.hidden && navigator.wakeLock && !(lock && !lock.released)) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); }
+addEventListener('pointerdown', awake, true);
+/* back from another app, a lock screen or a dropped network: is the game still on the line? If not, call again at once */
+let checking = 0;
+function back(){
+  if (document.hidden) return; awake();
+  if (line){ clearTimeout(checking); const was = line; checking = setTimeout(() => { if (line === was && coNow() - was.last > 1900) coLost(was); }, 2000); }
+  else if (wanted && (lost || auto > 0)) connect(wanted, true);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden){ letGo(); earOff(); return; } back(); });
+addEventListener('pageshow', back); addEventListener('online', back);
 
 /* ---------------- the stick and the looking ---------------- */
 const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, run: false }, lookers = new Map();
@@ -424,12 +437,14 @@ function show(st){
 }
 
 /* ---------------- the start ---------------- */
+$id('again').addEventListener('click', () => { awake(); connect(wanted, true); });
+$id('other').addEventListener('click', () => { lost = false; auto = 0; clearTimeout(retry); drop(); COOP.state = ''; wanted = ''; $id('play').classList.add('hidden'); $id('join').classList.remove('hidden'); $id('code').value = ''; note('Type the code the computer shows: press Play on the TV there.'); $id('detail').textContent = ''; });
 const field = $id('code');
 field.addEventListener('input', () => { const c = coCode(field.value); field.value = c.length > 3 ? coShow(c) : c; });
-field.addEventListener('keydown', e => { if (e.key === 'Enter'){ field.blur(); connect(field.value); } });
-$id('go').addEventListener('click', () => { field.blur(); connect(field.value); });
+field.addEventListener('keydown', e => { if (e.key === 'Enter'){ field.blur(); auto = 0; connect(field.value, true); } });
+$id('go').addEventListener('click', () => { field.blur(); auto = 0; connect(field.value, true); });
 for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
-function fromLink(){ const c = coCode(location.hash.slice(1)); if (c.length === 6){ field.value = coShow(c); lost = false; if (c !== wanted || !line){ COOP.state = ''; connect(c); } } }
+function fromLink(){ const h = coCode(location.hash.slice(1)), c = h.length === 6 ? h : savedCode(); if (c.length === 6){ field.value = coShow(c); lost = false; auto = 12; if (c !== wanted || !line){ COOP.state = ''; connect(c); } } }
 addEventListener('hashchange', fromLink); fromLink();
 </script>
 </body>

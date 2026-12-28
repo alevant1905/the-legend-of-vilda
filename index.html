@@ -220,6 +220,7 @@
   #tale .btn{ color:#fff6dd; background:#6b4a1c; border-color:#4a3210; } #tale .btn.big{ width:auto; min-width:210px; min-height:44px; padding:10px 24px; font-size:17px; margin:0; } #tale .btn.skip{ background:none; border:none; color:#8a6a34; margin-left:10px; min-height:44px; }
   @media (max-height:520px){ #tale{ padding:10px 22px; } #tale svg{ width:130px; } #tale h2{ font-size:19px; margin:5px 0 4px; } #tale p{ font-size:15.5px; line-height:1.38; margin-bottom:7px; } }
   #btnTv{ position:fixed; right:26px; bottom:104px; z-index:5; font-size:17px; padding:11px 20px; border-radius:12px; background:rgba(18,20,12,0.82); } #btnTv small{ display:block; font-size:12px; color:#c6b98c; margin-top:2px; }
+  #btnTv.low{ bottom:8px; padding:7px 16px; font-size:15px; }
   #tv{ position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:30; width:min(560px,92vw); max-height:94vh; overflow:auto; text-align:center; padding:18px 24px; border-radius:18px; background:linear-gradient(rgba(24,22,12,.97),rgba(10,9,5,.98)); border:1.5px solid rgba(216,180,90,.7); color:#f4ecd2; font-family:Georgia,serif; }
   #tv.hidden{ display:none; } #tv h2{ margin:2px 0 10px; color:#ffd982; letter-spacing:.08em; } #tv p{ margin:7px 0; } #tv p.step{ font-size:16px; text-align:left; } #tv canvas.qr{ position:static; display:block; margin-left:auto !important; margin-right:auto !important; width:min(36vh,240px); height:min(36vh,240px); image-rendering:pixelated; border-radius:8px; margin:6px 0 0; } #tv p.code{ font:bold 34px Georgia,serif; letter-spacing:.18em; margin:2px 0; color:#fff6dd; } #tv p.note{ font-size:13.5px; color:#c6b98c; }
   body.tv #dlg{ font-size:1.12em; } 
@@ -11251,7 +11252,7 @@ function drawHUD(t){
       ['T, in play', 'dance, sit, laugh, wave'], ['O', 'camera'],
     ];
     keys.push(['B', COOP.on ? 'your sisters, and the code' : 'invite your sisters'], ['U', 'TV, phone controller']);
-    const rowH = (ph - 170) / 6;
+    const rowH = (ph - 176) / Math.ceil(keys.length / 3);
     for (let i = 0; i < keys.length; i++){
       const kx = VW / 2 + (i % 3 - 1) * pw * 0.315, ky = py + 104 + ((i / 3) | 0) * rowH;
       hud.textAlign = 'center';
@@ -14334,7 +14335,7 @@ function syncTouch(){
       $id('tLock').classList.toggle('on', !!P.lock); $id('tCreep').classList.toggle('on', P.sneak);
     }
   }
-  if (gameState !== 'title' || rcCount()){ $id('btnTog').classList.add('hidden'); $id('btnTv').classList.add('hidden'); }
+  if (gameState !== 'title' || rcCount()){ $id('btnTog').classList.add('hidden'); $id('btnTv').classList.toggle('hidden', !(gameState === 'pause' && !rcCount() && !touchUI && !COOP.panel && !invOpen && !shotMode && tvEl.classList.contains('hidden'))); $id('btnTv').classList.toggle('low', gameState === 'pause'); }
   // title, pause, falling and winning get real buttons
   const st = (touchUI || rcCount()) && !shotMode && !invOpen && !COOP.panel && ['title', 'pause', 'over', 'win'].includes(gameState) ? gameState : '';
   const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson + COOP.on + COOP.mates.size + TVQ.on + rcCount() : '');
@@ -14345,7 +14346,7 @@ function syncTouch(){
     if (st === 'over'){ add('Wake by the last fire', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'win'){ add('Keep wandering the wood', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'pause'){
-      add('Resume', '', key('KeyP'), 1); if (rcCount() || TVQ.on) add('Smooth picture: ' + (TVQ.on ? 'on' : 'off'), TVQ.on ? 'for a TV that stutters, or casting' : 'turn on if the TV stutters', () => tvPicture(!TVQ.on, true)); add('Challenge: ' + DIFF().name, DIFF().desc, key('KeyD')); add('Sound: ' + (AU.muted ? 'off' : 'on'), '', key('KeyM'));
+      add('Resume', '', key('KeyP'), 1); if (!touchUI) add('Phone controller', 'show the square for the iPhone', () => rcOpen()); if (rcCount() || TVQ.on) add('Smooth picture: ' + (TVQ.on ? 'on' : 'off'), TVQ.on ? 'for a TV that stutters, or casting' : 'turn on if the TV stutters', () => tvPicture(!TVQ.on, true)); add('Challenge: ' + DIFF().name, DIFF().desc, key('KeyD')); add('Sound: ' + (AU.muted ? 'off' : 'on'), '', key('KeyM'));
       add(firstPerson ? 'Step back behind her' : 'See through her eyes', '', () => { gameState = 'play'; onPress('KeyC'); });
       add(COOP.on ? 'Your sisters' : 'Invite your sisters', COOP.on ? COOP.mates.size + ' here, code ' + coShow(COOP.code) : 'to play in this wood with you', key('KeyB'));
       add('Photo mode', 'drag to look, tap to leave', key('KeyH')); add(COOP.guest() ? 'Leave' : 'Save and leave', 'to the title screen', key('KeyT'));
@@ -14502,6 +14503,7 @@ function coLink(peer, cid){
   pc.ondatachannel = e => L.take(e.channel);
   COOP.links.set(cid, L); return L;
 }
+function coPrune(){ for (const L of COOP.links.values()) if (!L.open){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} return; } }
 const coKind = c => /\.local /.test(c) ? 'mdns' : (/ typ (\w+)/.exec(c) || [0, '?'])[1];
 /* one bad address must not spoil the others, and none that arrives early may be lost */
 async function coIce(L, c){ if (c.candidate) L.theirs.add(coKind(c.candidate)); if (!L.ready){ L.ice.push(c); return; } try { await L.pc.addIceCandidate(c); } catch (e){} }
@@ -14510,6 +14512,7 @@ async function coSignal(m){
   const p = m.payload || {}, cid = String(p.connectionId || '');
   if (p.type === 'round'){ if (m.type === 'OFFER'){ if (COOP.host) roundHost(m.src, cid, p); } else if (ROUND.wait) ROUND.wait(cid, !p.no); return; }
   if (m.type === 'OFFER'){
+    if (COOP.host && COOP.links.size > 7) coPrune();
     if (!COOP.host || COOP.links.size > 7 || COOP.links.has(cid)) return;
     const L = coLink(m.src, cid); await L.pc.setRemoteDescription(p.sdp); await coDescribed(L);
     await L.pc.setLocalDescription(await L.pc.createAnswer()); meetSend({ type: 'ANSWER', dst: m.src, payload: { type: 'data', connectionId: cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } }); return;
@@ -14570,6 +14573,7 @@ async function roundLink(peer, cid, at, g, side){
 }
 async function roundHost(src, cid, p){
   const say = no => meetSend({ type: 'ANSWER', dst: src, payload: { type: 'round', connectionId: cid, no } });
+  if (COOP.links.size > 7) coPrune();
   if (COOP.links.size > 7 || COOP.links.has(cid) || !RND_AT[p.at] || !/^[a-z0-9]{8}$/.test(p.g)) return;
   try { const L = await roundLink(src, cid, p.at, p.g, 'dn'); L.open = true; say(0); } catch (e){ say(1); }
 }
@@ -14618,6 +14622,10 @@ const PAD_V = 1;
 const RC = { on: false, ready: false, note: '', code: '', links: new Set(), sendT: 0, sig: '', beat: 0, was: '', lock: null };
 const RC_KEYS = ['KeyJ', 'KeyE', 'KeyZ', 'Space', 'KeyK', 'KeyX', 'KeyR', 'KeyF', 'KeyB', 'KeyI', 'KeyT', 'KeyV', 'KeyG', 'KeyQ', 'KeyC', 'Escape', 'Enter', 'KeyN', 'KeyP'];      // and 'swap', the next weapon
 const rcCount = () => RC.links.size;
+/* the same code every time on this computer, so that the phone's page goes on finding it */
+const RC_SAVE = 'vildaPad';
+function rcSaved(){ try { const s = JSON.parse(localStorage.getItem(RC_SAVE)); return s && coCode(s.code).length === 6 && s.code === coCode(s.code) ? s : null; } catch (e){ return null; } }
+function rcRemember(){ try { localStorage.setItem(RC_SAVE, JSON.stringify({ code: RC.code, at: Date.now() })); } catch (e){} }
 
 /* ---------------- a square the phone's camera can read (QR, version 4, level L, one block) ---------------- */
 function qrMatrix(text){
@@ -14643,7 +14651,7 @@ const tvEl = document.createElement('div'); tvEl.id = 'tv'; tvEl.className = 'pa
 const rcBase = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/[^\/]*$/, '') : CO_PAGE;
 const rcLink = () => rcBase() + 'pad.html#' + RC.code;
 /* nobody touches the computer while the phone plays: ask it not to doze off */
-function rcAwake(){ if (rcCount() && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { RC.lock = l; }).catch(() => {}); else if (!rcCount() && RC.lock){ RC.lock.release().catch(() => {}); RC.lock = null; } }
+function rcAwake(){ if (!RC.on || document.hidden || !navigator.wakeLock || RC.lock && !RC.lock.released) return; navigator.wakeLock.request('screen').then(l => { RC.lock = l; }).catch(() => {}); }
 document.addEventListener('visibilitychange', rcAwake);
 function rcPanel(){
   if (tvEl.classList.contains('hidden')) return; tvEl.innerHTML = ''; const add = (tag, cls, txt, to) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; (to || tvEl).appendChild(e); return e; };
@@ -14651,9 +14659,9 @@ function rcPanel(){
   add('p', 'step', '2. Point the iPhone\u2019s camera at this square, and tap the link it shows.');
   if (RC.ready){ const cv = add('canvas', 'qr'); if (!qrDraw(cv, rcLink())) cv.remove(); add('p', 'code', coShow(RC.code)); add('p', 'note', 'or open ' + rcBase().replace(/^https?:\/\//, '') + 'pad.html and type the code'); }
   else add('p', 'note', RC.note || 'Getting a code\u2026');
-  add('p', 'note', rcCount() ? 'The phone is connected!' : 'Waiting for the phone\u2026');
   const q = add('button', 'btn', 'Smooth picture: ' + (TVQ.on ? 'On' : 'Off')); q.id = 'tvPic'; q.addEventListener('click', () => { tvPicture(!TVQ.on, true); rcPanel(); });
   add('p', 'note', 'Turn it on if the picture stutters on the TV, or when casting without a cable.');
+  add('p', 'note', rcCount() ? 'The phone is connected!' : RC.lost ? 'The phone stepped away. Open the controller on it again and it comes straight back, or scan the square.' : 'Waiting for the phone\u2026');
   const b = add('button', 'btn', rcCount() ? 'Play' : 'Close'); b.addEventListener('click', () => rcClose());
 }
 /* ---------------- the smooth picture: off unless asked for ---------------- */
@@ -14672,22 +14680,29 @@ function rcOpen(){
   wakeAudio(); RC.on = true; tvPicture(tvPref()); if (gameState === 'play'){ RC.was = 'play'; gameState = 'pause'; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }
   tvEl.classList.remove('hidden');
   if (COOP.on){ RC.code = COOP.code; RC.ready = true; }
-  else { if (!RC.code) RC.code = coDraw(6); if (!COOP.host || COOP.code !== RC.code) rcHost(); else RC.ready = true; }
-  rcPanel();
+  else { if (!RC.code){ const s = rcSaved(); RC.code = s ? s.code : coDraw(6); } if (!COOP.host || COOP.code !== RC.code) rcHost(); else RC.ready = true; }
+  rcRemember(); rcAwake(); rcPanel();
 }
 /* stand at the meeting place under the phone's code */
-function rcHost(){ COOP.host = true; COOP.code = RC.code; RC.ready = false; RC.note = ''; meetOpen(CO_ROOM + COOP.code, () => { RC.ready = true; rcPanel(); }, () => { RC.ready = false; RC.note = 'No connection. Is this computer online?'; rcPanel(); }); }
+function rcHost(quiet){ COOP.host = true; COOP.code = RC.code; if (!quiet) RC.ready = false; RC.note = ''; RC.fresh = Date.now(); meetOpen(CO_ROOM + COOP.code, () => { RC.ready = true; rcPanel(); }, () => { RC.ready = false; RC.note = 'No connection. Is this computer online?'; rcPanel(); }); }
 /* after playing with sisters is over, the phone's code is opened again */
 function rcBack(){ setTimeout(() => { if (RC.on && !COOP.on && COOP.state !== 'calling') rcHost(); }, 300); }
+/* the phone was here in the last day: stand ready for it, without showing anything */
+function rcResume(){ const s = rcSaved(); if (!s || Date.now() - s.at > 864e5 || touchUI || RC.on || COOP.on || COOP.host || COOP.state === 'calling' || COOP.panel) return; RC.on = true; RC.code = s.code; rcHost(); }
+setTimeout(rcResume, 1200);
+/* a computer that dozed, or a meeting place that let go without saying so: take a new place there */
+let rcTime = Date.now();
+setInterval(() => { const now = Date.now(), gap = now - rcTime; rcTime = now; if (!RC.on || COOP.on || !COOP.host || COOP.state === 'calling') return; if (gap > 8000 || !rcCount() && now - RC.fresh > 45000) rcHost(true); }, 2000);
 function rcClose(){ tvEl.classList.add('hidden'); if (RC.was === 'play' && gameState === 'pause') gameState = 'play'; RC.was = ''; }
 
 /* ---------------- what the phone says ---------------- */
 function rcRelease(){ PAD.on = PAD.run = false; for (const k of RC_KEYS) keys[k] = false; }
-function rcGone(L){ if (!RC.links.delete(L)) return; rcRelease(); document.body.classList.toggle('tv', !!rcCount()); rcAwake(); if (!rcCount()){ coSay('The phone controller has gone quiet. Open it again to carry on.'); if (gameState === 'play' && !COOP.on) gameState = 'pause'; } touchSig = ''; menuSig = ''; }
+function rcGone(L){ if (!RC.links.delete(L)) return; rcRelease(); document.body.classList.toggle('tv', !!rcCount()); rcAwake(); if (!rcCount()){ RC.lost = true; coSay('The phone controller has gone quiet. Open it again to carry on.'); if (gameState === 'play' && !COOP.on) gameState = 'pause'; if (!COOP.on && COOP.host){ RC.was = ''; RC.ready = true; tvEl.classList.remove('hidden'); rcPanel(); rcHost(true); } } touchSig = ''; menuSig = ''; }
 function rcHear(L, m){
   if (m.t === 'hi'){
     if (m.v !== PAD_V){ coSend(L, { k: 'rc', t: 'old' }); return; }
-    L.pad = true; L.id = 'pad'; const first = !RC.links.has(L); RC.links.add(L); document.body.classList.add('tv'); RC.sig = ''; menuSig = ''; touchSig = '';
+    L.pad = true; L.id = 'pad'; const first = !RC.links.has(L); RC.links.add(L); document.body.classList.add('tv'); RC.sig = ''; menuSig = ''; touchSig = ''; RC.lost = false; rcRemember(); tvPicture(tvPref());
+    for (const O of [...RC.links]) if (O !== L && coNow() - O.last > 2500){ RC.links.delete(O); COOP.links.delete(O.cid); try { O.pc.close(); } catch (e){} }      // the line it had before is dead
     if (first){ coSay('The phone is connected. Have fun!'); rcAwake(); if (!tvEl.classList.contains('hidden')) rcClose(); } return;
   }
   if (!L.pad) return; L.padAt = coNow(); const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0;
