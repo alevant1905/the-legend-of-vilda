@@ -130,6 +130,33 @@ picture even if it slows, and *Smooth* draws about 1080p without film grain at a
 
 A Chromecast cannot be sent this game from the phone alone: the computer is what draws the wood.
 
+## The four seasons
+The wood keeps the season that is outside the window: winter from December to early March, then spring, summer and autumn (the
+other way round south of the equator). To choose another, shake the **season globe** on the stump beside the first path, or use
+**Season** in the pause menu (S). Playing together, everybody has the same season, and anybody may shake the globe.
+
+| | |
+|---|---|
+| **Winter** | Snow on the ground, the branches, the roofs and the toadstools; tracks behind everybody who walks; hats, scarves, mittens and lined boots for the girls and a scarf for Poochkin; northern lights on clear nights. Frogs, butterflies and fireflies sleep, rabbits turn white, and the ducks and fish gather in the one spring that never freezes, by the landing stage |
+| **Autumn** | Every tree turns its own colour, leaves drift down, and there are heaps of them to run or jump into |
+| **Spring** | Fresh green, and blossom on some of the trees |
+| **Summer** | The wood as it was: swimming, frogs, dragonflies, fireflies |
+
+What there is to do in winter:
+
+- **Skating.** The pond is frozen. Hold a direction to push off and let go to glide. Jumping turns into a jump with a spin, dodging
+  into a pirouette. Moblins who follow her onto the ice fall over.
+- **The waltz.** A music box stands on the south bank. Every snowflake that lights up over the ice is the next note of *The Blue
+  Danube* (Johann Strauss the Younger, 1866), so the tune goes as fast as she skates.
+- **The ice run** starts at the tree house, goes once round the great oak and shoots out onto the pond. Lean left and right to catch
+  the bells: each makes the sled faster and plays the next note of *Jingle Bells* (J. L. Pierpont, 1857). The slide over the ice is measured.
+- **Snowballs.** Stand still in the snow and press E. Throw them, or put one down and roll it until it is big enough for a
+  **snowman**: three balls, and a choice of hats. Sisters can build one between them. Snowmen stay until the thaw.
+- **Snow angels**: *Lie down*, in the row of faces. And Tolla sells hot chocolate.
+
+The code is in the section `THE FOUR SEASONS`; what the shaders do is in `SNOW_GLSL`, `SNOW_GROUND`, `SNOW_TOPS` and `ICE_MAIN`. Devices
+without WebGL 2 stay in summer. `?season=winter` in the address picks one for testing.
+
 ## Staying together
 
 When sisters play together, **Stay with** (a sister's name) brings you beside her and walks you along, so that both show
@@ -156,14 +183,14 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | U | Play on the TV, with a phone as the controller |
 | Y | When playing together: walk with her, or gather the sisters |
 | J | Ring the Silver Songbell, once you have it |
-| T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
+| T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera, lie down |
 | O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
 | Q | Starlight, once found |
 | 1 – 6 | Change weapon |
 | I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
 | C | First person, *through her eyes* |
-| H / M / P | Photo mode / mute / pause (with all keys, challenge level, and save-and-quit) |
+| H / M / P | Photo mode / mute / pause (with all keys, season, challenge level, and save-and-quit) |
 
 ## The quest
 1. Follow the **pointer** (and the tall light) to the great meadow, and wake the **Ember**.
