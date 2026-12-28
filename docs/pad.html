@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="E.V.A. Pad">
+<meta name="theme-color" content="#14120b">
+<title>E.V.A. controller</title>
+<style>
+  html,body{ margin:0; padding:0; height:100%; overflow:hidden; background:#14120b; color:#f4ecd2; font-family:Georgia,serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; }
+  .hidden{ display:none !important; }
+  button{ font:inherit; color:#f4ecd2; background:rgba(60,52,30,.6); border:1.5px solid rgba(216,180,90,.65); border-radius:14px; -webkit-tap-highlight-color:transparent; touch-action:none; }
+  #join{ position:fixed; inset:0; overflow:auto; touch-action:pan-y; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:10px; padding:16px; text-align:center; }
+  #join h1{ margin:0; font-size:24px; color:#ffd982; } #join p{ margin:0; max-width:34em; line-height:1.35; } #detail{ font-size:11px; color:#8d835f; }
+  #code{ font:bold 30px Georgia,serif; letter-spacing:.2em; text-align:center; width:7.6em; padding:8px; border-radius:12px; border:1.5px solid #d8b45a; background:#22201a; color:#fff6dd; -webkit-user-select:text; user-select:text; }
+  #go{ font-size:20px; padding:12px 40px; background:rgba(232,184,74,.38); }
+  #play{ --b:clamp(46px,17vmin,84px); --r:calc(10px + env(safe-area-inset-right,0px)); --l:calc(10px + env(safe-area-inset-left,0px)); --d:calc(10px + env(safe-area-inset-bottom,0px)); --t:calc(8px + env(safe-area-inset-top,0px)); position:fixed; inset:0; }
+  #zone,#look{ position:absolute; top:0; bottom:0; touch-action:none; } #zone{ left:0; width:44%; } #look{ right:0; width:56%; }
+  #ring,#nub{ position:absolute; border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); }
+  #ring{ width:calc(var(--b)*2.3); height:calc(var(--b)*2.3); border:2px solid rgba(240,226,182,.4); background:rgba(240,226,182,.07); } #ring.run{ border-color:#86dc6a; border-width:4px; }
+  #nub{ width:var(--b); height:var(--b); background:rgba(240,226,182,.35); border:2px solid rgba(255,246,221,.7); }
+  #hint{ position:absolute; left:4%; width:36%; top:30%; text-align:center; font-size:14px; color:#8d835f; pointer-events:none; line-height:1.4; }
+  #status{ position:absolute; top:var(--t); left:var(--l); font-size:12px; color:#9fce86; pointer-events:none; max-width:42%; } #status.bad{ color:#e8a06a; }
+  #strip{ position:absolute; top:calc(var(--t) + 52px); left:var(--l); right:var(--r); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; pointer-events:none; max-height:34%; overflow:hidden; }
+  #strip button{ pointer-events:auto; font-size:14px; padding:8px 12px; background:rgba(34,30,18,.92); } #strip button small{ display:block; font-size:10px; color:#c6b98c; } #strip button.off{ opacity:.45; }
+  .tb{ position:absolute; width:var(--b); height:var(--b); border-radius:50%; padding:0; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:rgba(60,52,30,.6); }
+  .tb svg{ width:52%; height:52%; fill:none; pointer-events:none; }
+  .tb i{ position:absolute; right:-3px; bottom:-3px; min-width:17px; padding:0 3px; line-height:17px; border-radius:9px; background:rgba(10,12,10,.85); color:#ffe9a0; font:11px/17px Georgia,serif; text-align:center; pointer-events:none; } .tb i:empty{ display:none; }
+  .tb.down,#strip button.down,#bar button.down{ background:rgba(232,184,74,.45); border-color:#ffe9a0; }
+  .tb.on{ border-color:#ffd84a; box-shadow:0 0 12px rgba(255,216,74,.45); }
+  #tAtk{ width:calc(var(--b)*1.45); height:calc(var(--b)*1.45); right:calc(var(--r) + var(--b)*.18); bottom:calc(var(--d) + var(--b)*.22); }
+  #tRoll{ right:calc(var(--r) + var(--b)*1.82); bottom:calc(var(--d) + var(--b)*.02); }
+  #tShield{ right:calc(var(--r) + var(--b)*1.55); bottom:calc(var(--d) + var(--b)*1.18); }
+  #tBow{ right:calc(var(--r) + var(--b)*.28); bottom:calc(var(--d) + var(--b)*1.86); }
+  #tJump{ right:calc(var(--r) + var(--b)*.30); bottom:calc(var(--d) + var(--b)*2.98); }
+  #tEmo,#tLock,#tEat,#tStar,#tSwap,#tCreep,#tCall,#tBell{ width:calc(var(--b)*.76); height:calc(var(--b)*.76); }
+  #tLock{ right:calc(var(--r) + var(--b)*1.42); bottom:calc(var(--d) + var(--b)*2.32); }
+  #tEat{ right:calc(var(--r) + var(--b)*2.98); bottom:calc(var(--d) + var(--b)*.06); }
+  #tSwap{ right:calc(var(--r) + var(--b)*2.74); bottom:calc(var(--d) + var(--b)*1.02); }
+  #tBell{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*2.9); }
+  #tStar{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*1.96); }
+  #tEmo{ right:calc(var(--r) + var(--b)*2.42); bottom:calc(var(--d) + var(--b)*3.0); } #tCreep{ right:calc(var(--r) + var(--b)*1.5); bottom:calc(var(--d) + var(--b)*3.22); } #tCall{ right:calc(var(--r) + var(--b)*3.36); bottom:calc(var(--d) + var(--b)*2.3); }
+  #tBag,#tPause{ width:44px; height:44px; top:var(--t); border-radius:12px; } #tPause{ right:var(--r); } #tBag{ right:calc(var(--r) + 52px); }
+  #tUse{ width:auto; height:auto; min-height:48px; border-radius:24px; padding:6px 22px; left:50%; transform:translateX(-50%); bottom:var(--d); border-color:#e8b84a; background:rgba(70,56,18,.92); max-width:34vw; font-size:16px; line-height:1.15; color:#ffe9a0; }
+  #menu{ position:absolute; inset:0; background:#14120b; display:flex; flex-direction:column; gap:8px; padding:var(--t) var(--r) var(--d) var(--l); box-sizing:border-box; }
+  #talk{ flex:0 1 auto; max-height:44%; overflow:auto; touch-action:pan-y; line-height:1.35; font-size:15px; } #talk b{ color:#ffd982; display:block; margin-bottom:3px; }
+  #list{ flex:1 1 0; overflow:auto; touch-action:pan-y; display:flex; flex-wrap:wrap; align-content:flex-start; gap:8px; }
+  #list button{ flex:1 1 40%; min-height:48px; padding:8px 10px; font-size:16px; touch-action:pan-y; } #list button small{ display:block; font-size:11.5px; color:#c6b98c; } #list button.off{ opacity:.45; }
+  #empty{ width:100%; text-align:center; color:#8d835f; margin-top:12px; }
+  #sing{ display:flex; flex-direction:column; align-items:center; gap:6px; } #mic{ font-size:19px; padding:12px 26px; background:rgba(232,184,74,.38); touch-action:manipulation; } #mic.on{ background:rgba(112,190,86,.5); border-color:#a6e88c; }
+  #steps{ display:flex; gap:4px; } #steps span{ width:30px; height:26px; line-height:26px; text-align:center; font-size:12px; border-radius:7px; border:1px solid rgba(216,180,90,.5); } #steps span.done{ background:rgba(112,190,86,.55); border-color:#a6e88c; } #steps span.now{ border-color:#ffe9a0; box-shadow:0 0 10px rgba(255,216,74,.6); }
+  #bar{ display:flex; gap:8px; } #bar button{ flex:1; min-height:52px; font-size:18px; }
+  #turn{ display:none; }
+  @media (orientation:portrait){
+    #play{ --b:clamp(44px,14.5vmin,72px); } #zone{ width:100%; top:36%; } #look{ width:100%; bottom:64%; } #hint{ top:28%; width:92%; }
+    #tUse{ left:var(--l); transform:none; max-width:36vw; }
+    #strip{ top:calc(var(--t) + 52px); }
+    #turn{ display:block; position:absolute; left:0; right:0; top:22%; text-align:center; font-size:13px; color:#8d835f; pointer-events:none; }
+    #ring,#nub{ z-index:2; }
+  }
+</style>
+</head>
+<body>
+<div id="join">
+  <h1>The Legend of E.V.A.</h1>
+  <p>This phone is the controller. The game itself plays on the computer and the TV.</p>
+  <input id="code" maxlength="8" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code">
+  <button id="go">Connect</button>
+  <p id="note">On the computer, open the game and press <b>Play on the TV</b> (or the U key). It shows the code.</p>
+  <p id="detail"></p>
+</div>
+<div id="play" class="hidden">
+  <div id="zone"></div><div id="look"></div>
+  <div id="hint">Slide here to walk.<br>Slide far to run.<br>Slide on the right side to look around.</div>
+  <div id="turn">Turn the phone sideways for more room</div>
+  <div id="ring" class="hidden"></div><div id="nub" class="hidden"></div>
+  <div id="status"></div>
+  <div id="strip"></div>
+  <div id="keys"></div>
+  <div id="menu" class="hidden"><div id="talk"><b></b><span></span></div><div id="sing" class="hidden"><div id="steps"></div><button id="mic">\ud83c\udfa4 Sing into this phone</button></div><div id="list"></div><div id="bar"></div></div>
+</div>
+<script>
+"use strict";
+/* ---------------- what the connection code borrowed from the game expects to find ---------------- */
+const CO_PROTO = 1, PAD_V = 1, CO_ROOM = 'eva-wood-';
+const COOP = { on: false, host: false, state: '', note: '', code: '', links: new Map(), trace: [], run: 0, picked: null, heard: false, blocked: false, expired: false, longWay: false, back: 0 };
+const $id = id => document.getElementById(id);
+const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
+const CO_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
+const CO_MEET = (() => { const m = /[?&]meet=(ws:\/\/(?:localhost|127\.0\.0\.1):\d+)/.exec(location.search); return m ? m[1] : 'wss://0.peerjs.com'; })();      // a meeting server on this very machine, for testing
+const coDraw = n => { const a = new Uint32Array(n); crypto.getRandomValues(a); return Array.from(a, v => CO_ABC[v % CO_ABC.length]).join(''); };
+const coCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const coShow = c => c.slice(0, 3) + '-' + c.slice(3);
+const coNow = () => performance.now();
+const coRead = s => JSON.parse(s, (k, v) => k === '__proto__' || (typeof v === 'string' && /[<>&"'`]/.test(v)) ? undefined : v);
+const MEET = { ws: null, id: '', token: coDraw(12), beat: 0, run: 0, up: new Set(), lines: [], seen: new Set(), knock: null };      // knock: said again at every meeting place that opens a little later
+const meetTopic = id => ROUND.topic + (id === CO_ROOM + COOP.code ? 'h' : 'g/' + id.slice(-8));
+function meetOpen(id, ready, fail){
+  meetClose(); const run = MEET.run; MEET.id = id; MEET.knock = null; let left = 1 + RND_AT.length, told = false; const live = () => MEET.run === run;
+  const good = name => { if (!live()) return; MEET.up.add(name); if (!told){ told = true; ready(); } else if (MEET.knock) MEET.knock(); else if (COOP.host && COOP.panel === 'code') coPanel(); }, bad = name => { if (!live()) return; MEET.up.delete(name); if (--left <= 0 && !told){ told = true; fail('net'); told = false; } };
+  meetPeer(run, live, good, bad); if (globalThis.crypto && crypto.subtle) roundKey(COOP.code).then(() => RND_AT.forEach((_, at) => meetLine(at, live, good, bad))).catch(() => { for (const at in RND_AT) bad('x' + at); }); else for (const at in RND_AT) bad('x' + at);
+}
+function meetPeer(run, live, good, bad){
+  let ws, over = false; const again = () => { if (over) return; over = true; clearTimeout(wait); if (MEET.ws === ws){ MEET.ws = null; clearInterval(MEET.beat); } try { ws.close(); } catch (e){} bad('p'); setTimeout(() => { if (live()) meetPeer(run, live, good, () => MEET.up.delete('p')); }, 6000); }, wait = setTimeout(again, 12000);
+  try { ws = new WebSocket(CO_MEET + '/peerjs?key=peerjs&id=' + MEET.id + '&token=' + MEET.token + '&version=1.5.5'); } catch (e){ again(); return; } MEET.ws = ws;
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err){ return; } if (!live()) return;
+    if (m.type === 'OPEN'){ clearTimeout(wait); clearInterval(MEET.beat); MEET.beat = setInterval(() => { if (ws.readyState === 1) ws.send('{"type":"HEARTBEAT"}'); }, 5000); good('p'); } else if (m.type === 'ID-TAKEN' || m.type === 'ERROR') again(); else if (m.type === 'EXPIRE') COOP.expired = true; else meetHear(m, 'p'); };
+  ws.onclose = ws.onerror = again;
+}
+async function meetLine(at, live, good, bad){
+  const topic = meetTopic(MEET.id), aad = utf.encode(topic), key = ROUND.key; let dec = Promise.resolve(); if (!live()) return;
+  try {
+    const line = await mqttOpen(RND_AT[at], topic, body => { dec = dec.then(async () => { try { const m = JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(0, 12), additionalData: aad }, key, body.slice(12)))); if (live()) meetHear(m, 'x' + at); } catch (e){} }); }, () => { MEET.lines[at] = null; MEET.up.delete('x' + at); setTimeout(() => { if (live()) meetLine(at, live, good, () => {}); }, 3000); });
+    if (!live()){ line.close(); return; } MEET.lines[at] = line; good('x' + at);
+  } catch (e){ bad('x' + at); setTimeout(() => { if (live()) meetLine(at, live, good, () => {}); }, 9000); }
+}
+function meetHear(m, by){
+  if (!m || !m.payload || !/^(OFFER|ANSWER|CANDIDATE)$/.test(m.type) || typeof m.src !== 'string') return; const n = m.payload.n; if (n){ if (MEET.seen.has(n)) return; MEET.seen.add(n); if (MEET.seen.size > 900) MEET.seen.clear(); }
+  if (m.type === 'OFFER' && COOP.host) meetSend({ type: 'ANSWER', dst: m.src, payload: { type: 'heard', connectionId: m.payload.connectionId, by } });
+  if (m.payload.type === 'heard'){ if (!COOP.heard){ COOP.heard = true; COOP.trace.push('heard ' + String(m.payload.by).slice(0, 3) + '>' + by); } return; }
+  coSignal(m).catch(err => console.warn('meeting:', err && err.message));
+}
+function meetSend(m){
+  m.src = MEET.id; m.payload.n = coDraw(8); const text = JSON.stringify(m); if (MEET.ws && MEET.ws.readyState === 1) MEET.ws.send(text);
+  if (MEET.lines.some(Boolean)){ const topic = meetTopic(m.dst), key = ROUND.key, iv = crypto.getRandomValues(new Uint8Array(12)); crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: utf.encode(topic) }, key, utf.encode(text)).then(c => { const o = new Uint8Array(12 + c.byteLength); o.set(iv); o.set(new Uint8Array(c), 12); for (const l of MEET.lines) if (l) l.send(topic, o); }).catch(() => {}); }
+}
+function meetClose(){ MEET.run++; clearInterval(MEET.beat); const w = MEET.ws; MEET.ws = null; if (w) try { w.close(); } catch (e){} for (const l of MEET.lines.splice(0)) if (l) l.close(); MEET.up.clear(); }
+
+/* ---------------- a line to one other machine ---------------- */
+function coLink(peer, cid){
+  const pc = new RTCPeerConnection({ iceServers: CO_ICE }), L = { kinds: new Set(), theirs: new Set(), answered: false, peer, cid, pc, r: null, u: null, id: null, open: false, last: coNow(), born: coNow(), ice: [], parts: {}, pn: 0 };
+  pc.onicecandidate = e => { if (e.candidate && e.candidate.candidate) L.kinds.add(coKind(e.candidate.candidate)); if (e.candidate && e.candidate.candidate) meetSend({ type: 'CANDIDATE', dst: peer, payload: { type: 'data', connectionId: cid, candidate: { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex } } }); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') coLost(L, 'blocked'); };
+  L.take = ch => {
+    L[ch.label === 'u' ? 'u' : 'r'] = ch;
+    ch.onopen = () => { if (!L.open && L.r && L.u && L.r.readyState === 'open' && L.u.readyState === 'open'){ L.open = true; L.last = coNow(); if (!COOP.host) coPick(L); } };
+    ch.onmessage = e => { L.last = coNow(); try { coHear(L, e.data); } catch (err){ console.error('together:', err); } };
+    ch.onclose = () => coLost(L);
+    if (ch.readyState === 'open') ch.onopen();        // some browsers hand it over already open and say no more about it
+  };
+  pc.ondatachannel = e => L.take(e.channel);
+  COOP.links.set(cid, L); return L;
+}
+const coKind = c => /\.local /.test(c) ? 'mdns' : (/ typ (\w+)/.exec(c) || [0, '?'])[1];
+/* one bad address must not spoil the others, and none that arrives early may be lost */
+async function coIce(L, c){ if (c.candidate) L.theirs.add(coKind(c.candidate)); if (!L.ready){ L.ice.push(c); return; } try { await L.pc.addIceCandidate(c); } catch (e){} }
+async function coDescribed(L){ L.ready = true; while (L.ice.length) await coIce(L, L.ice.shift()); }
+async function coSignal(m){
+  const p = m.payload || {}, cid = String(p.connectionId || '');
+  if (p.type === 'round'){ if (m.type === 'OFFER'){ if (COOP.host) roundHost(m.src, cid, p); } else if (ROUND.wait) ROUND.wait(cid, !p.no); return; }
+  if (m.type === 'OFFER'){
+    if (!COOP.host || COOP.links.size > 7 || COOP.links.has(cid)) return;
+    const L = coLink(m.src, cid); await L.pc.setRemoteDescription(p.sdp); await coDescribed(L);
+    await L.pc.setLocalDescription(await L.pc.createAnswer()); meetSend({ type: 'ANSWER', dst: m.src, payload: { type: 'data', connectionId: cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } }); return;
+  }
+  const L = COOP.links.get(cid); if (!L || L.peer !== m.src) return;
+  if (m.type === 'ANSWER'){ if (L.answered) return; L.answered = true; await L.pc.setRemoteDescription(p.sdp); await coDescribed(L); }
+  else if (p.candidate) await coIce(L, p.candidate);
+}
+const RND_TEST = /[?&]round=(ws:\/\/(?:localhost|127\.0\.0\.1):\d+)/.exec(location.search), RND_AT = RND_TEST ? [RND_TEST[1]] : /^ws:/.test(CO_MEET) ? [] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
+const utf = new TextEncoder(), unutf = new TextDecoder();
+async function roundKey(code){
+  if (ROUND.code === code && ROUND.key) return ROUND; const base = await crypto.subtle.importKey('raw', utf.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf.encode('the light with three hearts'), iterations: 200000 }, base, 384));
+  ROUND.key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']); ROUND.topic = 'evawood1/' + Array.from(bits.slice(32), b => b.toString(16).padStart(2, '0')).join('') + '/'; ROUND.code = code; return ROUND;
+}
+const ROUND = { code: '', key: null, topic: '', wait: null };
+function mqttOpen(url, topic, hear, gone){
+  return new Promise((ok, no) => {
+    let ws, buf = new Uint8Array(0), up = false, beat = 0, dead = false; const str = t => { const b = utf.encode(t); return [b.length >> 8, b.length & 255, ...b]; }, len = n => { const o = []; do { let b = n % 128; n = Math.floor(n / 128); if (n) b |= 128; o.push(b); } while (n); return o; };
+    const end = why => { if (dead) return; dead = true; clearTimeout(wait); clearInterval(beat); try { ws.close(); } catch (e){} if (up) gone(); else no(new Error(why)); }, wait = setTimeout(() => end('slow'), 9000);
+    const line = { ws: null, send(t, body){ if (dead || ws.readyState !== 1) return; const h = str(t), n = len(h.length + body.length), o = new Uint8Array(1 + n.length + h.length + body.length); o[0] = 0x30; o.set(n, 1); o.set(h, 1 + n.length); o.set(body, 1 + n.length + h.length); ws.send(o); }, get queued(){ return ws.bufferedAmount; }, close(){ up = false; dead = true; clearInterval(beat); clearTimeout(wait); try { ws.close(); } catch (e){} } };
+    try { ws = line.ws = new WebSocket(url, 'mqtt'); } catch (e){ dead = true; clearTimeout(wait); no(e); return; } ws.binaryType = 'arraybuffer';
+    ws.onopen = () => { const v = [...str('MQTT'), 4, 2, 0, 40, ...str('eva' + coDraw(14))]; ws.send(new Uint8Array([0x10, ...len(v.length), ...v])); }; ws.onerror = ws.onclose = () => end('shut');
+    ws.onmessage = e => {
+      const a = new Uint8Array(e.data), b = new Uint8Array(buf.length + a.length); b.set(buf); b.set(a, buf.length); buf = b;
+      while (buf.length > 1){
+        let n = 0, i = 1, k = 1, c; do { if (i >= buf.length) return; c = buf[i++]; n += (c & 127) * k; k *= 128; } while (c & 128); if (buf.length < i + n) return;
+        const type = buf[0] >> 4, body = buf.slice(i, i + n); buf = buf.slice(i + n);
+        if (type === 2){ if (body[1]){ end('refused'); return; } const v = [0, 1, ...str(topic), 0]; ws.send(new Uint8Array([0x82, ...len(v.length), ...v])); }
+        else if (type === 9 && body[2] === 0x80){ end('refused'); return; }
+        else if (type === 9){ up = true; clearTimeout(wait); beat = setInterval(() => { if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0])); }, 20000); ok(line); }
+        else if (type === 3){ const tl = body[0] << 8 | body[1]; hear(body.slice(2 + tl)); }
+      }
+    };
+  });
+}
+/* the same two channels a direct line has, made out of an exchange: one that repeats itself until it was heard, and in order, and one that only ever says the latest thing */
+async function roundLink(peer, cid, at, g, side){
+  await roundKey(COOP.code); const inT = ROUND.topic + g + (side === 'up' ? '/dn' : '/up'), outT = ROUND.topic + g + '/' + side, key = ROUND.key, aad = utf.encode(inT), aadOut = utf.encode(outT);
+  const L = { peer, cid, round: true, id: null, open: false, last: coNow(), ice: [], parts: {}, pn: 0, kinds: new Set(), theirs: new Set() }, out = new Map(), early = new Map(), quick = new Map(); let sn = 0, rn = 0, seq = 0, seen = 0, qn = 0, ackDue = false, enc = Promise.resolve(), dec = Promise.resolve(), timer = 0, shut = false;
+  const hear = m => {
+    if (shut || m.q <= seen) return; seen = m.q; L.last = coNow(); for (const n of [...out.keys()]) if (n <= m.a) out.delete(n);
+    for (const [n, t] of m.r){ ackDue = true; if (n > rn) early.set(n, t); } const say = t => { try { coHear(L, t); } catch (e){ console.error('together:', e); } };
+    while (early.has(rn + 1)){ const t = early.get(++rn); early.delete(rn); say(t); } for (const t of m.u) say(t);
+  };
+  const line = await mqttOpen(RND_AT[at], inT, body => { dec = dec.then(async () => { try { hear(JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(0, 12), additionalData: aad }, key, body.slice(12))))); } catch (e){} }); }, () => coLost(L));
+  const flush = () => {
+    if (shut) return; const now = coNow(), again = []; let size = 0; for (const [n, q] of out) if (now - q.at > 1600 && size < 40000){ q.at = now; again.push([n, q.t]); size += q.t.length; }
+    const u = [...quick.values()]; quick.clear(); if (!again.length && !u.length && !ackDue) return; ackDue = false; const text = utf.encode(JSON.stringify({ q: ++seq, a: rn, r: again, u }));
+    enc = enc.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aadOut }, key, text)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); line.send(outT, o); }).catch(() => {});
+  };
+  const chan = send => ({ get readyState(){ return shut ? 'closed' : 'open'; }, get bufferedAmount(){ return line.queued; }, send });
+  L.r = chan(t => { out.set(++sn, { t, at: 0 }); }); L.u = chan(t => { const k = t.slice(0, 7); quick.set(k === '{"k":"p' ? k + t.slice(-14) : ++qn, t); while (quick.size > 6) quick.delete(quick.keys().next().value); });
+  L.pc = { close(){ if (shut) return; flush(); shut = true; clearInterval(timer); setTimeout(() => line.close(), 400); } }; timer = setInterval(flush, 120);
+  COOP.links.set(cid, L); return L;
+}
+async function roundHost(src, cid, p){
+  const say = no => meetSend({ type: 'ANSWER', dst: src, payload: { type: 'round', connectionId: cid, no } });
+  if (COOP.links.size > 7 || COOP.links.has(cid) || !RND_AT[p.at] || !/^[a-z0-9]{8}$/.test(p.g)) return;
+  try { const L = await roundLink(src, cid, p.at, p.g, 'dn'); L.open = true; say(0); } catch (e){ say(1); }
+}
+function coSend(L, m, fast){
+  const s = JSON.stringify(m);
+  if (fast){ if (L.u && L.u.readyState === 'open' && L.u.bufferedAmount < 48000 && s.length < 14000) L.u.send(s); return; }
+  if (!L.r || L.r.readyState !== 'open') return;
+  if (s.length < 12000){ L.r.send(s); return; }
+  const id = ++L.pn, n = Math.ceil(s.length / 11000); for (let i = 0; i < n; i++) L.r.send(JSON.stringify({ k: 'part', id, i, n, d: btoa(unescape(encodeURIComponent(s.slice(i * 11000, i * 11000 + 11000)))) }));
+}
+async function coRoads(run, me){
+  const host = CO_ROOM + COOP.code, live = () => COOP.run === run && COOP.state === 'calling', wait = (ms, done) => new Promise(ok => { const t0 = coNow(), h = setInterval(() => { if (!live() || done() || coNow() - t0 > ms){ clearInterval(h); ok(); } }, 80); }), tell = t => { if (!COOP.back && live()){ COOP.note = t; coPanel(); } };
+  const nobody = () => COOP.expired && !MEET.lines.some(Boolean);
+  // knock until somebody answers; a girl who has just come back to her screen gets a second and a third chance
+  for (let k = 0; k < 4 && live() && !COOP.picked && !COOP.blocked && !nobody(); k++){
+    const cid = me + '-' + k; let L = null; if (k && COOP.heard) break;
+    try { L = coLink(host, cid); L.take(L.pc.createDataChannel('r')); L.take(L.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 })); await L.pc.setLocalDescription(await L.pc.createOffer()); } catch (e){ COOP.trace.push('no direct'); }
+    MEET.knock = () => { if (live() && !COOP.heard) meetSend({ type: 'OFFER', dst: host, payload: L && L.pc.localDescription ? { type: 'data', connectionId: cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } : { type: 'knock', connectionId: cid } }); }; MEET.knock();
+    await wait(4500, () => COOP.picked || COOP.heard || nobody()); if (COOP.heard && !COOP.picked){ tell('Found it! Connecting\u2026'); if (L && !COOP.longWay) await wait(4500, () => COOP.picked || COOP.blocked); }
+    if (!COOP.picked && COOP.heard) COOP.trace.push('direct ' + (L ? [...L.kinds].join('+') + '/' + [...L.theirs].join('+') + (L.answered ? '' : ' unanswered') : '-')); if (!COOP.heard) tell('The game has not answered yet. Is \u201cPlay on the TV\u201d showing? Trying again\u2026'); if (COOP.heard) break;
+  }
+  if (!COOP.heard && !COOP.picked){ COOP.trace.push('silence, up ' + [...MEET.up].join('+')); if (live()) coopFail(nobody() ? 'nobody' : 'asleep'); return; }
+  // several exchanges at once, each with a small head start on the next: the first that works is taken
+  if (live() && !COOP.picked && globalThis.crypto && crypto.subtle){
+    const waits = new Map(); ROUND.wait = (c, ok) => { if (waits.has(c)) waits.set(c, ok ? 1 : 2); }; tell('The direct way is blocked. Trying another way\u2026 (up to half a minute)');
+    await Promise.all(RND_AT.map(async (_, at) => {
+      const cid = me + '-r' + at, g = coDraw(8).toLowerCase(), t0 = coNow(), took = () => Math.round((coNow() - t0) / 100) / 10 + 's'; let L; await wait(at * 2500, () => COOP.picked); if (!live() || COOP.picked) return;
+      try { L = await roundLink(host, cid, at, g, 'up'); } catch (e){ COOP.trace.push('round ' + at + ' ' + e.message + ' ' + took()); return; } const up = took();
+      if (live() && !COOP.picked){ waits.set(cid, 0); meetSend({ type: 'OFFER', dst: host, payload: { type: 'round', connectionId: cid, at, g } }); await wait(14000, () => waits.get(cid) || COOP.picked); }
+      if (waits.get(cid) === 1 && live() && !COOP.picked){ L.open = true; L.last = coNow(); COOP.longWay = true; coPick(L); return; }
+      if (!COOP.picked) COOP.trace.push('round ' + at + ' up ' + up + (waits.get(cid) ? ' refused' : ' no answer')); COOP.links.delete(cid); L.pc.close();
+    })); ROUND.wait = null;
+  }
+  if (live() && !COOP.picked) coopFail('path');
+}
+const TICON = {
+  sword: '<path d="M37 5 L43 5 L43 11 L20 33 L15 28 Z" fill="currentColor"/><path d="M11 27 L21 37 M16 32 L7 41" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  roll: '<path d="M38 24 A14 14 0 1 1 30 11.4" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M27 3 L39 12 L25 19 Z" fill="currentColor"/>',
+  shield: '<path d="M24 5 C30 9 36 10 41 10 C41 26 36 37 24 44 C12 37 7 26 7 10 C12 10 18 9 24 5 Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M24 13 V34 M15 21 H33" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>',
+  bow: '<path d="M17 5 C40 13 40 35 17 43" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/><path d="M17 5 V43" stroke="currentColor" stroke-width="1.8"/><path d="M5 24 H42 M42 24 L34 19 M42 24 L34 29 M5 24 L10 20 M5 24 L10 28" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/>',
+  lock: '<circle cx="24" cy="24" r="12" fill="none" stroke="currentColor" stroke-width="3.6"/><path d="M24 4 V14 M24 34 V44 M4 24 H14 M34 24 H44" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><circle cx="24" cy="24" r="2.6" fill="currentColor"/>',
+  eat: '<path d="M8 24 H40 C40 36 33 42 24 42 C15 42 8 36 8 24 Z" fill="currentColor"/><path d="M17 17 q3 -4 0 -9 M24 17 q3 -4 0 -9 M31 17 q3 -4 0 -9" stroke="currentColor" stroke-width="2.8" fill="none" stroke-linecap="round"/>',
+  star: '<path d="M24 4 L29 18 L44 19 L32 28 L36 43 L24 34 L12 43 L16 28 L4 19 L19 18 Z" fill="currentColor"/>',
+  swap: '<path d="M8 17 H36 M28 8 L37 17 L28 26 M40 33 H12 M20 24 L11 33 L20 42" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  creep: '<path d="M5 24 C13 12 35 12 43 24 C35 36 13 36 5 24 Z" fill="none" stroke="currentColor" stroke-width="3.6"/><circle cx="24" cy="24" r="5" fill="currentColor"/><path d="M9 41 L39 7" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>',
+  call: '<path d="M24 6 C16 6 13 12 13 19 C13 28 10 31 7 35 H41 C38 31 35 28 35 19 C35 12 32 6 24 6 Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><path d="M19 40 q5 5 10 0" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>',
+  bag: '<path d="M10 18 H38 L41 42 H7 Z" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><path d="M16 22 V14 A8 8 0 0 1 32 14 V22" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/>',
+  jump: '<path d="M24 5 L38 21 H30 V33 H18 V21 H10 Z" fill="currentColor"/><path d="M10 42 H38" stroke="currentColor" stroke-width="4.4" stroke-linecap="round"/>',
+  face: '<circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="3.8"/><path d="M15 28 C18 35 30 35 33 28" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/><circle cx="17.5" cy="19.5" r="2.7" fill="currentColor"/><circle cx="30.5" cy="19.5" r="2.7" fill="currentColor"/>',
+  song: '<path d="M19 36 V11 L39 7 V32" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linejoin="round"/><ellipse cx="13.5" cy="36.5" rx="6" ry="4.6" fill="currentColor"/><ellipse cx="33.5" cy="32.5" rx="6" ry="4.6" fill="currentColor"/>',
+  pause: '<path d="M16 9 V39 M32 9 V39" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>',
+};
+/* PITCH-BEGIN */
+/* the note in a slice of sound, in Hz, or 0 when there is none to be sure of (the YIN method) */
+function pitchOf(buf, sr){
+  let step = sr > 30000 ? 2 : 1; const n = Math.floor(buf.length / step), rate = sr / step, x = new Float32Array(n); let rms = 0;
+  for (let i = 0; i < n; i++){ x[i] = step === 2 ? (buf[2 * i] + buf[2 * i + 1]) / 2 : buf[i]; rms += x[i] * x[i]; }
+  if (Math.sqrt(rms / n) < 0.008) return 0;
+  const lo = Math.floor(rate / 1100), hi = Math.min(Math.ceil(rate / 110), n >> 1), W = n - hi - 1, d = new Float32Array(hi + 2); let sum = 0, best = 0; d[0] = 1;
+  for (let t = 1; t <= hi + 1; t++){ let s = 0; for (let j = 0; j < W; j++){ const q = x[j] - x[j + t]; s += q * q; } sum += s; d[t] = sum ? s * t / sum : 1; }
+  for (let t = lo; t <= hi; t++) if (d[t] < 0.16){ while (t < hi && d[t + 1] < d[t]) t++; best = t; break; }
+  if (!best) return 0;
+  const a = d[best - 1], b = d[best], c = d[best + 1], den = a - 2 * b + c; return rate / (best + (den ? clamp9(0.5 * (a - c) / den, -1, 1) : 0));
+}
+const clamp9 = (v, a, b) => v < a ? a : v > b ? b : v;
+/* PITCH-END */
+
+/* ---------------- singing into the phone ---------------- */
+let ear = null, earRun = 0;
+for (const s of ['Do', 'Re', 'Mi', 'Fa', 'So', 'La', 'Ti', 'Do']){ const e = document.createElement('span'); e.textContent = s; $id('steps').appendChild(e); }
+function earOff(){ earRun++; if (!ear) return; clearInterval(ear.beat); for (const t of ear.stream.getTracks()) t.stop(); ear.ac.close().catch(() => {}); ear = null; $id('mic').classList.remove('on'); $id('mic').textContent = '\ud83c\udfa4 Sing into this phone'; }
+function earOn(){
+  if (ear){ earOff(); return; }
+  const run = ++earRun, ac = new (window.AudioContext || window.webkitAudioContext)(), no = () => { ac.close().catch(() => {}); if (run === earRun) $id('mic').textContent = 'No microphone. Allow it, then tap again.'; };
+  if (ac.resume) ac.resume().catch(() => {});
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ no(); return; }
+  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } }).then(stream => {
+    if (run !== earRun){ for (const t of stream.getTracks()) t.stop(); ac.close().catch(() => {}); return; }
+    const an = ac.createAnalyser(); an.fftSize = 2048; ac.createMediaStreamSource(stream).connect(an); const buf = new Float32Array(2048); let last = coNow();
+    ear = { ac, stream, beat: setInterval(() => { const now = coNow(), d = Math.min(0.12, (now - last) / 1000); last = now; an.getFloatTimeDomainData(buf); say({ t: 'pitch', f: Math.round(pitchOf(buf, ac.sampleRate) * 10) / 10, d: Math.round(d * 1000) / 1000 }, true); }, 60) };
+    $id('mic').classList.add('on'); $id('mic').textContent = 'Listening\u2026 tap to stop';
+  }).catch(no);
+}
+$id('mic').addEventListener('click', earOn);
+
+/* ---------------- joining the game ---------------- */
+let line = null, state = null, lastSig = '', wanted = '', retry = 0, lost = false;
+const note = t => { $id('note').textContent = t; };
+function coPanel(){ note(COOP.note); if (!$id('play').classList.contains('hidden')) status(); }
+function status(){ const s = $id('status'); if (line){ s.textContent = COOP.longWay ? 'Connected the slow way. Same Wi-Fi as the computer?' : 'Connected'; s.className = COOP.longWay ? 'bad' : ''; } else { s.textContent = 'Lost the game. Trying again\u2026'; s.className = 'bad'; } }
+function connect(code){
+  code = coCode(code); if (code.length < 6){ note('The code has six letters and numbers.'); return; }
+  if (COOP.state === 'calling') return; clearTimeout(retry); drop(); wanted = code; COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = 'Looking for the game\u2026'; COOP.longWay = false; $id('detail').textContent = ''; coPanel();
+  try { history.replaceState(null, '', '#' + code); } catch (e){}
+  const id = CO_ROOM + code + '-' + coDraw(8).toLowerCase(); COOP.run++; COOP.picked = null; COOP.heard = COOP.blocked = COOP.expired = false; COOP.trace = [];
+  meetOpen(id, () => coRoads(COOP.run, id).catch(e => { console.warn('pad:', e); coopFail('path'); }), () => coopFail('net'));
+}
+const WHY = { net: 'No connection. Is this phone online?', asleep: 'No game answers to that code. Is \u201cPlay on the TV\u201d showing on the computer, with the same code?', nobody: 'No game answers to that code. Check the letters.', path: 'The computer answered, but no way through worked. Put the phone on the same Wi-Fi as the computer and try again.', old: 'The game and this controller are different versions. Reload the page on both.' };
+function coopFail(why){
+  if (COOP.state !== 'calling') return; COOP.state = ''; drop(); note(WHY[why] || WHY.path); $id('detail').textContent = why === 'path' || why === 'asleep' ? COOP.trace.join(' \u00b7 ') : '';
+  if (lost) retry = setTimeout(() => connect(wanted), 3000);
+}
+function drop(){ meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } line = null; }
+function coPick(L){
+  if (COOP.picked || COOP.state !== 'calling'){ setTimeout(() => coLost(L), 0); return; }
+  COOP.picked = L; line = L; COOP.state = 'on'; lost = false; L.last = coNow(); coSend(L, { k: 'rc', t: 'hi', v: PAD_V });
+  $id('join').classList.add('hidden'); $id('play').classList.remove('hidden'); lastSig = ''; state = null; status(); awake(); waiting();
+}
+/* until the game has answered */
+function waiting(){ wasMenu = true; $id('menu').classList.remove('hidden'); $id('talk').classList.add('hidden'); $id('bar').classList.add('hidden'); $id('list').innerHTML = '<p id="empty">Waiting for the game\u2026</p>'; }
+function coLost(L){
+  if (L === line) earOff();
+  if (!COOP.links.has(L.cid)) return; COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){}
+  if (L === line){ line = null; lost = true; letGo(); COOP.state = ''; status(); clearTimeout(retry); retry = setTimeout(() => connect(wanted), 1200); }
+}
+function coHear(L, raw){
+  let m = coRead(raw);
+  if (m.k === 'part'){ const q = L.parts[m.id] || (L.parts[m.id] = []); q[m.i] = decodeURIComponent(escape(atob(m.d))); if (q.filter(x => x !== undefined).length < m.n) return; delete L.parts[m.id]; m = coRead(q.join('')); }
+  if (L !== line || m.k !== 'rc') return;
+  if (m.t === 'old'){ lost = false; drop(); COOP.state = ''; $id('play').classList.add('hidden'); $id('join').classList.remove('hidden'); note(WHY.old); return; }
+  if (m.t === 'st') show(m);
+}
+const say = (m, fast) => { if (line) coSend(line, Object.assign({ k: 'rc' }, m), fast); };
+setInterval(() => {
+  const now = coNow();
+  for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); if (now - L.last > (L.open ? 10000 : 25000)) coLost(L); }
+  if (COOP.state === 'calling' && now - COOP.callT > 75000) coopFail(COOP.heard ? 'path' : 'asleep');
+}, 1000);
+
+/* keep the screen lit while playing */
+let lock = null;
+function awake(){ if (line && !document.hidden && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { lock = l; }).catch(() => {}); }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden){ letGo(); earOff(); return; }
+  awake(); if (line) line.last = coNow() - 4000; else if (wanted && lost) connect(wanted);
+});
+
+/* ---------------- the stick and the looking ---------------- */
+const stick = { id: null, x0: 0, y0: 0, x: 0, y: 0, run: false }, lookers = new Map();
+const size = () => Math.min(84, Math.max(46, Math.min(innerWidth, innerHeight) * 0.17));
+function stickNow(){
+  if (stick.id === null) return { x: 0, y: 0 };
+  const R = size(); return { x: (stick.x - stick.x0) / R, y: (stick.y - stick.y0) / R };
+}
+let still = 0;
+function sendStick(){ const v = stickNow(); say({ t: 's', x: Math.round(v.x * 100) / 100, y: Math.round(v.y * 100) / 100 }, true); }
+function drawStick(){
+  const on = stick.id !== null; $id('ring').classList.toggle('hidden', !on); $id('nub').classList.toggle('hidden', !on); if (!on) return;
+  const R = size(), v = stickNow(), d = Math.hypot(v.x, v.y), k = d > 1.5 ? 1.5 / d : 1; stick.run = d > (stick.run ? 1.3 : 1.5);
+  const ring = $id('ring'), nub = $id('nub'); ring.style.left = stick.x0 + 'px'; ring.style.top = stick.y0 + 'px'; ring.classList.toggle('run', stick.run); nub.style.left = stick.x0 + v.x * k * R + 'px'; nub.style.top = stick.y0 + v.y * k * R + 'px';
+}
+setInterval(() => { if (!line) return; if (stick.id !== null){ sendStick(); still = 0; } else if (still < 3){ sendStick(); still++; } }, 90);
+$id('zone').addEventListener('pointerdown', e => {
+  e.preventDefault(); if (stick.id !== null) return; const R = size();
+  Object.assign(stick, { id: e.pointerId, x0: Math.max(e.clientX, R * 0.8), y0: Math.min(e.clientY, innerHeight - R * 0.8), x: e.clientX, y: e.clientY, run: false }); $id('hint').classList.add('hidden'); drawStick(); sendStick();
+});
+$id('look').addEventListener('pointerdown', e => { e.preventDefault(); lookers.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+let lx = 0, ly = 0;
+addEventListener('pointermove', e => {
+  if (e.pointerId === stick.id){ stick.x = e.clientX; stick.y = e.clientY; drawStick(); return; }
+  const q = lookers.get(e.pointerId); if (!q) return;
+  if (lookers.size === 2){
+    const o = [...lookers.entries()].find(([id]) => id !== e.pointerId)[1], d0 = Math.hypot(q.x - o.x, q.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y);
+    say({ t: 'zoom', d: -(d1 - d0) * 0.025 }, true);
+  } else { lx += e.clientX - q.x; ly += e.clientY - q.y; }
+  q.x = e.clientX; q.y = e.clientY;
+});
+setInterval(() => { if (!lx && !ly) return; say({ t: 'look', dx: Math.round(lx * 1.3), dy: Math.round(ly * 1.3) }, true); lx = ly = 0; }, 50);
+const lift = e => { if (e.pointerId === stick.id){ stick.id = null; drawStick(); sendStick(); still = 0; } lookers.delete(e.pointerId); };
+addEventListener('pointerup', lift); addEventListener('pointercancel', lift);
+
+/* ---------------- the buttons ---------------- */
+const held = new Set();
+function letGo(){ stick.id = null; drawStick(); lookers.clear(); for (const c of held) say({ t: 'u', c }); held.clear(); for (const b of document.querySelectorAll('.down')) b.classList.remove('down'); }
+function hold(b, code){
+  const up = () => { b.classList.remove('down'); if (held.delete(code)) say({ t: 'u', c: code }); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('down'); held.add(code); say({ t: 'd', c: code }); try { b.setPointerCapture(e.pointerId); } catch (err){} if (navigator.vibrate) navigator.vibrate(12); });
+  let from = null;      // the strike, shield and bow buttons also turn the view, as on the touch screen
+  if (code === 'KeyZ' || code === 'KeyK' || code === 'KeyR'){ b.addEventListener('pointerdown', e => { from = { id: e.pointerId, x: e.clientX, y: e.clientY }; }); b.addEventListener('pointermove', e => { if (from && e.pointerId === from.id){ lx += e.clientX - from.x; ly += e.clientY - from.y; from.x = e.clientX; from.y = e.clientY; } }); }
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { from = null; up(); });
+}
+for (const [id, ic, code, name] of [['tAtk', 'sword', 'KeyZ', 'Strike'], ['tJump', 'jump', 'Space', 'Jump'], ['tEmo', 'face', 'KeyT', 'Dance, sit, wave'], ['tRoll', 'roll', 'KeyX', 'Dodge'], ['tShield', 'shield', 'KeyK', 'Shield'], ['tBow', 'bow', 'KeyR', 'Bow'],
+  ['tLock', 'lock', 'KeyF', 'Lock on'], ['tEat', 'eat', 'KeyG', 'Eat'], ['tStar', 'star', 'KeyQ', 'Starlight'], ['tSwap', 'swap', 'swap', 'Change weapon'], ['tBell', 'song', 'KeyJ', 'Ring the songbell'], ['tCreep', 'creep', 'KeyV', 'Creep'], ['tCall', 'call', 'KeyB', 'Call'], ['tBag', 'bag', 'KeyI', 'Inventory'], ['tPause', 'pause', 'KeyP', 'Pause'], ['tUse', '', 'KeyE', 'Use']]){
+  const b = document.createElement('button'); b.id = id; b.className = 'tb hidden'; b.setAttribute('aria-label', name); b.innerHTML = ic ? '<svg viewBox="0 0 48 48">' + TICON[ic] + '</svg><i></i>' : '<span></span>'; hold(b, code); $id('keys').appendChild(b);
+}
+const bar = (label, code) => { const b = document.createElement('button'); b.textContent = label; b.dataset.code = code; hold(b, code); $id('bar').appendChild(b); };
+bar('Back', 'Escape'); bar('OK', 'KeyE'); bar('Inventory', 'KeyI');
+/* a button on the computer's screen, shown here: a tap (not a scroll) presses it there */
+function mirror(to, btns){
+  to.textContent = '';
+  btns.forEach(([label, sub, off], i) => {
+    const b = document.createElement('button'); b.textContent = label; if (sub){ const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); } if (off) b.classList.add('off');
+    let at = null; b.addEventListener('pointerdown', e => { e.stopPropagation(); at = { x: e.clientX, y: e.clientY }; b.classList.add('down'); });
+    b.addEventListener('pointerup', e => { b.classList.remove('down'); if (at && Math.hypot(e.clientX - at.x, e.clientY - at.y) < 14){ say({ t: 'b', i, l: label }); if (navigator.vibrate) navigator.vibrate(12); } at = null; });
+    b.addEventListener('pointercancel', () => { at = null; b.classList.remove('down'); });
+    to.appendChild(b);
+  });
+}
+let wasMenu = false;
+function show(st){
+  state = st; status(); $id('bar').classList.remove('hidden');
+  const menu = !!st.menu; if (menu !== wasMenu){ wasMenu = menu; letGo(); $id('menu').classList.toggle('hidden', !menu); }
+  for (const b of $id('keys').children){ const on = !menu && (b.id === 'tPause' || (st.show || []).includes(b.id)); b.classList.toggle('hidden', !on); if (!on) b.classList.remove('down'); }
+  $id('tLock').classList.toggle('on', !!st.lock); $id('tCreep').classList.toggle('on', !!st.creep);
+  if ($id('tBow').lastChild.tagName === 'I') $id('tBow').lastChild.textContent = st.arrows || 0;
+  const use = $id('tUse'); use.firstChild.textContent = st.sign || 'Use';
+  $id('sing').classList.toggle('hidden', !st.sing); if (!st.sing) earOff(); else for (let i = 0; i < 8; i++){ const e = $id('steps').children[i]; e.classList.toggle('done', i < st.sing.got); e.classList.toggle('now', i === st.sing.got); }
+  const sig = JSON.stringify([menu, st.talk, st.btns, st.s]); if (sig === lastSig) return; lastSig = sig;
+  const btns = st.btns || [];
+  $id('talk').classList.toggle('hidden', !st.talk); if (st.talk){ $id('talk').firstChild.textContent = st.talk[0]; $id('talk').lastChild.textContent = st.talk[1]; }
+  if (menu){ mirror($id('list'), btns); if (!btns.length){ const p = document.createElement('p'); p.id = 'empty'; p.textContent = 'Look at the TV. Tap OK to go on.'; $id('list').appendChild(p); } $id('strip').textContent = ''; }
+  else { $id('list').textContent = ''; mirror($id('strip'), btns); }
+  for (const b of $id('bar').children) b.classList.toggle('hidden', b.dataset.code === 'KeyI' && !(st.s === 'play' && !st.talk));
+}
+
+/* ---------------- the start ---------------- */
+const field = $id('code');
+field.addEventListener('input', () => { const c = coCode(field.value); field.value = c.length > 3 ? coShow(c) : c; });
+field.addEventListener('keydown', e => { if (e.key === 'Enter'){ field.blur(); connect(field.value); } });
+$id('go').addEventListener('click', () => { field.blur(); connect(field.value); });
+for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+function fromLink(){ const c = coCode(location.hash.slice(1)); if (c.length === 6){ field.value = coShow(c); lost = false; if (c !== wanted || !line){ COOP.state = ''; connect(c); } } }
+addEventListener('hashchange', fromLink); fromLink();
+</script>
+</body>
+</html>

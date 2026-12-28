@@ -73,7 +73,8 @@ Open `index.html` in any web browser (double-click it).
 GitHub Pages can serve it: in this repository open **Settings → Pages**, choose **Deploy from a branch**, then the
 branch and the `/docs` folder. The game is then at <https://alevant1905.github.io/the-legend-of-vilda/>.
 
-After changing `index.html`, run `python3 tools/make_shared_page.py` to bring that copy up to date.
+After changing `index.html`, run `python3 tools/make_shared_page.py` to bring that copy up to date. It also builds the phone controller, `docs/pad.html`,
+from `tools/pad.html` and the connection code in the game.
 
 iPhones and iPads need a web address like this one, because they do not run a downloaded game file. Open it in
 Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an icon and the whole screen.
@@ -101,6 +102,23 @@ hero. Choose **Emy, Vilda or Athena**, then change her skin, hair colour and sty
 also **upload a photo** to use as the hero's face; it stays on your device and is not kept. Your look is saved on this
 device (localStorage) and re-used next time.
 
+## On the TV, with a phone as the controller
+
+The game runs on a computer, the computer casts it to the television, and an iPhone is the controller.
+
+1. On a computer on the same Wi-Fi as the TV, open the game in Chrome.
+2. In Chrome's **⋮** menu choose **Cast** (newer versions keep it under **Cast, save, and share**), and pick the TV.
+3. In the game press **Play on the TV** on the first screen, or **U** at any time.
+4. Point the iPhone's camera at the square and tap the link. (Or open `pad.html` next to the game and type the code.)
+
+On the phone, slide on the left to walk (further to run), slide on the right to look around, and use the buttons for the
+rest. Whenever the game asks something (menus, riddles, the bag, the story), the words and the choices appear on the phone.
+The phone stays with the game until the page is closed; if it sleeps, it finds its way back by itself.
+
+Casting adds a short delay between the thumb and the picture. For the sharpest and quickest picture, connect the computer
+to the TV with an HDMI cable instead; the phone works the same way. A Chromecast cannot be sent this game from the phone
+alone: the computer is what draws the wood.
+
 ## Controls
 | Key | Action |
 |---|---|
@@ -117,6 +135,9 @@ device (localStorage) and re-used next time.
 | E / Enter | Gather, light, rest, cook, trade, ride, play, high five |
 | B | Call: Poochkin and your pony come, and sisters hear it |
 | N | Dog school: the number keys give Poochkin commands, E says "good boy" |
+| 7 8 9 0, at the water | Bait: worms, bread, shiny lure; skip a stone |
+| U | Play on the TV, with a phone as the controller |
+| J | Ring the Silver Songbell, once you have it |
 | T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
 | O | The camera: click takes the picture, F turns it round |
 | G | Eat the most sensible thing in the satchel |
@@ -176,8 +197,22 @@ device (localStorage) and re-used next time.
 - **The tree house** stands in a great oak east of the pond: a ladder, a spyglass, a bell the others can hear, and a tin with one
   cookie a day. Nothing can hurt her up there.
 - **The rope across the pond** starts at the tree house. Hold on to the far bank, or let go and try to land on the floating planks.
-- **Fishing** from the landing stage, the floating planks or the stump on the south bank. Wait until the float goes right under,
-  then reel, but not while the fish pulls. Five kinds live there, the oldest comes up only after dark, and all of them are let go.
+- **Fishing**, from anywhere along the shore, the landing stage or the planks. Pick a bait, press E, and a ring travels over the
+  water: press again when it is over one of the fish you can see swimming. When the float goes right under, press, then reel,
+  but not while the fish pulls. Roach like bread, perch like worms (by the planks), tench hide among the lily pads, the pike
+  lies by the reeds and only takes the shiny lure, and the old golden carp comes up after dark. All of them are let go again.
+- **Fisher Finn** sits at the west end of the pond with four tasks: a first fish; a roach, a perch and a tench; a pike; and the
+  golden carp. His fish book shows who likes what and how big the biggest was. The last task earns a golden rod. Playing
+  together, the sisters fill one fish book.
+- **Mushrooms**, twelve real kinds. Walk up to one, look underneath, at the stem and inside, smell it, see where it
+  grows, and then name it, with a photograph of the real thing beside you. Seven are good to eat once cooked, two are
+  poisonous and three are deadly. Eating a bad one makes her ill; a deadly one makes her faint, and she wakes beside
+  **Hazel the forager**, who sets three tasks and keeps the field guide. **In real life, never eat or taste a wild
+  mushroom**; some deadly ones look just like good ones.
+- **Elder Lark** asks for the scale, do re mi fa so la ti do. Sing it one note at a time, starting on any note, into the
+  computer's microphone or into the phone controller; she lights each step as you reach it. Or tap eight bells in order
+  from low to high. She gives the **Silver Songbell**: ring it (**J**) and hearts mend for everyone near, and creatures
+  stop to listen. The sound is only listened to on the device itself; nothing is recorded or sent anywhere.
 
 - **Dog school.** Ten commands in three lessons: sit, lie down, come, stay, shake a paw, speak, roll over, spin, take a bow, jump.
   Give a command, watch him, and praise him the very moment he does it. Praise at the right moment is worth a whole paw, late
@@ -188,8 +223,8 @@ device (localStorage) and re-used next time.
   whatever he does best, with a bow at the end. Biscuit, Snowball and Rocket are after the golden cup as well, and after every win
   they come back a little better. Playing together, the sisters take turns, and tricks they do one after the other count more.
 
-  Poochkin, the tree house, the rope and the fishing are in the sections `POOCHKIN` and `POOCHKIN'S SUMMER` of the code, the
-  school and the show in `THE GREAT DOG SHOW`: the commands are in `CMDS`, what the judge says in `JUDGE_SAYS`.
+  Poochkin, the tree house, the rope and the reeling are in the sections `POOCHKIN` and `POOCHKIN'S SUMMER` of the code, the
+  shore, the bait and Finn in `FISHER FINN AND THE POND` (`CHAPTERS`, `LIKES`, `SHAD`), the school and the show in `THE GREAT DOG SHOW`: the commands are in `CMDS`, what the judge says in `JUDGE_SAYS`.
 
 ## The riddle book
 Every keeper has a character, a voice and riddles of her or his own: forty-seven in all. A wrong answer is struck out and gets a
@@ -208,7 +243,7 @@ without one it is only written.
 ## Voices and where they come from
 | | |
 |---|---|
-| Keepers, talking animals, Tolla, Balo, Madam Truffle, the calls at dog school, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
+| Keepers, talking animals, Tolla, Balo, Madam Truffle, Fisher Finn, Hazel, Elder Lark, the calls at dog school, the story | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), recorded for this game, with a throat and a room of their own for each |
 | Wolves, elk, finches, the rumble in Balo's roar | U.S. Fish and Wildlife Service, public domain |
 | Moblins | [Boar growls](https://commons.wikimedia.org/wiki/File:Boar.Grwls%281%29.ogg) by GrWolf1129, CC BY-SA 4.0, shortened and changed in pitch |
 | Owl | [Strix aluco male](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga) by Vianney Bajart, CC BY-SA 4.0, shortened |
@@ -305,3 +340,23 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
 - Original WebAudio soundtrack (D dorian loop) + synthesized sound effects. Voices are MP3, played through the same mixer: placed by
   distance and direction, with an echo between the trees, and the music steps back while somebody speaks (`Vox`, `Speak`, `Beast`).
 - Value-noise-generated forest, hand-placed paths, clearings, pond and boss arena.
+
+## Mushroom photographs
+
+From Wikimedia Commons, resized for the game. Each link goes to the original and its licence. The facts on the cards
+were checked against the English Wikipedia article for each species.
+
+| Species | Photograph by | Licence |
+|---|---|---|
+| *Cantharellus cibarius* | [Strobilomyces](https://commons.wikimedia.org/wiki/File:Chanterelle_Cantharellus_cibarius.jpg) | CC BY-SA 3.0 |
+| *Omphalotus illudens* | [KeithMiklas](https://commons.wikimedia.org/wiki/File:Jack_o%27_Lantern_Mushroom_Fungus.png) | CC BY-SA 4.0 |
+| *Morchella americana* | [Alan Rockefeller](https://commons.wikimedia.org/wiki/File:Morchella_americana_closer.JPG) | CC BY-SA 4.0 |
+| *Gyromitra esculenta* | [Toffel](https://commons.wikimedia.org/wiki/File:Fr%C3%BChjahrslorchel.JPG) | CC BY-SA 3.0 |
+| *Calvatia gigantea* | [Sulfur](https://commons.wikimedia.org/wiki/File:Giant_Puffball.jpg) | CC BY-SA 3.0 |
+| *Amanita bisporigera* | [Dan Molter (shroomydan)](https://commons.wikimedia.org/wiki/File:Amanita_bisporigera_17932.jpg) | CC BY-SA 3.0 |
+| *Pleurotus ostreatus* | [Jean-Pol Grandmont](https://commons.wikimedia.org/wiki/File:Pleurotus_ostreatus_JPG7.jpg) | CC BY 3.0 |
+| *Boletus edulis* | [ReddishClover](https://commons.wikimedia.org/wiki/File:Boletus_edulis_IT.jpg) (cropped) | CC BY-SA 4.0 |
+| *Laetiporus sulphureus* | [Rror](https://commons.wikimedia.org/wiki/File:Laetiporus_sulphureus_big.jpg) | CC BY-SA 3.0 |
+| *Coprinus comatus* | [Bigredwine1](https://commons.wikimedia.org/wiki/File:Coprinus_comatus,_the_shaggy_ink_cap,_lawyer%27s_wig,_or_shaggy_mane_mushroom.jpg) | CC BY-SA 4.0 |
+| *Amanita muscaria* | [Kieran Roy Powell](https://commons.wikimedia.org/wiki/File:Amanita_muscaria_Aberystwyth_2023.jpg) | CC BY 4.0 |
+| *Galerina marginata* | [Alan Rockefeller](https://commons.wikimedia.org/wiki/File:Galerina_marginata_Point_Reyes.jpg) | CC BY-SA 4.0 |
