@@ -398,6 +398,7 @@ const SAFE = { l: 0, t: 0, r: 0, b: 0 };       // notch, rounded corners, home b
 let touchUI = LITE;                             // on-screen controls: on with the first touch, off with the first key or mouse click
 const K = (kb, tc) => touchUI || typeof RC !== 'undefined' && RC.links.size ? tc : kb;        // every sign names the control she is actually using
 const QL = LITE ? { lod: 13, grass: 18, shadowR: 22, scale: 1 } : { lod: 1e9, grass: 0, shadowR: 34, scale: 1.5 };
+const TVQ = { on: false, was: null };
 const glc = document.getElementById('gl');
 const huc = document.getElementById('hud');
 const hud = huc.getContext('2d');
@@ -419,9 +420,9 @@ function fitCanvas(){
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   VW = Math.max(320, innerWidth); VH = Math.max(240, innerHeight); fitZoom();
   if (navigator.standalone){ const p = document.getElementById('tall').offsetHeight; if (p > VH && p < VH + 80){ VH = p; document.documentElement.style.minHeight = document.body.style.minHeight = p + 'px'; } }
-  const gd = LITE ? Math.min(dpr, Math.sqrt(1.6e6 / (VW * VH))) : dpr;
+  const gd = LITE ? Math.min(dpr, Math.sqrt(1.6e6 / (VW * VH))) : TVQ.on ? Math.min(dpr, Math.sqrt(2.1e6 / (VW * VH))) : dpr, hd = TVQ.on ? Math.min(dpr, 1.5) : dpr;
   GLW = Math.round(VW * gd); GLH = Math.round(VH * gd);
-  const hw = Math.round(VW * dpr), hh = Math.round(VH * dpr);
+  const hw = Math.round(VW * hd), hh = Math.round(VH * hd);
   if (glc.width !== GLW || glc.height !== GLH){ glc.width = GLW; glc.height = GLH; }
   if (huc.width !== hw || huc.height !== hh){ huc.width = hw; huc.height = hh; }
   if (LITE && !QL.px){ let v = 0; try { v = +localStorage.getItem('vildaPx') || 0; } catch (e){} QL.px = v ? clamp(v, 0.3e6, 2.2e6) : Math.min(VW, VH) > 600 ? 1.05e6 : 0.75e6; }
@@ -429,7 +430,7 @@ function fitCanvas(){
   SAFE.l = parseFloat(cs.paddingLeft) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0; SAFE.t = parseFloat(cs.paddingTop) || 0; SAFE.b = parseFloat(cs.paddingBottom) || 0;
   glc.style.width = VW + 'px'; glc.style.height = VH + 'px';
   huc.style.width = VW + 'px'; huc.style.height = VH + 'px';
-  hud.setTransform(dpr, 0, 0, dpr, 0, 0);
+  hud.setTransform(hd, 0, 0, hd, 0, 0);
   gl.viewport(0, 0, GLW, GLH);
   if (window.onFit) window.onFit();
 }
@@ -2955,7 +2956,7 @@ function renderShadowPass(t, wx, wz, drawDyn){
   gl.useProgram(depthProg);
   gl.uniformMatrix4fv(dloc.uVP, false, shadowVP);
   gl.uniform1f(dloc.uTime, t);
-  gl.uniform1f(dloc.uWind, ENV.wind);
+  gl.uniform1f(dloc.uWind, ENV.wind * (TVQ.on ? 0.4 : 1));
   gl.uniformMatrix4fv(dloc.uModel, false, IDENT4);
   if (GL2){ gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D_ARRAY, MATS.leaf); gl.uniform1i(dloc.uLF, 13); } else {
   gl.activeTexture(gl.TEXTURE2);
@@ -3854,7 +3855,7 @@ function setEnvUniforms(){
   gl.uniform1f(loc.uSkyRot, ENV.skyRot);
   gl.uniform1f(loc.uWet, ENV.wet);
   gl.uniform1f(loc.uRain, ENV.rain);
-  gl.uniform1f(loc.uWind, ENV.wind);
+  gl.uniform1f(loc.uWind, ENV.wind * (TVQ.on ? 0.4 : 1));
   gl.uniform1f(loc.uPLN, ptN);
   gl.uniform4fv(loc.uPL, ptPos);
   gl.uniform3fv(loc.uPLC, ptCol);
@@ -13884,7 +13885,8 @@ function frame(now){
   // ?frames=N has been reached: keep the animation loop alive (so the last composited frame stays
   // on screen for the screenshot) but draw nothing more — an idle frame costs almost nothing.
   if (DBG_STOP){ last = now; requestAnimationFrame(frame); return; }
-  govern(now - last);
+  if (TVQ.on && now - last < 30){ requestAnimationFrame(frame); return; }
+  if (!TVQ.on) govern(now - last);
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); // clamp: clock jumps must never inflate timers
   last = now; camDt = dt;
   const t = now / 1000;
@@ -14335,7 +14337,7 @@ function syncTouch(){
   if (gameState !== 'title' || rcCount()){ $id('btnTog').classList.add('hidden'); $id('btnTv').classList.add('hidden'); }
   // title, pause, falling and winning get real buttons
   const st = (touchUI || rcCount()) && !shotMode && !invOpen && !COOP.panel && ['title', 'pause', 'over', 'win'].includes(gameState) ? gameState : '';
-  const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson + COOP.on + COOP.mates.size : '');
+  const sv = st === 'title' ? titleSave() : null, ms = st + (sv ? sv.env.dayN + clock(sv.env.tod) : '') + (st === 'pause' ? diffKey + AU.muted + firstPerson + COOP.on + COOP.mates.size + TVQ.on + rcCount() : '');
   if (ms !== menuSig){
     menuSig = ms; tMenuEl.className = st ? 'm-' + st : 'hidden'; tMenuEl.innerHTML = '';
     const key = k => () => onPress(k), add = (label, small, fn, main) => { const b = document.createElement('button'); b.className = 'btn' + (main ? ' main' : ''); b.innerHTML = label + (small ? '<small>' + small + '</small>' : ''); b.addEventListener('click', () => { wakeAudio(); fn(); }); tMenuEl.appendChild(b); };
@@ -14343,7 +14345,7 @@ function syncTouch(){
     if (st === 'over'){ add('Wake by the last fire', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'win'){ add('Keep wandering the wood', '', key('Enter'), 1); add('Title screen', '', key('Escape')); }
     if (st === 'pause'){
-      add('Resume', '', key('KeyP'), 1); add('Challenge: ' + DIFF().name, DIFF().desc, key('KeyD')); add('Sound: ' + (AU.muted ? 'off' : 'on'), '', key('KeyM'));
+      add('Resume', '', key('KeyP'), 1); if (rcCount() || TVQ.on) add('Smooth picture: ' + (TVQ.on ? 'on' : 'off'), TVQ.on ? 'for a TV that stutters, or casting' : 'turn on if the TV stutters', () => tvPicture(!TVQ.on, true)); add('Challenge: ' + DIFF().name, DIFF().desc, key('KeyD')); add('Sound: ' + (AU.muted ? 'off' : 'on'), '', key('KeyM'));
       add(firstPerson ? 'Step back behind her' : 'See through her eyes', '', () => { gameState = 'play'; onPress('KeyC'); });
       add(COOP.on ? 'Your sisters' : 'Invite your sisters', COOP.on ? COOP.mates.size + ' here, code ' + coShow(COOP.code) : 'to play in this wood with you', key('KeyB'));
       add('Photo mode', 'drag to look, tap to leave', key('KeyH')); add(COOP.guest() ? 'Leave' : 'Save and leave', 'to the title screen', key('KeyT'));
@@ -14645,17 +14647,29 @@ function rcAwake(){ if (rcCount() && !document.hidden && navigator.wakeLock) nav
 document.addEventListener('visibilitychange', rcAwake);
 function rcPanel(){
   if (tvEl.classList.contains('hidden')) return; tvEl.innerHTML = ''; const add = (tag, cls, txt, to) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; (to || tvEl).appendChild(e); return e; };
-  add('h2', '', 'PLAY ON THE TV'); add('p', 'step', '1. Put this game on the TV: in Chrome, open the \u22ee menu, choose Cast (it may be under \u201cCast, save, and share\u201d), and pick the TV.');
+  add('h2', '', 'PLAY ON THE TV'); add('p', 'step', '1. Put this game on the TV. Sharpest: an HDMI cable. No cable: AirPlay (Control Centre \u2192 Screen Mirroring), or in Chrome \u22ee \u2192 Cast (it may be under \u201cCast, save, and share\u201d).');
   add('p', 'step', '2. Point the iPhone\u2019s camera at this square, and tap the link it shows.');
   if (RC.ready){ const cv = add('canvas', 'qr'); if (!qrDraw(cv, rcLink())) cv.remove(); add('p', 'code', coShow(RC.code)); add('p', 'note', 'or open ' + rcBase().replace(/^https?:\/\//, '') + 'pad.html and type the code'); }
   else add('p', 'note', RC.note || 'Getting a code\u2026');
   add('p', 'note', rcCount() ? 'The phone is connected!' : 'Waiting for the phone\u2026');
+  const q = add('button', 'btn', 'Smooth picture: ' + (TVQ.on ? 'On' : 'Off')); q.id = 'tvPic'; q.addEventListener('click', () => { tvPicture(!TVQ.on, true); rcPanel(); });
+  add('p', 'note', 'Turn it on if the picture stutters on the TV, or when casting without a cable.');
   const b = add('button', 'btn', rcCount() ? 'Play' : 'Close'); b.addEventListener('click', () => rcClose());
+}
+/* ---------------- the smooth picture: off unless asked for ---------------- */
+const tvPref = () => { try { return localStorage.getItem('vildaTvPic') === '1'; } catch (e){ return false; } };
+function tvPicture(on, keep){
+  if (keep) try { localStorage.setItem('vildaTvPic', on ? '1' : '0'); } catch (e){}
+  if (TVQ.on === !!on) return; TVQ.on = !!on;
+  if (on){ TVQ.was = { ss: QL.ss, sward: QL.sward, fur: QL.fur, step: QL.step, grain: POSTK.grain, ca: POSTK.ca, sharp: POSTK.sharp };
+    Object.assign(POSTK, { grain: 0, ca: 0, sharp: POSTK.sharp * 0.5 }); if (!LITE){ QL.step = 1; QL.ss = 1.2; QL.sward = 0.7; QL.fur = 0.6; } }
+  else { const w = TVQ.was; Object.assign(POSTK, { grain: w.grain, ca: w.ca, sharp: w.sharp }); if (!LITE){ QL.step = w.step; QL.ss = w.ss; QL.sward = w.sward; QL.fur = w.fur; } GOV.sum = GOV.n = 0; GOV.wait = 2; }
+  fitCanvas();
 }
 function rcHosting(){ return COOP.on ? COOP.host : COOP.host && RC.on; }
 function rcOpen(){
   if (COOP.on && !COOP.host){ coSay('Only the one who opened the wood can put it on the TV.'); return; }
-  wakeAudio(); RC.on = true; if (gameState === 'play'){ RC.was = 'play'; gameState = 'pause'; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }
+  wakeAudio(); RC.on = true; tvPicture(tvPref()); if (gameState === 'play'){ RC.was = 'play'; gameState = 'pause'; if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); }
   tvEl.classList.remove('hidden');
   if (COOP.on){ RC.code = COOP.code; RC.ready = true; }
   else { if (!RC.code) RC.code = coDraw(6); if (!COOP.host || COOP.code !== RC.code) rcHost(); else RC.ready = true; }
