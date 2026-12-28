@@ -115,9 +115,13 @@ On the phone, slide on the left to walk (further to run), slide on the right to 
 rest. Whenever the game asks something (menus, riddles, the bag, the story), the words and the choices appear on the phone.
 The phone stays with the game until the page is closed; if it sleeps, it finds its way back by itself.
 
-Casting adds a short delay between the thumb and the picture. For the sharpest and quickest picture, connect the computer
-to the TV with an HDMI cable instead; the phone works the same way. A Chromecast cannot be sent this game from the phone
-alone: the computer is what draws the wood.
+Casting adds a short delay between the thumb and the picture, and can look blocky: the wood is hard to squeeze into a
+video. The best picture comes from an **HDMI cable** between the computer and the TV (on the Mac choose the TV as the main
+display, go full screen, and set the TV to its Game picture mode); the phone works the same way. Without a cable, AirPlay
+usually does better than casting. If the picture stutters either way, turn on **Smooth picture** on the Play on the TV
+panel or in the pause menu: it draws at 1080p, leaves out the film grain, calms the wind and holds a steady thirty frames.
+
+A Chromecast cannot be sent this game from the phone alone: the computer is what draws the wood.
 
 ## Controls
 | Key | Action |
