@@ -1630,6 +1630,8 @@ attribute vec3 aG0;       // one tuft of the sward: where it stands,
 attribute vec4 aG1;       // and its turn, height, tone and dryness
 uniform vec3 uFur;        // a coat of hair: length, how far out this layer lies, hairs per unit
 uniform vec4 uBend;       // a limb's joint: height, depth, angle, softness
+uniform vec4 uLife;       // breath: how deep, the height of the chest, its reach; and how far the body leans over its feet
+uniform vec4 uJaw;        // a talking mouth: its height, its depth, how far the jaw has dropped, the size of the head
 varying vec3 vObj;        // the place on the mesh itself: threads and hairs stay put when she moves
 uniform vec4 uBlade;      // on, how far it reaches, blades in a tuft
 uniform vec4 uPress[12];  // whoever stands in it: x, z, how wide, how heavy
@@ -1642,6 +1644,8 @@ varying float vAlpha;
 void main(){
   vec3 q0 = aPos, n0 = aNormal; vObj = aPos;
   if (uFur.x > 0.0){ q0 += n0 * (uFur.x * uFur.y * aWave); q0.y -= uFur.x * uFur.y * uFur.y * aWave * 0.45; }
+  if (uLife.x != 0.0){ float b = (q0.y - uLife.y) / uLife.z; q0 += n0 * vec3(1.0, 0.25, 1.0) * uLife.x * exp(-b * b); q0.x += uLife.w * q0.y * q0.y; }
+  if (uJaw.z != 0.0){ float jx = q0.x / uJaw.w, jy = (q0.y - uJaw.x) / uJaw.w - 0.0075 * min(1.0, jx * jx / 0.0013), jk = (1.0 - smoothstep(-0.0030, 0.0004, jy)) * smoothstep(-0.115, -0.060, jy) * smoothstep(0.015, 0.075, (q0.z - uJaw.y) / uJaw.w) * (1.0 - smoothstep(0.030, 0.085, abs(jx))); q0.y -= uJaw.z * jk; q0.z -= uJaw.z * 0.35 * jk; }
   if (uBend.z != 0.0){ float k = uBend.z * (1.0 - smoothstep(uBend.x - uBend.w, uBend.x + uBend.w, q0.y)), cb = cos(k), sb = sin(k), y = q0.y - uBend.x, z = q0.z - uBend.y; q0.y = uBend.x + cb * y - sb * z; q0.z = uBend.y + sb * y + cb * z; n0 = vec3(n0.x, cb * n0.y - sb * n0.z, sb * n0.y + cb * n0.z); }
   vec3 p = (uModel * vec4(q0, 1.0)).xyz;
   float w = uFur.x > 0.0 ? 0.0 : aWave;
@@ -2114,7 +2118,7 @@ void main(){
   // a trunk or a crown between the lens and her is dissolved along the line of sight, and only there; so is anybody right at the lens
   if (uSee.w > 0.0){
     vec3 toHer = uSee.xyz - uCam, toP = vWorld - uCam; float far = length(toHer), along = dot(toP, toHer) / max(far, 0.01);
-    if (along > 0.0 && along < far - 0.45 && length(vWorld.xz - uSee.xz) > 0.46 && (mat > 6.5 || mat > 2.5 && mat < 3.4 || along < 1.5 && mat < 0.6)){
+    if (along > 0.0 && along < far - 0.45 && length(vWorld.xz - uSee.xz) > (uDyn > 0.5 ? 1.30 : 0.46) && (mat > 6.5 || mat > 2.5 && mat < 3.4 || along < 1.5 && mat < 0.6)){
       float off = length(toP - toHer * (along / max(far, 0.01)));
       if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < uSee.w * 0.94 * (1.0 - smoothstep(0.34, 0.80, off))) discard;
     }
@@ -2979,7 +2983,7 @@ const depthProg = makeProgram(VS, DFS);
 const dloc = {
   uVP: gl.getUniformLocation(depthProg, 'uVP'),
   uTime: gl.getUniformLocation(depthProg, 'uTime'),
-  uModel: gl.getUniformLocation(depthProg, 'uModel'), uBend: gl.getUniformLocation(depthProg, 'uBend'),
+  uModel: gl.getUniformLocation(depthProg, 'uModel'), uBend: gl.getUniformLocation(depthProg, 'uBend'), uLife: gl.getUniformLocation(depthProg, 'uLife'), uJaw: gl.getUniformLocation(depthProg, 'uJaw'),
   uPk: gl.getUniformLocation(depthProg, 'uPk'),
   uWind: gl.getUniformLocation(depthProg, 'uWind'),
   uLEAF: gl.getUniformLocation(depthProg, 'uLEAF'),
@@ -3064,7 +3068,8 @@ uniform sampler2D uPHSKY;
 uniform float uPHMix;
 uniform vec3 uSkyTint;
 uniform vec3 uBake;      // where the plate's own photographed sun ends up after the turn
-uniform float uSkyRot, uNight, uGold, uCloud, uSunVis, uMoonK, uFlash, uAurora;
+uniform float uSkyRot, uNight, uGold, uCloud, uSunVis, uMoonK, uFlash, uAurora, uBow;
+uniform vec3 uBowDir;
 float hash21(vec2 p){
   p = fract(p * vec2(123.34, 456.21));
   p += dot(p, p + 45.32);
@@ -3177,6 +3182,13 @@ void main(){
     grey += vec3(0.55, 0.60, 0.75) * uFlash * uFlash * (0.4 + 0.9 * o1);
     col = mix(col, mix(grey, uHorizon, pow(1.0 - yUp, 6.0) * 0.8), cov3 * min(uCloud * 1.25, 1.0));
   }
+  // the bow: 42 degrees from the point opposite the sun, red outside; a second, paler one at 51 with its colours turned round, and the dark band between
+  if (uBow > 0.004 && y > -0.02){
+    float ang = degrees(acos(clamp(-dot(dir, uBowDir), -1.0, 1.0))), a1 = (ang - 40.4) / 2.0, a2 = (53.6 - ang) / 3.2, foot = smoothstep(-0.02, 0.05, y) * (0.55 + 0.45 * vnoise(dir.xz * 3.0 + 7.0));
+    vec3 b1 = vec3(smoothstep(0.42, 0.80, a1) + 0.30 * smoothstep(0.20, 0.0, abs(a1 - 0.10)), smoothstep(0.16, 0.48, a1) * smoothstep(0.92, 0.60, a1), smoothstep(-0.05, 0.22, a1) * smoothstep(0.56, 0.28, a1)) * smoothstep(-0.12, 0.10, a1) * smoothstep(1.12, 0.92, a1);
+    vec3 b2 = vec3(smoothstep(0.42, 0.80, a2), smoothstep(0.16, 0.48, a2) * smoothstep(0.92, 0.60, a2), smoothstep(-0.05, 0.22, a2) * smoothstep(0.56, 0.28, a2)) * smoothstep(-0.12, 0.10, a2) * smoothstep(1.12, 0.92, a2);
+    col += (b1 * 0.50 + b2 * 0.15 + vec3(0.05) * smoothstep(40.8, 38.0, ang)) * uBow * foot; col *= 1.0 - 0.10 * uBow * foot * smoothstep(42.4, 43.2, ang) * smoothstep(50.6, 49.6, ang);
+  }
   // the sun itself: a hard small disc, a tight aureole and a broad forward-scattered glow
   {
     float sa = max(dot(dir, uSunDir), 0.0);
@@ -3245,7 +3257,7 @@ const skyLoc = {
   uPHSKY: gl.getUniformLocation(skyProg, 'uPHSKY'),
   uPHMix: gl.getUniformLocation(skyProg, 'uPHMix')
 };
-for (const n of ['uSkyTint', 'uBake', 'uSkyRot', 'uNight', 'uGold', 'uCloud', 'uSunVis', 'uMoonK', 'uFlash', 'uAurora']) skyLoc[n] = gl.getUniformLocation(skyProg, n);
+for (const n of ['uSkyTint', 'uBake', 'uSkyRot', 'uNight', 'uGold', 'uCloud', 'uSunVis', 'uMoonK', 'uFlash', 'uAurora', 'uBow', 'uBowDir']) skyLoc[n] = gl.getUniformLocation(skyProg, n);
 const skyBuf = (() => {
   const b = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, b);
@@ -3287,7 +3299,7 @@ function drawSky(t){
   }
   gl.uniform3fv(skyLoc.uSkyTint, ENV.skyTint);
   gl.uniform1f(skyLoc.uSkyRot, ENV.skyRot); gl.uniform1f(skyLoc.uNight, ENV.night); gl.uniform1f(skyLoc.uGold, ENV.gold);
-  gl.uniform1f(skyLoc.uCloud, ENV.cloud); gl.uniform1f(skyLoc.uSunVis, ENV.sunVis); gl.uniform1f(skyLoc.uMoonK, ENV.moonK); gl.uniform1f(skyLoc.uFlash, ENV.flash); gl.uniform1f(skyLoc.uAurora, SEAS.snow);
+  gl.uniform1f(skyLoc.uCloud, ENV.cloud); gl.uniform1f(skyLoc.uSunVis, ENV.sunVis); gl.uniform1f(skyLoc.uMoonK, ENV.moonK); gl.uniform1f(skyLoc.uFlash, ENV.flash); gl.uniform1f(skyLoc.uAurora, SEAS.snow); gl.uniform1f(skyLoc.uBow, (ENV.bow || 0) * ENV.sunVis); { const S = ENV.sunDir, l = Math.hypot(S[0], S[2]) || 1, e = clamp(Math.atan2(S[1], l), 0, 0.17); gl.uniform3f(skyLoc.uBowDir, S[0] / l * Math.cos(e), Math.sin(e), S[2] / l * Math.cos(e)); }
   gl.uniform3f(skyLoc.uMoonDir, MOON[0], MOON[1], MOON[2]);
   gl.uniform1f(skyLoc.uTanHalf, skyTH);
   gl.uniform1f(skyLoc.uAspect, VW / VH);
@@ -3756,7 +3768,7 @@ const loc = {
   uEyeV: gl.getUniformLocation(prog, 'uEyeV'),
   uGrassR: gl.getUniformLocation(prog, 'uGrassR'),
   uTime: gl.getUniformLocation(prog, 'uTime'),
-  uCam: gl.getUniformLocation(prog, 'uCam'), uSee: gl.getUniformLocation(prog, 'uSee'), uFur: gl.getUniformLocation(prog, 'uFur'), uBend: gl.getUniformLocation(prog, 'uBend'), uBlade: gl.getUniformLocation(prog, 'uBlade'), uPress: gl.getUniformLocation(prog, 'uPress'), uExpo: gl.getUniformLocation(prog, 'uExpo'),
+  uCam: gl.getUniformLocation(prog, 'uCam'), uSee: gl.getUniformLocation(prog, 'uSee'), uFur: gl.getUniformLocation(prog, 'uFur'), uBend: gl.getUniformLocation(prog, 'uBend'), uLife: gl.getUniformLocation(prog, 'uLife'), uJaw: gl.getUniformLocation(prog, 'uJaw'), uBlade: gl.getUniformLocation(prog, 'uBlade'), uPress: gl.getUniformLocation(prog, 'uPress'), uExpo: gl.getUniformLocation(prog, 'uExpo'),
   uSun: gl.getUniformLocation(prog, 'uSun'),
   uFog: gl.getUniformLocation(prog, 'uFog'),
   uFogNear: gl.getUniformLocation(prog, 'uFogNear'),
@@ -3928,6 +3940,8 @@ function envWeather(dt){
   SEAS.flakes += ((wintry() ? Math.max(w.rain, w.cloud > 0.6 ? 0.45 : 0.10, SEAS.snow < 0.98 ? 0.9 : 0) : 0) - SEAS.flakes) * k * (wintry() ? 1.6 : 3);
   // the ground soaks quickly and dries slowly
   ENV.wet = clamp(ENV.wet + dt * (ENV.rain > 0.15 ? ENV.rain * 0.09 : SEAS.now !== 'winter' && SEAS.snow > 0.05 ? 0.10 : -0.018), 0, 1);
+  // sun through the last of a shower
+  { const was = ENV.bow || 0; ENV.bowT = ENV.rain > 0.45 ? 75 : Math.max(0, (ENV.bowT || 0) - dt); const go = ENV.bowT > 0 && ENV.bowT < 74 && ENV.rain < 0.34 && ENV.day > 0.4 ? Math.min(1, ENV.bowT / 14) : 0; ENV.bow = was + (go - was) * (1 - Math.exp(-dt * 0.45)); if (was <= 0.55 && ENV.bow > 0.55 && gameState === 'play'){ coSay('Look up! A rainbow!'); if (tally) tally.bow = (tally.bow || 0) + 1; } }
   ENV.flash = Math.max(0, ENV.flash - dt * 5.5);
   if (ENV.weather === 'storm' && ENV.cloud > 0.8 && !wintry()){
     ENV.thunderT -= dt;
@@ -4610,6 +4624,22 @@ const ICO = (() => {
   const V = raw.map(v => { const L = Math.hypot(v[0], v[1], v[2]); return [v[0] / L, v[1] / L, v[2] / L]; });
   return { V, F };
 })();
+/* A stone as it lies about in a wood: a round lump that frost has split along a few planes, the edges worn soft again.
+   The planes come from its seed, so no two are alike, and the light finds real faces on it instead of paper folds. */
+const STONE_BALL = [0, 1, 2, 3].map(sub => { let V = ICO.V.map(v => { const l = Math.hypot(...v); return v.map(q => q / l); }), F = ICO.F.map(f => [...f]); for (let s = 0; s < sub; s++){ const at = new Map(), mid = (a, b) => { const k = a < b ? a * 65536 + b : b * 65536 + a; let i = at.get(k); if (i === undefined){ const m = [0, 1, 2].map(q => V[a][q] + V[b][q]), l = Math.hypot(...m); i = V.push(m.map(q => q / l)) - 1; at.set(k, i); } return i; }; F = F.flatMap(([a, b, c]) => { const d = mid(a, b), e = mid(b, c), f = mid(c, a); return [[a, d, f], [d, b, e], [f, e, c], [d, e, f]]; }); } return { V, F }; });
+function stone9(arr, cx, cy, cz, r, c, o){
+  o = o || {}; const seed = o.seed === undefined ? cx * 13.7 + cz * 7.3 + r * 91 : o.seed, H = k => h2(seed + k * 3.17, seed * 0.61 - k), S = o.sc || [1 + (H(1) - 0.5) * 0.5, 0.74 + H(2) * 0.3, 1 + (H(3) - 0.5) * 0.5], B = STONE_BALL[LITE ? Math.min(o.sub === undefined ? 1 : o.sub, 2) : o.sub === undefined ? 1 : o.sub], NP = o.cuts || 7, PL = [];
+  for (let k = 0; k < NP; k++){ const u = H(k * 5 + 11) * 2 - 1, a = H(k * 5 + 12) * 6.283, q = Math.sqrt(1 - u * u); PL.push([q * Math.cos(a), u, q * Math.sin(a), 0.62 + 0.26 * H(k * 5 + 13)]); }
+  const rot = H(4) * 6.283, cr = Math.cos(rot), sr = Math.sin(rot), at = d => { let l = 1 + 0.07 * Math.sin(d[0] * 5.1 + seed) * Math.sin(d[1] * 4.3 - seed) + 0.05 * Math.sin(d[2] * 9.7 + d[0] * 6.1 + seed * 2) + (o.sub > 1 ? 0.018 * Math.sin(d[0] * 23 + seed) * Math.sin(d[1] * 27 + d[2] * 19) : 0); for (const p of PL){ const e = d[0] * p[0] + d[1] * p[1] + d[2] * p[2]; if (e > 0.05){ const m = p[3] / e, h = Math.max(0.09 - Math.abs(l - m), 0) / 0.09; l = Math.min(l, m) - h * h * 0.0225; } } const x = d[0] * l * S[0] * r, y = d[1] * l * S[1] * r, z = d[2] * l * S[2] * r; return [cx + x * cr - z * sr, cy + y, cz + x * sr + z * cr]; };
+  const P = B.V.map(at), N = B.V.map((d, i) => { let t = Math.abs(d[1]) < 0.9 ? [d[2], 0, -d[0]] : [0, -d[2], d[1]]; const l = Math.hypot(...t); t = t.map(q => q / l); const b = [d[1] * t[2] - d[2] * t[1], d[2] * t[0] - d[0] * t[2], d[0] * t[1] - d[1] * t[0]], e = 0.05, go = (v, k) => at(d.map((q, j) => q + v[j] * k)), a1 = go(t, e), a2 = go(t, -e), b1 = go(b, e), b2 = go(b, -e), U = a1.map((q, j) => q - a2[j]), W = b1.map((q, j) => q - b2[j]); let n = [U[1] * W[2] - U[2] * W[1], U[2] * W[0] - U[0] * W[2], U[0] * W[1] - U[1] * W[0]]; const L = Math.hypot(...n) || 1, sg = n[0] * (P[i][0] - cx) + n[1] * (P[i][1] - cy) + n[2] * (P[i][2] - cz) < 0 ? -1 : 1; return n.map(q => q / L * sg); });
+  const C = P.map((p, i) => o.paint ? o.paint(p, N[i], c) : (k => [c[0] * k, c[1] * k, c[2] * k])((0.70 + 0.32 * clamp((p[1] - cy) / (r * S[1]) * 0.5 + 0.5, 0, 1)) * (0.92 + 0.16 * h2(i, seed)))); for (const [a, b, d] of B.F) pushTriVNC(arr, P[a], P[d], P[b], N[a], N[d], N[b], C[a], C[d], C[b], 1);
+}
+/* rock crystal grows as six-sided columns, each with its own slant and a pointed cap; milky at the root, clear at the tip */
+function crystal9(arr, x, y, z, h, w, a, lean, c0, c1){
+  const ax = [Math.cos(a) * Math.sin(lean), Math.cos(lean), Math.sin(a) * Math.sin(lean)]; let u = Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; const k = u[0] * ax[0] + u[1] * ax[1] + u[2] * ax[2]; u = u.map((q, j) => q - ax[j] * k); const l = Math.hypot(...u); u = u.map(q => q / l); const v = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]], tw = h2(x * 7, z * 5) * 1.05, W = i => w * (0.80 + 0.36 * h2(i * 3.1 + x * 9, z * 7)), ring = (t, s) => [...Array(6).keys()].map(i => { const q = i / 6 * 6.28319 + tw, r = W(i) * s, c = Math.cos(q) * r, d = Math.sin(q) * r; return [x + ax[0] * t + u[0] * c + v[0] * d, y + ax[1] * t + u[1] * c + v[1] * d, z + ax[2] * t + u[2] * c + v[2] * d]; }), tipOff = [(h2(x, z * 3) - 0.5) * w * 0.8, (h2(z, x * 3) - 0.5) * w * 0.8], cap = h - w * (1.25 + 0.7 * h2(x * 5, z)), tip = [0, 1, 2].map(j => [x, y, z][j] + ax[j] * h + u[j] * tipOff[0] + v[j] * tipOff[1]), mix = t => [0, 1, 2].map(j => lerp(c0[j], c1[j], t));
+  const R = [ring(0, 1.10), ring(cap * 0.5, 1.02), ring(cap, 0.94)], face = (p, q, s, cp, cq, cs) => { const A = q.map((e, j) => e - p[j]), B = s.map((e, j) => e - p[j]); let n = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]]; const L = Math.hypot(...n) || 1, m = [0, 1, 2].map(j => (p[j] + q[j] + s[j]) / 3 - ([x, y, z][j] + ax[j] * h * 0.5)), sg = n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0 ? -1 : 1; n = n.map(e => e / L * sg); pushTriVNC(arr, p, sg > 0 ? q : s, sg > 0 ? s : q, n, n, n, cp, sg > 0 ? cq : cs, sg > 0 ? cs : cq, 1); };
+  for (let i = 0; i < 6; i++){ const j = (i + 1) % 6, g = 0.80 + 0.40 * h2(i * 5 + x * 11, z * 13), T9 = t => mix(t).map(e => e * g); for (let r = 0; r < 2; r++){ const t0 = r * 0.42, t1 = t0 + 0.42; face(R[r][i], R[r][j], R[r + 1][j], T9(t0), T9(t0), T9(t1)); face(R[r][i], R[r + 1][j], R[r + 1][i], T9(t0), T9(t1), T9(t1)); } face(R[2][i], R[2][j], tip, T9(0.84), T9(0.84), mix(1).map(e => e * 1.1)); }
+}
 function octa(arr, cx, cy, cz, r, col, jitter){
   const center = [cx, cy, cz];
   // no two chunks are the same shape: unequal axes and a random attitude kill the moulded look
@@ -4683,9 +4713,9 @@ function sphere(arr, cx, cy, cz, r, col, slices, stacks, ry, sc, opt){
   const gjAmp = opt.geoJit || 0; // organic lumps: position-hash radial displacement (seam-consistent)
   const h3 = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
   const th0 = opt.th0 === undefined ? 0 : opt.th0;
-  const thSpan = opt.th1 === undefined ? Math.PI * 2 : opt.th1 - opt.th0;
+  const thSpan = opt.th1 === undefined ? Math.PI * 2 : opt.th1 - th0;
   const phi0 = opt.phi0 === undefined ? 0 : opt.phi0;
-  const phiSpan = opt.phi1 === undefined ? Math.PI : opt.phi1 - opt.phi0;
+  const phiSpan = opt.phi1 === undefined ? Math.PI : opt.phi1 - phi0;
   const P = [], N = [], C = [];
   for (let i = 0; i <= stacks; i++){
     const phi = phi0 + i / stacks * phiSpan;
@@ -4734,6 +4764,8 @@ function tube(arr, pts, radii, colA, colB, opts){
   const AL = MAT_AL(opts.mat === undefined ? CUR_MAT : opts.mat);
   const radial = fewer(opts.radial || 8, 0.6, 3);
   const n = pts.length;
+  // fewer thicknesses than places: spread them along the whole length
+  if (radii.length < n){ const R = radii, l = R.length - 1; radii = pts.map((_, i) => { const q = i / (n - 1) * l, k = Math.max(0, Math.min(l - 1, Math.floor(q))); return l ? lerp(R[k], R[k + 1], q - k) : R[0]; }); }
   const clampI = i => clamp(i, 0, n - 1);
   const per = fewer(opts.per || 7, 0.45, 2); // spline samples per control segment
   const S = [];
@@ -5506,7 +5538,7 @@ function buildStaticWorld(){
         for (let b = 0; b < np; b++){
           const px = tx + 0.22 + h2(tx * 11 + b, ty * 7) * 0.56, pz = ty + 0.22 + h2(ty * 11 + b, tx * 7) * 0.56;
           const pr = 0.035 + h2(tx + b * 5, ty - b * 3) * 0.05;
-          octa(arr, px, gyL + pr * 0.55, pz, pr, col(112 + h2(b, tx) * 34, 110 + h2(b, ty) * 30, 104 + h2(tx, b) * 26), 0.8);
+          stone9(arr, px, gyL + pr * 0.38, pz, pr * 1.15, col(112 + h2(b, tx) * 34, 110 + h2(b, ty) * 30, 104 + h2(tx, b) * 26));
         }
         if (h2(tx * 19 + 3, ty * 23 + 9) > 0.60 - ckT * 0.28){
           CUR_MAT = 3; // bark: a half-buried twig
@@ -5944,7 +5976,7 @@ function buildStaticWorld(){
       for (let b = 0; b < nr; b++){
         const ra = h2(tx * 23 + b * 7, ty * 29 + b) * 6.283, rr = rb * (0.80 + h2(tx + b * 5, ty - b * 3) * 0.95);
         const pr = 0.030 + h2(tx * 3 + b, ty * 5) * 0.055;
-        octa(arr, cx + Math.cos(ra) * rr, gy + pr * 0.45, cz + Math.sin(ra) * rr, pr, rockCol(0.66 + b * 0.10, false), 1.25);
+        stone9(arr, cx + Math.cos(ra) * rr, gy + pr * 0.35, cz + Math.sin(ra) * rr, pr * 1.15, rockCol(0.66 + b * 0.10, false));
       }
     }
     // arena walls: no per-tile geometry any more — see the fortress block at the end of this
@@ -6488,7 +6520,7 @@ function buildStaticWorld(){
     const RX = 58.5, RZ = 22.0;
     const CUR_M1 = CUR_MAT;
     const CRY_A = col(148, 212, 235), CRY_B = col(228, 250, 255);
-    CUR_MAT = 0;
+    CUR_MAT = GL2 ? 4.25 : 4;
     // the shell: an arc of jittered boulders, gap facing west toward the trail (a = pi)
     const gapHalf = 0.62;
     const nb = 15;
@@ -6502,20 +6534,10 @@ function buildStaticWorld(){
          tone), lichen crusts settling on the upward faces, and damp splash darkening the foot
          where soil holds water against it. */
       const base = [58 + h2(k, RZ) * 20, 58 + h2(RX, k) * 18, 66 + h2(k, k) * 16];
-      sphere(arr, bx, hgT(bx, bz) + br * 0.42, bz, br,
-        col(base[0], base[1], base[2]), 13, 9, h2(bx, bz) * 3, [1.1, 0.85, 1.05],
-        { geoJit: 0.58, colorFn: (ux, uy, uz) => {
-            const li = Math.sin(ux * 5.3 + k * 2.1) * Math.sin(uy * 4.7 - k) * Math.sin(uz * 6.1 + k * 0.7);
-            const top = clamp(uy, 0, 1);
-            const m = (0.86 + 0.30 * li) * (1 - 0.18 * (1 - top));
-            const lich = clamp((li - 0.25) * 2.2, 0, 1) * top;
-            return [lerp(base[0] * m / 255, 0.49, lich * 0.30), lerp(base[1] * m / 255, 0.53, lich * 0.30), lerp(base[2] * m / 255, 0.39, lich * 0.22)];
-        } });
+      const moss = (p, n, c) => { const li = Math.sin(p[0] * 5.3 + k * 2.1) * Math.sin(p[1] * 6.7 - k) * Math.sin(p[2] * 6.1 + k * 0.7), up = clamp((n[1] - 0.35) / 0.45, 0, 1), m = clamp(up * (0.55 + li * 1.3), 0, 1), foot = clamp((p[1] - hgT(p[0], p[2])) * 2.2, 0.45, 1), q = (0.92 + 0.22 * li) * foot; return [lerp(c[0] * q, 0.17, m * 0.75), lerp(c[1] * q, 0.24, m * 0.75), lerp(c[2] * q, 0.09, m * 0.75)]; };
+      stone9(arr, bx, hgT(bx, bz) + br * 0.42, bz, br * 1.10, col(base[0] + 46, base[1] + 44, base[2] + 36), { sub: 3, seed: k * 11 + 5, sc: [1.1, 0.95, 1.05], cuts: 9, paint: moss });
       // a crowning stone perches on every third boulder, so the shell reads stacked, not beaded
-      if (k % 3 === 1){
-        sphere(arr, bx + (h2(k, RZ) - 0.5) * 0.3, hgT(bx, bz) + br * 1.12, bz, br * 0.62,
-          col(52, 52, 60), 9, 6, h2(bz, k) * 3, [1, 0.9, 1], { geoJit: 0.5 });
-      }
+      if (k % 3 === 1) stone9(arr, bx + (h2(k, RZ) - 0.5) * 0.3, hgT(bx, bz) + br * 1.18, bz, br * 0.66, col(104, 102, 100), { sub: 3, seed: k * 17 + 9, cuts: 8, paint: moss });
       // moss cushions where boulders meet the soil
       if (k % 2 === 0){
         const mx = RX + Math.cos(a) * (rr - br * 0.55), mz = RZ + Math.sin(a) * (rr - br * 0.55);
@@ -6527,8 +6549,7 @@ function buildStaticWorld(){
     for (let k = 0; k < 5; k++){
       const a = h2(k * 5, RZ) * Math.PI * 2, rr = h2(RX, k * 3) * 1.6;
       const fx = RX + Math.cos(a) * rr, fz = RZ + Math.sin(a) * rr;
-      sphere(arr, fx, hgT(fx, fz) + 0.08, fz, 0.14 + h2(k, RZ) * 0.12,
-        col(60, 62, 68), 7, 5, a, [1, 0.6, 1], { geoJit: 0.6 });
+      stone9(arr, fx, hgT(fx, fz) + 0.06, fz, 0.15 + h2(k, RZ) * 0.12, col(104, 104, 106), { sub: 2, seed: k * 5 + 1 });
     }
     // crystal clusters: slim tapered spikes leaning out of the stone, pale cyan to near-white
     const cluster = (cx, cz, n, hMax) => {
@@ -6538,9 +6559,7 @@ function buildStaticWorld(){
         const h = hMax * (0.55 + h2(cz + k, cx) * 0.45);
         const bx = cx + (h2(k * 3, cz) - 0.5) * 0.35, bz = cz + (h2(cz * 5, k) - 0.5) * 0.35;
         const gyc = hgT(bx, bz);
-        tube(arr, [[bx, gyc - 0.05, bz],
-                   [bx + Math.cos(a) * lean * h, gyc + h, bz + Math.sin(a) * lean * h]],
-             [0.12 + h2(k, cx + cz) * 0.05, 0.006], CRY_A, CRY_B, { radial: 7 });
+        CUR_MAT = 0.28; crystal9(arr, bx, gyc - 0.06, bz, h, 0.095 + h2(k, cx + cz) * 0.055, a, lean * 1.2, col(58, 104, 132), col(172, 222, 238)); for (let q = 0; q < 3; q++){ const a2 = a + 1.3 + q * 2.0, r2 = 0.13 + 0.06 * h2(k, q); crystal9(arr, bx + Math.cos(a2) * r2, gyc - 0.05, bz + Math.sin(a2) * r2, h * (0.20 + 0.22 * h2(q, k + cx)), 0.036 + 0.02 * h2(q + 5, k), a2, 0.35 + 0.35 * h2(q, k), col(64, 112, 138), col(180, 226, 240)); } CUR_MAT = GL2 ? 4.25 : 4;
       }
     };
     cluster(RX + 1.05, RZ - 1.25, 4, 1.5);    // the great cluster, back-north
@@ -7674,9 +7693,101 @@ const FACE_FOLK = {
 };
 const FACE_Q = [];      // a head takes a moment to make, so they are made one at a time while the title is still up
 function buildFaces(){ if (!GL2 || !folkHead) return; for (const [mesh, who, x, y, z, k] of [['npcKid', 'pip', 0, 0.785, 0.004, 0.955], ['npcLantern', 'bram', 0, 1.100, 0.006, 0.835], ['npcReed', 'wren', 0, 0.962, 0.006, 0.790], ['tolla', 'tolla', 0, 1.090, 0.022, 0.860], ['npcWitch', 'baba', 0, 0.905, 0.070, 0.830], ['judge', 'truffle', 0, 1.130, 0.018, 0.870], ['finn', 'finn', 0, 0.905, 0.028, 0.880], ['hazel', 'hazel', 0, 1.095, 0.018, 0.850], ['lark', 'lark', 0, 1.120, 0.018, 0.850]]) if (MESH[mesh]) FACE_Q.push(() => folkHead(mesh, FACE_FOLK[who], x, y, z, k)); }
+/* ================= the wild ones, after nature =================
+   Roe deer, rabbits and small birds, each sculpted in parts and hung on joints. They face +Z and stand at y = 0. */
+const DEER_N = 0.690, DEER_NZ = 0.235, DEER_P = 0.985, DEER_PZ = 0.420;      // where the neck leaves the body, and where the head sits on the neck
+function buildWild(){
+  if (!GL2) return; const M0 = CUR_MAT, { ell, smin, smax, sph, cone, mesh } = CLAY, { loft, ball, strip, mixc } = FOLK, sc = (c, k) => [c[0] * k, c[1] * k, c[2] * k], sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  const ns = (x, y, z) => 0.5 + 0.25 * Math.sin(x * 41 + z * 27 + 1.3) * Math.sin(y * 37 - x * 19) + 0.25 * Math.sin(z * 47 + y * 29);
+  const glint = (a, x, y, z, r, s) => { const m0 = CUR_MAT; ball(a, x, y, z, r, col(20, 13, 10), [0.82, 1, 1], 14); CUR_MAT = 9; ball(a, x + s * r * 0.78, y + r * 0.42, z + r * 0.30, r * 0.17, [0.95, 0.97, 1.0], null, 6); CUR_MAT = m0; };
+  // ---------------- deer ----------------
+  const RED = col(150, 92, 56), BACK = col(112, 68, 44), CREAM = col(204, 178, 142), WHITE = col(232, 224, 208), DARK = col(40, 32, 28), LEG = col(152, 104, 68), HOOF = col(34, 29, 27);
+  const deer = (DN, o) => {
+    const young = o.young, spots = p => { if (!young) return 0; const u = p[2] * 15 + 0.35 * Math.sin(p[1] * 21), v = p[1] * 17, i = Math.floor(u), j = Math.floor(v + (i & 1) * 0.5), fu = u - i - 0.5 - (h2(i, j) - 0.5) * 0.4, fv = v + (i & 1) * 0.5 - j - 0.5 - (h2(j, i + 7) - 0.5) * 0.4; return sm((0.26 - Math.hypot(fu, fv)) / 0.10) * sm((p[1] - 0.585) / 0.03) * sm((0.79 - p[1]) / 0.02) * sm((0.20 - p[2]) / 0.05); };
+    const coat = (p, n) => { const top = sm((p[1] - 0.655) / 0.10), low = sm((0.555 - p[1]) / 0.07) * sm((-n[1] - 0.10) / 0.5), rump = sm((-p[2] - 0.325) / 0.045) * sm((0.735 - p[1]) / 0.06) * sm((p[1] - 0.50) / 0.05); let c = mixc(RED, BACK, top * 0.62); c = mixc(c, CREAM, low * 0.85); c = mixc(c, WHITE, rump * 0.95); c = sc(c, 0.93 + 0.12 * ns(p[0] * 3, p[1] * 3, p[2] * 3)); return mixc(c, WHITE, spots(p) * 0.85); };
+    const body = (x, y, z) => { const ax = Math.abs(x); let d = ell(x, y - 0.632, z - 0.150, 0.094, 0.138, 0.150); d = smin(d, ell(x, y - 0.625, z + 0.045, 0.104, 0.122, 0.200), 0.09); d = smin(d, ell(x, y - 0.655, z + 0.240, 0.098, 0.118, 0.128), 0.08); d = smin(d, ell(ax - 0.058, y - 0.615, z - 0.175, 0.040, 0.105, 0.070), 0.05); d = smin(d, ell(ax - 0.062, y - 0.600, z + 0.235, 0.044, 0.105, 0.085), 0.06); d = smin(d, cone(x, y, z, [0, 0.655, 0.185], [0, 0.735, 0.275], 0.082, 0.064), 0.07); return d + 0.0016 * Math.sin(x * 70 + y * 31) * Math.sin(z * 64 - y * 40); };
+    bakeMesh(DN, a => { CUR_MAT = 0.22; mesh(a, body, [0, 0.632, -0.02], 74, 60, coat, 0); CUR_MAT = M0; });
+    const neckC = (p, n) => { const thr = sm((n[2] - 0.35) / 0.4) * 0.45, bib = Math.exp(-((p[0] / 0.030) ** 2 + ((p[1] - 0.800) / 0.045) ** 2)) * sm((n[2] - 0.2) / 0.3); return sc(mixc(mixc(mixc(RED, BACK, 0.35), CREAM, thr * 0.5), WHITE, bib * 0.7), 0.92 + 0.14 * ns(p[0] * 3, p[1] * 3, p[2] * 3)); };
+    const neck = (x, y, z) => { let d = cone(x, y, z, [0, 0.660, 0.215], [0, 0.800, 0.330], 0.078, 0.054); d = smin(d, cone(x, y, z, [0, 0.800, 0.330], [0, 0.975, 0.415], 0.054, 0.041), 0.04); d = smin(d, cone(x, y, z, [0, 0.650, 0.262], [0, 0.780, 0.350], 0.058, 0.040), 0.04); return d; };
+    bakeMesh(DN + '_neck', a => { CUR_MAT = 0.22; mesh(a, neck, [0, 0.812, 0.330], 44, 58, neckC, 0); CUR_MAT = M0; });
+    const head = (x, y, z) => { const ax = Math.abs(x); let d = ell(x, y - 1.002, z - 0.440, 0.047, 0.048, 0.062); d = smin(d, cone(x, y, z, [0, 0.988, 0.482], [0, 0.958, 0.592], 0.0345, 0.0215), 0.030); d = smin(d, ell(x, y - 0.958, z - 0.520, 0.021, 0.018, 0.060), 0.022); d = smin(d, ell(ax - 0.026, y - 0.978, z - 0.450, 0.022, 0.030, 0.036), 0.025); d = smin(d, ell(ax - 0.034, y - 1.022, z - 0.474, 0.014, 0.009, 0.022), 0.014); d = smax(d, -sph(ax - 0.0475, y - 1.005, z - 0.482, 0.0140), 0.007); d = smin(d, ell(x, y - 0.962, z - 0.600, 0.0195, 0.0150, 0.0140), 0.010); d = smax(d, -cone(ax, y, z, [0, 0.946, 0.612], [0.024, 0.950, 0.545], 0.0022, 0.0018), 0.004); d = smax(d, -ell(ax - 0.0115, y - 0.9650, z - 0.6125, 0.0045, 0.0036, 0.0060), 0.003); return d; };
+    const headC = (p, n) => { const ax = Math.abs(p[0]), nose = sm((p[2] - 0.592) / 0.008) * sm((p[1] - 0.947) / 0.005), chin = sm((0.952 - p[1]) / 0.012) * sm((p[2] - 0.47) / 0.04), band = Math.exp(-(((p[2] - 0.576) / 0.012) ** 2)) * sm((p[1] - 0.955) / 0.01), ring = Math.exp(-(((ax - 0.046) / 0.024) ** 2 + ((p[1] - 1.005) / 0.020) ** 2 + ((p[2] - 0.482) / 0.022) ** 2)), brow = sm((p[1] - 1.018) / 0.02) * sm((0.50 - p[2]) / 0.04); let c = mixc(RED, BACK, 0.25 + 0.55 * brow); c = mixc(c, CREAM, ring * 0.35); c = sc(c, 0.86 + 0.26 * ns(p[0] * 2, p[1] * 2, p[2] * 2)); c = mixc(c, DARK, band * 0.75); c = mixc(c, WHITE, chin * 0.9); return mixc(c, sc(DARK, 0.6), nose); };
+    bakeMesh(DN + '_head', a => { CUR_MAT = 0.22; mesh(a, head, [0, 0.988, 0.470], 72, 62, headC, 0.35);
+      for (const s of [-1, 1]){ CUR_MAT = 0.28; glint(a, s * 0.0425, 1.0050, 0.4815, 0.0138, s); }
+      if (o.antlers){ CUR_MAT = 3; const AN = col(142, 118, 88), TIP = col(214, 196, 164); for (const s of [-1, 1]){ tube(a, [[s * 0.022, 1.030, 0.440], [s * 0.030, 1.075, 0.434], [s * 0.046, 1.140, 0.424], [s * 0.052, 1.205, 0.428], [s * 0.046, 1.262, 0.442]], [0.0125, 0.0105, 0.0088, 0.0066, 0.0014], AN, TIP, { radial: 9, per: 5 }); tube(a, [[s * 0.045, 1.132, 0.426], [s * 0.050, 1.164, 0.458], [s * 0.050, 1.198, 0.480]], [0.0076, 0.0056, 0.0012], AN, TIP, { radial: 8, per: 4 }); tube(a, [[s * 0.052, 1.198, 0.426], [s * 0.060, 1.226, 0.396], [s * 0.064, 1.250, 0.382]], [0.0066, 0.0046, 0.0012], AN, TIP, { radial: 7, per: 4 }); for (let k = 0; k < 9; k++){ const q = k / 9 * 6.283; ball(a, s * 0.0225 + Math.cos(q) * 0.0135, 1.036, 0.440 + Math.sin(q) * 0.0135, 0.0050, AN, null, 6); } } }
+      CUR_MAT = M0; });
+    for (const s of [-1, 1]) bakeMesh(DN + (s < 0 ? '_earL' : '_earR'), a => { CUR_MAT = 0.22; loft(a, [[s * 0.030, 1.026, 0.424, 0.010, 0.007], [s * 0.050, 1.048, 0.420, 0.021, 0.008], [s * 0.078, 1.080, 0.414, 0.026, 0.007], [s * 0.104, 1.112, 0.410, 0.017, 0.005], [s * 0.118, 1.130, 0.408, 0.002, 0.001]], (u, v, p, n) => n[2] > 0.15 ? mixc(CREAM, WHITE, 0.4) : sc(mixc(RED, DARK, sm((v - 0.6) / 0.4) * 0.6), 0.9), 16, 16, [0.55 * -s, 0.75, 0]); CUR_MAT = M0; });
+    const legC = p => sc(mixc(mixc(RED, LEG, sm((0.50 - p[1]) / 0.12)), CREAM, 0.25 * sm((0.30 - p[1]) / 0.2)), 0.84 + 0.30 * ns(p[0], p[1], p[2])), hoof = (a, x, z) => { CUR_MAT = 0.28; for (const q of [-1, 1]) loft(a, [[x + q * 0.0062, 0.040, z - 0.002, 0.0066, 0.0125], [x + q * 0.0068, 0.020, z + 0.005, 0.0076, 0.0165], [x + q * 0.0068, 0.002, z + 0.010, 0.0082, 0.0205], [x + q * 0.0068, 0.000, z + 0.010, 0.002, 0.004]], () => HOOF, 10, 8); };
+    bakeMesh(DN + '_legF', a => { CUR_MAT = 0.22; loft(a, [[0, 0.640, 0.185, 0.030, 0.050], [0, 0.560, 0.185, 0.036, 0.058], [0, 0.470, 0.172, 0.027, 0.040], [0, 0.385, 0.172, 0.0175, 0.0235], [0, 0.315, 0.180, 0.0155, 0.0190], [0, 0.285, 0.181, 0.0150, 0.0180], [0, 0.240, 0.178, 0.0112, 0.0130], [0, 0.130, 0.178, 0.0104, 0.0120], [0, 0.070, 0.180, 0.0135, 0.0155], [0, 0.036, 0.187, 0.0125, 0.0140]], (u, v, p) => legC(p), 18, 40); hoof(a, 0, 0.188); CUR_MAT = M0; });
+    bakeMesh(DN + '_legB', a => { CUR_MAT = 0.22; loft(a, [[0, 0.690, -0.235, 0.030, 0.060], [0, 0.610, -0.232, 0.044, 0.092], [0, 0.520, -0.215, 0.040, 0.078], [0, 0.440, -0.220, 0.026, 0.046], [0, 0.370, -0.268, 0.0165, 0.0245], [0, 0.322, -0.306, 0.0145, 0.0230], [0, 0.285, -0.312, 0.0140, 0.0185], [0, 0.230, -0.302, 0.0112, 0.0135], [0, 0.130, -0.286, 0.0106, 0.0125], [0, 0.070, -0.278, 0.0135, 0.0160], [0, 0.036, -0.270, 0.0125, 0.0140]], (u, v, p) => legC(p), 18, 44); hoof(a, 0, -0.268); CUR_MAT = M0; });
+    bakeMesh(DN + '_tail', a => { CUR_MAT = 0.22; loft(a, [[0, 0.722, -0.345, 0.014, 0.010], [0, 0.706, -0.372, 0.020, 0.012], [0, 0.672, -0.388, 0.016, 0.010], [0, 0.648, -0.390, 0.003, 0.002]], (u, v, p, n) => n[2] < 0 ? sc(RED, 0.8) : WHITE, 12, 10); CUR_MAT = M0; });
+  };
+  const fur = (n, o) => { for (const k in o) FUR[n + k] = o[k]; };
+  for (const [n, o] of [['roeBuck', { antlers: 1 }], ['roeDoe', {}], ['roeFawn', { young: 1 }]]){ twoBodies(() => deer(n, o), LITE ? 0.75 : 1, 0.42); fur(n, { '': [0.016, 170, (x, y, z) => z < -0.32 ? 1.5 : 1], _neck: [0.017, 165, () => 1], _head: [0.007, 210, (x, y, z) => z > 0.585 || y > 1.045 ? 0 : 0.9], _legF: [0.007, 190, (x, y) => y < 0.045 ? 0 : 1], _legB: [0.008, 190, (x, y) => y < 0.045 ? 0 : 1], _tail: [0.022, 150, () => 1] }); }
+  // ---------------- rabbit ----------------
+  const AG = col(128, 104, 80), AD = col(84, 68, 54), BU = col(196, 176, 150), WT = col(236, 230, 220), IN = col(206, 156, 140);
+  const wild = (p, n) => { const lo = sm((-n[1] + 0.05) / 0.6), nape = Math.exp(-(((p[1] - 0.175) / 0.04) ** 2 + ((p[2] - 0.045) / 0.03) ** 2)); let c = mixc(AG, AD, 0.65 * ns(p[0] * 3, p[1] * 3, p[2] * 3)); c = mixc(c, BU, lo * 0.75); return mixc(c, col(156, 104, 66), nape * 0.6); };
+  twoBodies(() => {
+    bakeMesh('hare', a => { CUR_MAT = 0.22; const f = (x, y, z) => { const ax = Math.abs(x); let d = ell(x, y - 0.092, z + 0.050, 0.060, 0.076, 0.078); d = smin(d, ell(x, y - 0.094, z - 0.030, 0.049, 0.060, 0.072), 0.05); d = smin(d, ell(ax - 0.040, y - 0.066, z + 0.052, 0.027, 0.052, 0.060), 0.022); d = smin(d, cone(x, y, z, [0, 0.105, 0.030], [0, 0.150, 0.070], 0.044, 0.032), 0.04); return d; }; mesh(a, f, [0, 0.092, -0.015], 54, 44, wild, 0); CUR_MAT = 0.22; ball(a, 0, 0.082, -0.134, 0.024, WT, [1, 1.05, 0.85], 12); CUR_MAT = M0; });
+    bakeMesh('hare_head', a => { CUR_MAT = 0.22; const f = (x, y, z) => { const ax = Math.abs(x); let d = ell(x, y - 0.170, z - 0.090, 0.034, 0.036, 0.046); d = smin(d, ell(x, y - 0.158, z - 0.128, 0.022, 0.022, 0.026), 0.022); d = smin(d, ell(ax - 0.013, y - 0.151, z - 0.140, 0.013, 0.012, 0.013), 0.010); d = smax(d, -sph(ax - 0.0335, y - 0.178, z - 0.106, 0.0102), 0.005); return d; };
+      mesh(a, f, [0, 0.166, 0.100], 54, 44, (p, n) => { const ax = Math.abs(p[0]), nose = Math.exp(-((p[0] / 0.007) ** 2 + ((p[1] - 0.1585) / 0.0050) ** 2)) * sm((p[2] - 0.146) / 0.004), ring = Math.exp(-(((ax - 0.033) / 0.014) ** 2 + ((p[1] - 0.178) / 0.015) ** 2 + ((p[2] - 0.106) / 0.015) ** 2)), chin = sm((0.150 - p[1]) / 0.012); return mixc(mixc(mixc(wild(p, n), BU, ring * 0.7), WT, chin * 0.8), IN, nose); }, 0.3);
+      for (const s of [-1, 1]){ CUR_MAT = 0.28; glint(a, s * 0.0300, 0.1780, 0.1055, 0.0100, s); CUR_MAT = 3; for (let k = 0; k < 5; k++) tube(a, [[s * 0.018, 0.151 - k * 0.0018, 0.146], [s * 0.050, 0.156 - k * 0.006, 0.150], [s * 0.078, 0.150 - k * 0.010, 0.142]], [0.0006, 0.0005, 0.0002], WT, null, { radial: 3, per: 2 }); } CUR_MAT = M0; });
+    for (const s of [-1, 1]) bakeMesh(s < 0 ? 'hare_earL' : 'hare_earR', a => { CUR_MAT = 0.22; loft(a, [[s * 0.014, 0.196, 0.076, 0.008, 0.006], [s * 0.018, 0.226, 0.070, 0.0150, 0.0055], [s * 0.022, 0.264, 0.062, 0.0165, 0.0050], [s * 0.025, 0.300, 0.054, 0.0110, 0.0035], [s * 0.026, 0.316, 0.050, 0.0015, 0.0010]], (u, v, p, n) => n[2] > 0.1 ? mixc(IN, BU, 0.35) : mixc(AG, col(40, 32, 28), sm((v - 0.78) / 0.2) * 0.8), 14, 16); CUR_MAT = M0; });
+    bakeMesh('hare_fore', a => { CUR_MAT = 0.22; loft(a, [[0, 0.088, 0.046, 0.014, 0.018], [0, 0.050, 0.052, 0.0105, 0.0120], [0, 0.018, 0.056, 0.0090, 0.0100], [0, 0.008, 0.068, 0.0095, 0.0075], [0, 0.007, 0.080, 0.0020, 0.0020]], (u, v, p) => mixc(AG, BU, v * 0.7), 12, 16); CUR_MAT = M0; });
+    bakeMesh('hare_hind', a => { CUR_MAT = 0.22; loft(a, [[0, 0.070, -0.070, 0.017, 0.030], [0, 0.036, -0.082, 0.0150, 0.0180], [0, 0.013, -0.078, 0.0125, 0.0115], [0, 0.010, -0.040, 0.0125, 0.0095], [0, 0.009, 0.000, 0.0115, 0.0085], [0, 0.008, 0.018, 0.0020, 0.0020]], (u, v, p) => mixc(AG, BU, v * 0.8), 14, 20); CUR_MAT = M0; });
+  }, LITE ? 0.75 : 1, 0.45);
+  fur('hare', { '': [0.017, 190, () => 1], _head: [0.009, 210, (x, y, z) => z > 0.148 ? 0.15 : 0.9], _earL: [0.004, 230, () => 0.8], _earR: [0.004, 230, () => 0.8], _fore: [0.006, 210, () => 0.8], _hind: [0.008, 210, () => 0.8] });
+  // ---------------- small birds: a robin, a blue tit, a chaffinch ----------------
+  const BIRD = {
+    robin: { back: col(112, 92, 66), cap: col(116, 94, 66), breast: col(214, 98, 40), belly: col(224, 216, 202), wing: col(96, 80, 60), bar: null, cheek: col(212, 98, 40), bib: null, bill: col(44, 38, 34), low: 0.050 },
+    tit: { back: col(118, 138, 74), cap: col(58, 112, 178), breast: col(232, 204, 72), belly: col(230, 212, 110), wing: col(70, 112, 162), bar: col(232, 236, 238), cheek: col(238, 240, 238), bib: col(30, 38, 56), bill: col(40, 40, 44), low: 0.034 },
+    finch: { back: col(134, 82, 58), cap: col(112, 128, 148), breast: col(202, 122, 100), belly: col(222, 196, 184), wing: col(52, 46, 44), bar: col(240, 238, 230), cheek: col(200, 118, 96), bib: null, bill: col(128, 134, 148), low: 0.044 }
+  };
+  for (const id in BIRD){ const B = BIRD[id];
+    const bf = (x, y, z) => { let d = ell(x, y - 0.052, z, 0.027, 0.028, 0.042); d = smin(d, ell(x, y - 0.050, z - 0.018, 0.026, 0.027, 0.026), 0.02); d = smin(d, sph(x, y - 0.086, z - 0.030, 0.0215), 0.020); d = smin(d, cone(x, y, z, [0, 0.050, -0.030], [0, 0.044, -0.052], 0.015, 0.006), 0.018); return d; };
+    bakeMesh('bird_' + id, a => { CUR_MAT = 0.22;
+      mesh(a, bf, [0, 0.062, 0.006], 46, 44, (p, n) => { const up = sm((n[1] + 0.05) / 0.5), hd = sm((p[1] - 0.074) / 0.006), front = sm((p[2] - 0.004) / 0.018); let c = mixc(B.belly, B.breast, front * sm((p[1] - B.low + 0.012) / 0.012)); c = mixc(c, B.back, up * (1 - hd) * sm((0.030 - p[2]) / 0.02)); if (hd > 0){ let h = mixc(B.cheek, B.cap, sm((p[1] - 0.0905) / 0.004) + (1 - sm((p[2] - 0.022) / 0.008)) * (1 - sm((0.088 - p[1]) / 0.02) * 0.4)); if (B.bib){ const st = Math.exp(-(((p[1] - 0.0880) / 0.0026) ** 2)) * sm((p[2] - 0.012) / 0.01); h = mixc(h, B.bib, clamp(st + sm((0.074 - p[1]) / 0.004) * sm((p[2] - 0.036) / 0.006), 0, 1)); } c = mixc(c, h, hd); } return sc(c, 0.84 + 0.30 * ns(p[0] * 5, p[1] * 5, p[2] * 5)); }, 0);
+      CUR_MAT = 0.28; for (const s of [-1, 1]) glint(a, s * 0.0168, 0.0895, 0.0425, 0.0040, s); loft(a, [[0, 0.0850, 0.0480, 0.0052, 0.0046], [0, 0.0838, 0.0560, 0.0030, 0.0028], [0, 0.0826, 0.0630, 0.0004, 0.0004]], () => B.bill, 10, 8); CUR_MAT = 3; const F = col(92, 62, 50); for (const s of [-1, 1]){ tube(a, [[s * 0.010, 0.030, 0.004], [s * 0.011, 0.016, 0.000], [s * 0.011, 0.002, 0.006]], [0.0016, 0.0013, 0.0012], F, null, { radial: 5, per: 2 }); for (const q of [-0.6, 0, 0.6]) tube(a, [[s * 0.011, 0.002, 0.006], [s * 0.011 + q * 0.010, 0.0012, 0.018]], [0.0012, 0.0006], F, null, { radial: 4, per: 1 }); tube(a, [[s * 0.011, 0.002, 0.006], [s * 0.011, 0.0012, -0.004]], [0.0012, 0.0006], F, null, { radial: 4, per: 1 }); } CUR_MAT = M0; });
+    const quill = (u, v) => { const k = u * 7, f = Math.abs(k - Math.floor(k) - 0.5); return 0.72 + 0.45 * sm(f / 0.45) - 0.12 * v; };
+    for (const s of [-1, 1]){ const S = s < 0 ? 'L' : 'R';
+      bakeMesh('bird_' + id + '_fold' + S, a => { CUR_MAT = 0.14; loft(a, [[s * 0.0235, 0.066, 0.022, 0.004, 0.0085], [s * 0.0285, 0.060, 0.004, 0.0045, 0.0155], [s * 0.0265, 0.054, -0.022, 0.0040, 0.0125], [s * 0.0160, 0.050, -0.052, 0.0022, 0.0050], [s * 0.0120, 0.048, -0.064, 0.0004, 0.0008]], (u, v, p) => { const b = B.bar && Math.abs(v - 0.34) < 0.045 ? 1 : 0; return b ? B.bar : sc(B.wing, quill(u, v)); }, 14, 20); CUR_MAT = M0; });
+      bakeMesh('bird_' + id + '_wing' + S, a => { CUR_MAT = 0.14; const N = 9; for (let i = 0; i < N; i++){ const t = i / (N - 1), th = lerp(0.35, -0.95, 1 - t) - 0.1, L = 0.052 + 0.044 * Math.sin(t * 2.4 + 0.2), x0 = 0.016 + 0.030 * t, z0 = 0.016 - 0.004 * t, dx = Math.cos(th * 0.9), dz = Math.sin(th) - 0.35 * (1 - t); const px = -dz * 0.0088, pz = dx * 0.0088, tx = x0 + dx * L, tz = z0 + dz * L, y = 0.066 + i * 0.0003, q = (x, z, yy) => [s * x, yy === undefined ? y : yy, z]; const c0 = sc(B.wing, 1.15), c1 = sc(B.wing, 0.62), cb = B.bar && t > 0.2 ? B.bar : c0; for (const u of [1, -1]){ pushTriVNC(a, q(x0 + px, z0 + pz), q(tx + px * 0.7, tz + pz * 0.7, y - 0.004), q(x0 - px, z0 - pz), [0, u, 0], [0, u, 0], [0, u, 0], cb, c1, cb, 1); pushTriVNC(a, q(x0 - px, z0 - pz), q(tx + px * 0.7, tz + pz * 0.7, y - 0.004), q(tx - px * 0.4, tz - pz * 0.4, y - 0.004), [0, u, 0], [0, u, 0], [0, u, 0], cb, c1, c1, 1); } } loft(a, [[s * 0.012, 0.0660, 0.020, 0.0075, 0.0050], [s * 0.034, 0.0675, 0.021, 0.0070, 0.0040], [s * 0.052, 0.0665, 0.016, 0.0050, 0.0026], [s * 0.060, 0.0660, 0.010, 0.0006, 0.0004]], () => B.back, 10, 10, [0, 0, 1]); CUR_MAT = M0; }); }
+    bakeMesh('bird_' + id + '_tail', a => { CUR_MAT = 0.14; for (let i = -2; i <= 2; i++) loft(a, [[i * 0.0026, 0.046, -0.044, 0.0036, 0.0012], [i * 0.0044, 0.040, -0.070, 0.0042, 0.0010], [i * 0.0054, 0.036, -0.092, 0.0034, 0.0008], [i * 0.0054, 0.035, -0.097, 0.0006, 0.0003]], () => sc(i === 2 || i === -2 ? B.bar || B.wing : B.wing, 0.95 - 0.08 * Math.abs(i)), 8, 8); CUR_MAT = M0; });
+    FUR['bird_' + id] = [0.0045, 260, (x, y, z) => y < 0.030 || z > 0.046 ? 0 : 1]; }
+}
+/* ---------------- how they move ---------------- */
+/* a deer: o.x, o.y in pixels, o.dir where it faces; o.gait how far through a stride; o.sp its speed; graze, alert, bound, lie: 0 to 1 */
+function drawRoe(n, o, t, tint){
+  const U = 1 / T, S = Math.sin, M = Math.PI, s = o.sc || 1, sp = o.sp || 0, b = o.bound || 0, g = (o.gait || 0) * 2 * M, run = clamp(sp / 90, 0, 1), amp = (0.42 * clamp(sp / 26, 0, 1) + 0.25 * run) * (1 - b), ry = M / 2 - o.dir, gy = groundAt(o.x, o.y);
+  // walking, the legs follow each other round; bounding, front and back go together and she flies between
+  const ph = g % (2 * M), fly = b * Math.max(0, S(ph)), h = 0.34 * fly + 0.012 * amp * Math.abs(S(g * 2)), lean = b * (-0.26 * Math.cos(ph)) + slopeOf9(o.x, o.y, o.dir);
+  const ea = (o.graze || 0), al = (o.alert || 0) * (1 - ea), look = o.look || 0, P0 = mat4Mul(mMove(0, h, 0), mJoint(0, 0.60, 0, lean, 0.03 * S(g) * amp)), D = (part, pre, pose) => drawMeshRaw(n + part, o.x * U, gy, o.y * U, ry, s, tint, Object.assign({ pre }, pose || {}));
+  D('', P0, { life: [0.0022 * S(t * (2.1 + 3 * run) + o.x), 0.62, 0.10, 0] }); const chew = ea * 0.5 + 0.5;
+  const nk = lerp(lerp(0.05 + 0.10 * S(g) * amp, -0.16, al), 1.70, sm9(ea)) + b * (0.22 * Math.cos(ph) + 0.12), Nk = mat4Mul(P0, mJoint(0, DEER_N, DEER_NZ, nk + 0.02 * S(t * 0.9 + o.y), 0, look * 0.55)); D('_neck', Nk);
+  const Hd = mat4Mul(Nk, mJoint(0, DEER_P, DEER_PZ, lerp(-0.04, -0.58, sm9(ea)) + al * 0.12 + 0.05 * chew * S(t * 6.1) * ea - b * 0.2, 0.06 * S(t * 0.37 + o.x), look * 0.65)); D('_head', Hd);
+  const fl = k => { const q = (t * 0.71 + k * 0.37 + (o.x % 7)) % 3.1; return q < 0.28 ? S(q / 0.28 * M * 2) * 0.5 : 0; }; D('_earL', mat4Mul(Hd, mJoint(-0.030, 1.026, 0.424, -0.25 * al + 0.35 * b, 0.10 - 0.35 * al + fl(0) + 0.5 * b, 0.55 * al))); D('_earR', mat4Mul(Hd, mJoint(0.030, 1.026, 0.424, -0.25 * al + 0.35 * b, -0.10 + 0.35 * al - fl(1) - 0.5 * b, -0.55 * al)));
+  const wag = (t * 0.33 + o.y % 5) % 4 < 0.6 ? S(t * 21) * 0.35 : 0; D('_tail', mat4Mul(P0, mJoint(0, 0.722, -0.345, 0.15 + 1.5 * Math.max(b, 0.25 * al), 0, wag)));
+  for (const q of [-1, 1]){ const f = g + (q > 0 ? M : 0), w = S(f), swing = Math.max(0, Math.cos(f)), bf = b * S(ph + 0.5), bb = b * S(ph + 0.9);
+    D('_legF', mat4Mul(P0, mat4Mul(mMove(q * 0.060, 0, 0), mJoint(0, 0.590, 0.185, -w * amp - 0.95 * bf * (bf > 0 ? 1 : 0.6) - lean * (1 - b), 0))), { bend: [0.300, 0.180, 1.05 * swing * Math.min(1, amp * 2.2) + b * Math.max(0, S(ph)) * 1.5, 0.028] });
+    const f2 = f + M * 0.55, w2 = S(f2), sw2 = Math.max(0, Math.cos(f2)); D('_legB', mat4Mul(P0, mat4Mul(mMove(q * 0.062, 0, 0), mJoint(0, 0.620, -0.225, -w2 * amp + 1.05 * bb * (bb > 0 ? 1 : 0.7) - lean * (1 - b), 0))), { bend: [0.315, -0.306, -0.85 * sw2 * Math.min(1, amp * 2.2) - b * Math.max(0, -S(ph)) * 0.9, 0.030] }); }
+}
+const slopeOf9 = (x, y, a) => { const c = Math.cos(a) * 10, d = Math.sin(a) * 10; return clamp(-(groundAt(x + c, y + d) - groundAt(x - c, y - d)) / (20 / T), -0.35, 0.35); };
+/* a rabbit: hop runs from 0 to 1 through one leap; up is sitting upright */
+function drawHare(o, t, tint){
+  const U = 1 / T, S = Math.sin, M = Math.PI, s = o.sc || 1.3, k = o.leap === undefined ? -1 : o.leap, air = k >= 0 ? S(k * M) : 0, st = k >= 0 ? S(k * 2 * M) : 0, up = o.up || 0, ry = M / 2 - o.dir, gy = groundAt(o.x, o.y), P0 = mat4Mul(mMove(0, (o.high || 0.13) * air, 0), mJoint(0, 0.030, -0.070, -0.42 * st * (o.high > 0.15 ? 1.2 : 0.8) - 0.95 * up + slopeOf9(o.x, o.y, o.dir) * (1 - up), 0)), D = (n, pre, pose) => drawMeshRaw('hare' + n, o.x * U, gy, o.y * U, ry, s, tint, Object.assign({ pre }, pose || {}));
+  D('', P0, { life: [0.0016 * S(t * 7 + o.x), 0.09, 0.05, 0] }); const nib = o.nibble || 0, Hd = mat4Mul(P0, mJoint(0, 0.140, 0.062, 0.85 * up + 0.62 * nib + 0.30 * st * 0.6 + 0.015 * S(t * 19) * (0.4 + nib), 0.05 * S(t * 0.6 + o.y), (o.look || 0) * 0.9)); D('_head', Hd);
+  const back = clamp(-0.55 + 0.55 * (o.alert || 0) + 0.5 * up - 0.55 * air, -1.2, 0.1), tw = i => { const q = (t * 0.5 + i * 0.4 + o.x % 3) % 2.7; return q < 0.2 ? S(q / 0.2 * M) * 0.35 : 0; }; D('_earL', mat4Mul(Hd, mJoint(-0.014, 0.196, 0.076, back, 0.10 + tw(0), 0.3 * (o.alert || 0)))); D('_earR', mat4Mul(Hd, mJoint(0.014, 0.196, 0.076, back - tw(1) * 0.5, -0.10 - tw(1), -0.3 * (o.alert || 0))));
+  for (const q of [-1, 1]){ D('_fore', mat4Mul(P0, mat4Mul(mMove(q * 0.026, 0, 0), mJoint(0, 0.085, 0.046, -1.15 * Math.max(0, st) + 0.75 * Math.max(0, -st) + up * (0.55 + (o.wash || 0) * (0.5 + 0.4 * S(t * 13 + q))), 0)))); D('_hind', mat4Mul(mMove(0, (o.high || 0.13) * air * 0.9, 0), mat4Mul(mMove(q * 0.040, 0, 0), mJoint(0, 0.070, -0.070, 1.15 * Math.max(0, st) - 0.80 * Math.max(0, -st), 0)))); }
+}
+/* a small bird: flap 0 (folded) or 1 (flying); y in units above whatever it stands on is already in wy */
+function drawBird(id, wx, wy, wz, dir, t, o){
+  o = o || {}; const S = Math.sin, s = o.s || 1.25, n = 'bird_' + id, ry = Math.PI / 2 - dir, fly = o.fly || 0, hop = o.hop || 0, P0 = mat4Mul(mMove(0, hop, 0), mJoint(0, 0.045, 0, (o.peck || 0) * 1.05 - fly * 0.10 + (o.pitch || 0), o.roll || 0, o.turn || 0)), D = (k, pre, pose) => drawMeshRaw(n + k, wx, wy, wz, ry, s, null, Object.assign({ pre }, pose || {}));
+  D('', P0, fly ? null : { life: [0.0009 * S(t * 9 + wx * 7), 0.055, 0.02, 0] }); D('_tail', mat4Mul(P0, mJoint(0, 0.046, -0.044, 0.10 + 0.25 * Math.max(0, S(t * 2.3 + wx)) * (1 - fly) - 0.2 * (o.brake || 0), 0)));
+  if (fly){ const f = S(t * 46 + wx) * (o.glide ? 0.12 : 0.95) + 0.12; for (const q of [-1, 1]) D(q < 0 ? '_wingL' : '_wingR', mat4Mul(P0, mJoint(q * 0.012, 0.066, 0.016, -0.35 * (o.brake || 0), q * f, 0))); } else { D('_foldL', P0); D('_foldR', P0); }
+}
 /* they blink, and look a little to the side now and then */
 function facesTick(t){ if (FACE_Q.length && !(t - FACE_Q.at < 0.3 && t >= FACE_Q.at)){ FACE_Q.at = t; FACE_Q.shift()(); }
-  for (const k in FACES9){ const f = FACES9[k], b = (t + f.ph * 2.1) % 4.3; f.shown[0] = b < 0.12 || b > 0.34 && b < 0.42 && Math.floor(t / 4.3) % 3 === 0 ? 0.5 : 0; const g = Math.floor(t * 0.55 + f.ph), w = i => (h2(i, f.ph * 10 | 0) - 0.5) * 0.24; f.gaze[0] = lerp(f.gaze[0], w(g), 0.2); f.gaze[1] = lerp(f.gaze[1], w(g + 9) * 0.35, 0.2); } }
+  for (const k in FACES9){ if (/_h$/.test(k)) continue; const f = FACES9[k], b = (t + f.ph * 2.1) % 4.3; f.shown[0] = b < 0.12 || b > 0.34 && b < 0.42 && Math.floor(t / 4.3) % 3 === 0 ? 0.5 : 0; const g = Math.floor(t * 0.55 + f.ph), w = i => (h2(i, f.ph * 10 | 0) - 0.5) * 0.24; f.gaze[0] = lerp(f.gaze[0], w(g), 0.2); f.gaze[1] = lerp(f.gaze[1], w(g + 9) * 0.35, 0.2); } }
 /* Tolla and the old woman of the hut, in cloth that hangs */
 function buildElders(){
   if (!GL2) return; const M0 = CUR_MAT, { loft, strip, ball, mixc } = FOLK, sc = (c, k) => [c[0] * k, c[1] * k, c[2] * k], sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, ns = (x, y, z) => 0.5 + 0.25 * Math.sin(x * 23 + z * 11 + 1.3) * Math.sin(y * 19 - x * 7) + 0.25 * Math.sin(z * 31 + y * 13);
@@ -8178,10 +8289,12 @@ function buildEntityMeshes(){
   folkHead = (mesh, F, x, y, z, k) => {
     const keep = [H, LK, HA]; H = Object.assign({ letter: '', head: 1 }, F); LK = { skin: F.skin, hair: F.hair, face: 'painted' }; HA = F.shape.wide;
     const S = LITE ? 512 : 1024, T2 = S / 2, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), K = brushes(g, F.skin, F.hair); paintFace(g, 0, 0, T2, 0, K); paintFace(g, T2, 0, T2, 1, K);
+    // the same face in the middle of a word
+    { const q = H.face.mouth; H.face = Object.assign({}, H.face, { teeth: H.face.teeth || { gap: 0.0012, gap2: 0.0006, w: [0.0098, 0.0078, 0.0078, 0.0068], h: [0.0098, 0.0084, 0.0086, 0.0076], wild: 0.0008 }, mouth: Object.assign({}, q, { open: Math.max(q.open, 0.0075) }) }); } paintFace(g, 0, T2, T2, 0, K); paintFace(g, T2, T2, T2, 1, K);
     const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-    const old = MESH[mesh]; for (const [name, d] of [[mesh, LITE ? 0.46 : 0.72], [mesh + '~', 0.26]]){ const a = []; sculptHead(a, false, n => Math.max(4, Math.round(n * d))); for (let i = 0; i < a.length; i += 11){ a[i] = x + (a[i] - HC[0]) * k; a[i + 1] = y + (a[i + 1] - HC[1]) * k; a[i + 2] = z + (a[i + 2] - HC[2]) * k; }
+    const apart = takeApart(mesh, MESH[mesh], y, z), old = apart ? apart.head : MESH[mesh], own = apart ? mesh + '_h' : mesh; if (apart){ MESH[mesh] = apart.body; if (MESHGL[mesh]){ gl.deleteBuffer(MESHGL[mesh].buf); delete MESHGL[mesh]; } } for (const [name, d] of [[own, LITE ? 0.46 : 0.72], [own + '~', 0.26]]){ const a = []; sculptHead(a, false, n => Math.max(4, Math.round(n * d))); for (let i = 0; i < a.length; i += 11){ a[i] = x + (a[i] - HC[0]) * k; a[i + 1] = y + (a[i + 1] - HC[1]) * k; a[i + 2] = z + (a[i + 2] - HC[2]) * k; }
       const all = new Float32Array(old.length + a.length); all.set(old); all.set(a, old.length); MESH[name] = all; if (MESHGL[name]){ gl.deleteBuffer(MESHGL[name].buf); delete MESHGL[name]; } }
-    FACES9[mesh] = { tex, hairNow: [...F.hair, ...F.hair].map(v => v / 255), shown: [0, 0], gaze: [0, 0], ph: Object.keys(FACES9).length * 1.37 }; [H, LK, HA] = keep;
+    if (apart) FACES9[own] = FACES9[mesh] = { tex, mouth: [y + (H.face.mouth.y - H.face.mouth.open * 0.5) * k, z, k], hairNow: [...F.hair, ...F.hair].map(v => v / 255), shown: [0, 0], gaze: [0, 0], ph: Object.keys(FACES9).length * 0.69 }; else FACES9[mesh] = { tex, hairNow: [...F.hair, ...F.hair].map(v => v / 255), shown: [0, 0], gaze: [0, 0], ph: Object.keys(FACES9).length * 1.37 }; [H, LK, HA] = keep;
   };
 
   /* ---------------- the painter ---------------- */
@@ -9525,10 +9638,10 @@ function mJoint(px, py, pz, pitch, roll, twist){
    shared buffer beats a draw call each. */
 const GPU_MIN = 330 * 11;
 let dynCmds = [];
-function emitMesh(name, M, tint, bend){
+function emitMesh(name, M, tint, bend, life, jaw){
   const m = MESH[name];
   if (!m) return;
-  if (m.length >= GPU_MIN || bend || FUR[name]){ const h = HEROES[name.slice(0, name.indexOf('_'))] || FACES9[name]; dynCmds.push({ name, M: Float32Array.from(M), tint: tint || null, bend: bend || null, tex: h ? h.tex : null, fo: h ? h.shown || [0, 0] : null, ha: h ? h.hairNow : null, gz: h ? h.gaze : null }); return; }
+  if (m.length >= GPU_MIN || bend || life || FUR[name]){ const h = HEROES[name.slice(0, name.indexOf('_'))] || FACES9[name]; dynCmds.push({ name, M: Float32Array.from(M), tint: tint || null, bend: bend || null, life: life || null, jaw: jaw || null, tex: h ? h.tex : null, fo: h ? h.shown || [0, 0] : null, ha: h ? h.hairNow : null, gz: h ? h.gaze : null }); return; }
   for (let i = 0; i < m.length; i += 11){
     const x = m[i], y = m[i + 1], z = m[i + 2], a = m[i + 3], b = m[i + 4], c = m[i + 5];
     const cl = tint ? [m[i + 6] * tint[0], m[i + 7] * tint[1], m[i + 8] * tint[2]] : [m[i + 6], m[i + 7], m[i + 8]];
@@ -9578,19 +9691,89 @@ function drawDynamic(locs){
     { const B = BALL9, q = g.c; B.cx = M[0] * q[0] + M[4] * q[1] + M[8] * q[2] + M[12]; B.cy = M[1] * q[0] + M[5] * q[1] + M[9] * q[2] + M[13]; B.cz = M[2] * q[0] + M[6] * q[1] + M[10] * q[2] + M[14]; B.r = g.r * (c.bend ? 1.35 : 1.04) * Math.max(Math.hypot(M[0], M[1], M[2]), Math.hypot(M[4], M[5], M[6]), Math.hypot(M[8], M[9], M[10]));
       if (shade){ const V = shadowVP, k = B.r / QL.shadowR + 1; if (Math.abs(V[0] * B.cx + V[4] * B.cy + V[8] * B.cz + V[12]) > k || Math.abs(V[1] * B.cx + V[5] * B.cy + V[9] * B.cz + V[13]) > k) continue; } else if (gameState !== 'create' && !sectorInView(B, camEye[0], camEye[1], camEye[2])) continue; }      // (in the wardrobe the picture is moved sideways)
     if (MESH[c.name + '~'] && (shade || Math.hypot(M[12] - camEye[0], M[14] - camEye[2]) > (LITE ? 8 : 13))) g = MESHGL[c.name + '~'] || mk(c.name + '~');
-    gl.uniformMatrix4fv(locs.uModel, false, c.M); if (c.bend) gl.uniform4f(locs.uBend, c.bend[0], c.bend[1], c.bend[2], c.bend[3]);
+    gl.uniformMatrix4fv(locs.uModel, false, c.M); if (c.bend) gl.uniform4f(locs.uBend, c.bend[0], c.bend[1], c.bend[2], c.bend[3]); if (c.life) gl.uniform4f(locs.uLife, c.life[0], c.life[1], c.life[2], c.life[3]); if (c.jaw) gl.uniform4f(locs.uJaw, c.jaw[0], c.jaw[1], c.jaw[2], c.jaw[3]);
     if (locs.uFACE && c.tex){ gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.uniform2f(locs.uFaceO, c.fo[0], c.fo[1]); if (locs.uHairA && c.ha){ gl.uniform3f(locs.uHairA, c.ha[0], c.ha[1], c.ha[2]); gl.uniform3f(locs.uHairB, c.ha[3], c.ha[4], c.ha[5]); } if (locs.uGaze) gl.uniform2f(locs.uGaze, c.gz ? c.gz[0] : 0, c.gz ? c.gz[1] : 0); }
     if (locs.uTint){ const k = c.tex ? 1 : dim, q = c.tint; if (q) gl.uniform3f(locs.uTint, q[0] * k, q[1] * k, q[2] * k); else gl.uniform3f(locs.uTint, k, k, k); }
     if (F && !locs.uFur) F = null;
     if (F){ const d = Math.hypot(M[12] - camEye[0], M[14] - camEye[2]), N = d > (LITE ? 9 : 17) ? 0 : Math.max(2, Math.round((LITE ? 4 : 9) * (QL.fur || 1) * (1 - d / (LITE ? 13 : 24)))); for (let k = N; k >= 0; k--){ gl.uniform3f(locs.uFur, F[0], N ? k / N : 0, F[1]); bindAndDraw(g); } gl.uniform3f(locs.uFur, 0, 0, 0); } else bindAndDraw(g);
-    if (c.bend) gl.uniform4f(locs.uBend, 0, 0, 0, 0);
+    if (c.bend) gl.uniform4f(locs.uBend, 0, 0, 0, 0); if (c.life) gl.uniform4f(locs.uLife, 0, 0, 0, 0); if (c.jaw) gl.uniform4f(locs.uJaw, 0, 0, 0, 0);
   }
   gl.uniformMatrix4fv(locs.uModel, false, IDENT4); if (locs.uDyn) gl.uniform1f(locs.uDyn, 0);
   if (locs.uTint) gl.uniform3f(locs.uTint, 1, 1, 1);
 }
 /* pose: { pitch, roll, pivot:[x,y,z] } bends the part about its own joint; pose.pre is a matrix
    applied to the whole body afterwards (a tumble, a crouch), so every limb goes along with it */
-function drawMesh(name, wx, wy, wz, ry, s, tintCol, pose){
+/* ================= the people of the wood come alive =================
+   A figure is one mesh, made of many loose pieces: a coat, a hat, strands of hair, a hand. The pieces that belong to the head,
+   and to an arm with nothing heavy in it, are taken out once and hung on joints. Then a neck can turn, a jaw can drop
+   with the voice, an arm can wave, and nobody has to be modelled again. */
+const LIFE = {};      // by mesh: its joints and how it holds itself just now
+const LIFE_SPEC = {   // the neck: height, depth. arms: which are free (-1 left, 1 right on the mesh), and where the shoulder is
+  npcKid: { neck: [0.665, 0.000], arms: { '-1': [0.078, 0.622, 0], 1: [0.078, 0.622, 0] }, chest: [0.50, 0.12], quick: 1.5 },
+  npcLantern: { neck: [0.985, -0.004], arms: { '-1': [0.110, 0.930, 0] }, chest: [0.80, 0.16], quick: 0.8 },
+  npcReed: { bent: 1, cross: 1, neck: [0.858, -0.004], arms: { '-1': [0.100, 0.800, 0] }, chest: [0.70, 0.14], quick: 1 },
+  npcWitch: { bent: 1, cross: 1, neck: [0.800, 0.030], arms: { '-1': [0.110, 0.760, 0] }, chest: [0.64, 0.14], quick: 0.9 },
+  tolla: { bent: 1, neck: [0.972, 0.004], arms: { 1: [0.115, 0.900, 0] }, chest: [0.80, 0.15], quick: 1.1 },
+  judge: { neck: [1.010, 0.000], arms: {}, chest: [0.84, 0.15], quick: 1 },
+  finn: { neck: [0.785, 0.010], arms: {}, chest: [0.62, 0.14], quick: 0.7 },
+  hazel: { bent: 1, neck: [0.978, 0.000], arms: { 1: [0.100, 0.905, 0] }, chest: [0.80, 0.14], quick: 1.1 },
+  lark: { neck: [1.002, 0.000], arms: {}, chest: [0.84, 0.14], quick: 0.8 }
+};
+/* which loose piece every corner belongs to: corners that share a place belong together */
+function piecesOf(m){
+  const n = m.length / 11, up = new Int32Array(n), at = new Map(); const root = i => { while (up[i] !== i){ up[i] = up[up[i]]; i = up[i]; } return i; };
+  for (let i = 0; i < n; i++){ up[i] = i; const o = i * 11, k = (Math.round(m[o] * 5000) + 10000) * 4e8 + (Math.round(m[o + 1] * 5000) + 5000) * 20000 + Math.round(m[o + 2] * 5000) + 10000, q = at.get(k); if (q === undefined) at.set(k, i); else up[i] = root(q); }
+  for (let i = 0; i < n; i += 3){ const a = root(i), b = root(i + 1); up[b] = a; up[root(i + 2)] = root(a); }
+  const P = new Map(), of = new Int32Array(n);
+  for (let i = 0; i < n; i++){ const r = root(i), o = i * 11; of[i] = r; let q = P.get(r); if (!q) P.set(r, q = { n: 0, c: [0, 0, 0], lo: [9, 9, 9], hi: [-9, -9, -9] }); q.n++; for (let k = 0; k < 3; k++){ const v = m[o + k]; q.c[k] += v; if (v < q.lo[k]) q.lo[k] = v; if (v > q.hi[k]) q.hi[k] = v; } }
+  for (const q of P.values()) for (let k = 0; k < 3; k++) q.c[k] /= q.n; return { P, of };
+}
+/* take a mesh apart: the head at (y, z), and the free arms */
+function takeApart(mesh, m, y, z){
+  const S = LIFE_SPEC[mesh]; if (!S) return null; const { P, of } = piecesOf(m), kind = new Map(), ny = S.neck[0];
+  for (const [r, q] of P){ const [cx, cy, cz] = q.c, wide = Math.max(q.hi[0] - q.lo[0], q.hi[2] - q.lo[2]), far = Math.hypot(cx, cz - z); let k = 0;
+    if (cy > ny - 0.09 && q.hi[1] > y - 0.075 && far < 0.150 && wide < 0.66 && q.lo[1] > ny - 0.42) k = 9;
+    else for (const s of [-1, 1]) if (S.arms[s]){ const A = S.arms[s]; if (cx * s > A[0] * 0.92 && cy > A[1] - 0.40 && q.hi[1] < A[1] + 0.09 && q.hi[1] - q.lo[1] < 0.46 && (s < 0 ? q.hi[0] < 0.02 : q.lo[0] > -0.02) && cz > -0.10) k = s; }
+    kind.set(r, k); }
+  // the hand goes with its sleeve: every small piece near the sleeve's far end
+  for (const s of [-1, 1]) if (S.arms[s]){ const A = S.arms[s]; let end = null, d = 0; for (let i = 0; i < of.length; i++) if (kind.get(of[i]) === s){ const o = i * 11, e = Math.hypot(m[o] - s * A[0], m[o + 1] - A[1], m[o + 2] - A[2]); if (e > d){ d = e; end = [m[o], m[o + 1], m[o + 2]]; } }
+    if (end) for (const [r, q] of P) if (!kind.get(r) && Math.max(q.hi[0] - q.lo[0], q.hi[1] - q.lo[1], q.hi[2] - q.lo[2]) < 0.13 && Math.hypot(q.c[0] - end[0], q.c[1] - end[1], q.c[2] - end[2]) < 0.105) kind.set(r, s); }
+  const out = { 0: [], 9: [], '-1': [], 1: [] }; for (let i = 0; i < of.length; i++) out[kind.get(of[i])].push(i);
+  const pick = L => { const a = new Float32Array(L.length * 11); L.forEach((i, j) => a.set(m.subarray(i * 11, i * 11 + 11), j * 11)); return a; };
+  const J = LIFE[mesh] = { S, ry: 0, hy: 0, hp: 0, hr: 0, ty: 0, tp: 0, next: 0, talk: 0, jaw: 0, wave: 0, met: 0, arm: { '-1': 0, 1: 0 }, seen: 0, ph: Object.keys(LIFE).length * 1.7 };
+  J.arms = [-1, 1].filter(s => out[s].length > 60); for (const s of J.arms) MESH[mesh + (s < 0 ? '_al' : '_ar')] = pick(out[s]);
+  return { body: pick(out[0]), head: pick(out[9]), J };
+}
+/* whose voice is it that is being heard? */
+const LIFE_VOICE = { tolla: /^tolla/, judge: /^judge/, finn: /^finn/, hazel: /^hazel/, lark: /^lark/ };
+function lifeTalks(name){ const k = Speak.now && Speak.now.keys && Speak.now.keys[0]; if (LIFE_VOICE[name]) return !!k && LIFE_VOICE[name].test(k); return !!(dlgOpen && dlgOpen.r && dlgOpen.r.mesh === name); }
+/* the nearest girl, as a place to look at */
+function lifeLook(x, z){ let b = null, d = 7.5; const see = (q, r) => { const e = Math.hypot(q.x / T - x, q.y / T - z); if (e < d){ d = e; b = [q.x / T, groundAt(q.x, q.y) + (q.z || 0) / T + 1.15, q.y / T, e]; } }; see(P); if (COOP.on) for (const m of COOP.mates.values()) see(m); return b; }
+function drawFolkMesh(name, x, y, z, ry, s, tint, pose){
+  const J = LIFE[name], S = J.S, t = gameTime2(), dt = clamp(t - J.seen, 0, 0.1); J.seen = t; const talk = lifeTalks(name), k = v => 1 - Math.exp(-v * dt * S.quick);
+  // where to look: at whoever is near; otherwise here and there, as people do
+  const L = lifeLook(x, z); let ty = 0, tp = 0, roll = 0;
+  if (L){ const a = Math.atan2(L[0] - x, L[2] - z) - ry; ty = Math.atan2(Math.sin(a), Math.cos(a)); tp = -Math.atan2(L[1] - (y + (S.neck[0] + 0.12) * s), Math.max(0.6, L[3])); if (Math.abs(ty) > 1.75) ty = 0, tp = 0; ty = clamp(ty, -1.05, 1.05); tp = clamp(tp, -0.35, 0.32); }
+  // eyes wander now and then even in company, more so when nobody talks
+  if (t > J.next){ J.next = t + 1.4 + Math.random() * 3.6; const w = L ? talk ? 0.05 : 0.14 : 0.62; J.ty = (Math.random() - 0.5) * 2 * w; J.tp = (Math.random() - 0.6) * w * 0.5; J.tr = (Math.random() - 0.5) * (talk ? 0.24 : 0.12); }
+  ty += J.ty; tp += J.tp || 0; roll = J.tr || 0; const lv = talk ? Vox.lvl : 0;
+  J.hy += (ty - J.hy) * k(4.2); J.hp += (tp - J.hp) * k(4.2); J.hr += (roll - J.hr) * k(2.6); J.talk += ((talk ? 1 : 0) - J.talk) * k(4); J.jaw += (lv - J.jaw) * (1 - Math.exp(-26 * dt)); const nod = J.talk * (0.045 * Math.sin(t * 2.3 + J.ph) + 0.07 * J.jaw);
+  // hello! a wave for a girl who comes near, once in a while
+  if (L && L[3] < 5.2 && Math.abs(ty) < 1.2 && t - J.met > 40 && !talk && !dlgOpen){ J.wave = 2.4; } if (L && L[3] < 6) J.met = t; if (J.wave > 0) J.wave -= dt;
+  const br = Math.sin(t * (1.45 + 0.1 * S.quick) + J.ph), sway = 0.010 * Math.sin(t * 0.43 + J.ph) + 0.006 * Math.sin(t * 0.91 + J.ph * 2), life = [0.0045 + 0.0045 * br, S.chest[0], S.chest[1], sway], po = Object.assign({}, pose || {}, { life }), up = pose && (pose.pitch || pose.roll || pose.yaw) ? mJoint(0, 0, 0, pose.pitch, pose.roll, pose.yaw) : null, pre = pose && pose.pre ? up ? mat4Mul(pose.pre, up) : pose.pre : up;
+  drawMeshRaw(name, x, y, z, ry, s, tint, po);
+  const f = FACES9[name]; if (f){ f.shown[1] = J.jaw > 0.07 ? 0.5 : 0; f.gaze[0] = lerp(f.gaze[0], clamp((ty - J.hy) * 0.45, -0.22, 0.22), 0.3); f.gaze[1] = lerp(f.gaze[1], clamp((J.hp - tp) * 0.3, -0.08, 0.08), 0.3); }
+  drawMeshRaw(name + '_h', x, y, z, ry, s, tint, { pre, pivot: [0, S.neck[0], S.neck[1]], pitch: J.hp + nod, yaw: J.hy, roll: J.hr + 0.02 * br * 0.4, life, jaw: f && J.jaw > 0.05 ? [f.mouth[0], f.mouth[1], J.jaw * 0.0135 * f.mouth[2], f.mouth[2]] : null });
+  for (const a of J.arms){ const A = S.arms[a], wv = J.wave > 0 && a === J.arms[J.arms.length - 1] ? Math.min(1, J.wave * 3, (2.4 - J.wave) * 4) : 0, g = J.talk * (0.5 + 0.5 * Math.sin(t * 1.27 + J.ph + a * 1.3)) * (0.4 + 0.9 * J.jaw); J.arm[a] += ((wv ? 0 : g) - J.arm[a]) * k(5);
+    const lift = J.arm[a], w = sm9(wv); drawMeshRaw(name + (a < 0 ? '_al' : '_ar'), x, y, z, ry, s, tint, { pre, pivot: [a * A[0], A[1], A[2]], yaw: S.cross ? a * 1.15 * w : 0, pitch: -0.42 * lift - (S.cross ? 0.95 : S.bent ? 1.30 : 0.35) * w + 0.012 * br, roll: a * (0.16 * lift + (S.bent ? 0.42 + 0.20 * Math.sin(t * 9.5) : 2.15 + 0.24 * Math.sin(t * 9.5)) * w), life }); }
+}
+const sm9 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+const gameTime2 = () => performance.now() / 1000;
+/* nobody spins on the spot like a weathercock: the head goes first, the feet follow when they must */
+function turnSlow(o, want, must){ const d = wrapA(want - (o.fa9 === undefined ? (o.fa9 = want) : o.fa9)); const t = gameTime2(), dt = clamp(t - (o.ft9 || t), 0, 0.1); o.ft9 = t; if (Math.abs(d) > (must ? 0.30 : 0.75)) o.turn9 = 1; if (Math.abs(d) < 0.06) o.turn9 = 0; if (o.turn9) o.fa9 += clamp(d * 3, -2.4, 2.4) * dt; return o.fa9; }
+function drawMesh(name, wx, wy, wz, ry, s, tintCol, pose){ if (LIFE[name] && !pose_plain) drawFolkMesh(name, wx, wy, wz, ry, s || 1, tintCol, pose); else drawMeshRaw(name, wx, wy, wz, ry, s, tintCol, pose); }
+let pose_plain = false;
+function drawMeshRaw(name, wx, wy, wz, ry, s, tintCol, pose){
   s = s || 1;
   if (name === 'gloworb'){   // a glow is light, not a ball: it draws as a soft halo
     const c = tintCol || [1, 1, 1];
@@ -9603,7 +9786,7 @@ function drawMesh(name, wx, wy, wz, ry, s, tintCol, pose){
     const pv = pose.pivot || [0, 0, 0];
     if (pose.pitch || pose.roll || pose.yaw) M = mat4Mul(M, mJoint(pv[0], pv[1], pv[2], pose.pitch, pose.roll, pose.yaw));
   }
-  emitMesh(name, M, tintCol, pose && pose.bend);
+  emitMesh(name, M, tintCol, pose && pose.bend, pose && pose.life, pose && pose.jaw);
 }
 
 /* ---------------- game state ---------------- */
@@ -9676,11 +9859,13 @@ function spawnWorld(){
   ham = { x: 45.5 * T + 16, y: 61.5 * T + 16, joined: false, t: srand() * 7, face: 0, hop: 0 };
   /* cont120: rabbits at four scenic spots — the glade meadow, the wetland trail, the east hollow,
      Baba's spur. Each keeps a home tile and a short temper. */
-  rabbits = [[29, 30], [60, 45.5], [41, 55], [25.5, 41.5]].map(([tx, ty]) =>
+  rabbits = [[29, 30], [60, 45.5], [41, 55], [25.5, 41.5]].map(([tx, ty]) => { const [ox, oy] = openSpot(tx + 0.5, ty + 0.5, 0); return [ox - 0.5, oy - 0.5]; }).map(([tx, ty]) =>
     ({ x: tx * T + 16, y: ty * T + 16, hx: tx * T + 16, hy: ty * T + 16, t: srand() * 7, dir: srand() * 7, fleeT: 0, hop: 0 }));
   /* cont130: the stag and fawn hold their corner of the deep west woods, a few paces off the trail */
   deerNpc = [[11.6, 27.6, 0.85, true], [12.9, 28.8, 0.6, false]].map(([tx, ty, sc2, ant]) =>
     ({ x: tx * T + 16, y: ty * T + 16, hx: tx * T + 16, hy: ty * T + 16, sc: sc2, ant, t: srand() * 7, dir: srand() * 7, fleeT: 0 }));
+  // a doe for the two in the west, and a doe with her fawn in the open wood nearer home
+  if (GL2) for (const [x, y, doe] of [[13.4, 27.4, 1], [33.5, 51.5, 1], [34.8, 52.6, 0]]){ const [ox, oy] = openSpot(x, y, 0); deerNpc.push({ x: ox * T, y: oy * T, hx: ox * T, hy: oy * T, sc: doe ? 0.85 : 0.6, ant: false, doe, t: x, dir: y, fleeT: 0 }); }
   /* cont132: the drake leads, the hen follows a quarter-lap behind — slow circles, always in open water */
   ducks = [[POND.x - 1.5, POND.y - 0.4, 0.10, true, 0.42], [POND.x - 1.5, POND.y - 0.4, 0.082, false, 0.30]].map(([hx, hy, sp, male, rad]) =>
     ({ hx: hx * T + 16, hy: hy * T + 16, rx: POND.rx * rad, ry: POND.ry * rad, sp, male, a: srand() * 6.28, t: srand() * 7, x: 0, y: 0 }));
@@ -10350,44 +10535,7 @@ function update(dt){
   }
   /* cont120: rabbit logic — nibble in place; when Vilda comes too close they bolt in a straight
      line away from her, and settle back down once she has lost interest. */
-  for (const rb of rabbits){
-    rb.t += dt;
-    if (rb.fleeT > 0){
-      rb.fleeT -= dt;
-      const nxR = rb.x + Math.cos(rb.dir) * 82 * dt, nyR = rb.y + Math.sin(rb.dir) * 82 * dt;
-      if (solidCode(gridAt(nxR, nyR))){ rb.dir += 2.2; }   // a rabbit never runs headlong into a tree
-      else { rb.x = nxR; rb.y = nyR; }
-      rb.hop = Math.min(1, rb.hop + dt * 10);
-    } else {
-      rb.hop = Math.max(0, rb.hop - dt * 6);
-      const dRb = Math.hypot(P.x - rb.x, P.y - rb.y);
-      if (dRb < (P.sneak ? 1.3 : P.sprint ? 5 : 3.4) * T){ rb.fleeT = 0.9 + srand() * 0.5; rb.dir = Math.atan2(rb.y - P.y, rb.x - P.x); }
-      const dHome = Math.hypot(rb.x - rb.hx, rb.y - rb.hy);
-      if (dHome > 6 * T){
-        const hR = Math.atan2(rb.hy - rb.y, rb.hx - rb.x);
-        rb.x += Math.cos(hR) * 30 * dt; rb.y += Math.sin(hR) * 30 * dt;
-      }
-    }
-  }
-  /* cont130: the deer keep their distance — first a long, still stare, then a bounding run into
-     the trees. Faster than a rabbit, longer fuse, and they never run far from their home wood. */
-  for (const dc of deerNpc){
-    dc.t += dt;
-    if (dc.fleeT > 0){
-      dc.fleeT -= dt;
-      const nxD = dc.x + Math.cos(dc.dir) * 96 * dt, nyD = dc.y + Math.sin(dc.dir) * 96 * dt;
-      if (solidCode(gridAt(nxD, nyD))){ dc.dir += 2.0; }
-      else { dc.x = nxD; dc.y = nyD; }
-    } else {
-      const dDc = Math.hypot(P.x - dc.x, P.y - dc.y);
-      if (dDc < (P.sneak ? 1.6 : P.sprint ? 6 : 3.8) * T){ dc.fleeT = 1.1 + srand() * 0.6; dc.dir = Math.atan2(dc.y - P.y, dc.x - P.x); }
-      const dHd = Math.hypot(dc.x - dc.hx, dc.y - dc.hy);
-      if (dHd > 7 * T){
-        const hD = Math.atan2(dc.hy - dc.y, dc.hx - dc.x);
-        dc.x += Math.cos(hD) * 24 * dt; dc.y += Math.sin(hD) * 24 * dt;
-      }
-    }
-  }
+  wildTick(dt);
   /* cont132: ducks make their slow laps — position from the orbit angle, so they never wander
      onto the bank or into the reeds, and the pair keeps its polite distance. */
   for (const dk of ducks){
@@ -10395,6 +10543,7 @@ function update(dt){
     dk.a += dk.sp * dt;
     dk.x = dk.hx + Math.cos(dk.a) * dk.rx * T;
     dk.y = dk.hy + Math.sin(dk.a) * dk.ry * T; if (SEAS.ice){ dk.x = (HOLE.x + Math.cos(dk.a) * HOLE.rx * 0.62) * T; dk.y = (HOLE.y + Math.sin(dk.a) * HOLE.ry * 0.62) * T; }
+    if (dk.pull > 0 && dk.spot){ const k = sm9(dk.pull); dk.x = lerp(dk.x, dk.spot[0], k); dk.y = lerp(dk.y, dk.spot[1], k); }
   }
   /* cont134: the fluffballs fall in behind Mama on her wake, each a bob out of step with the next */
   {
@@ -10685,9 +10834,9 @@ function buildDynamicScene(t){
   for (const st of npcs){
     const gy = groundAt(st.x, st.y);
     const talking = dlgOpen === st;
-    const bob = Math.sin(t * (talking ? 5.0 : 2) + st.t) * (talking ? 0.05 : 0.03);
-    const fa = Math.atan2(P.y - st.y, P.x - st.x);
-    drawMesh(st.r.mesh, st.x * U, gy + bob, st.y * U, Math.PI / 2 - fa, 1, null,
+    const near9 = dist2(P.x, P.y, st.x, st.y) < (9 * T) ** 2, fa = turnSlow(st, near9 ? Math.atan2(P.y - st.y, P.x - st.x) : st.fa9 === undefined ? Math.atan2(P.y - st.y, P.x - st.x) : st.fa9, talking);
+    drawMesh(st.r.mesh, st.x * U, gy, st.y * U, Math.PI / 2 - fa, 1, null,
+      LIFE[st.r.mesh] ? null :
       talking ? { pitch: 0.02 * Math.sin(t * 1.9) + 0.13 * Vox.lvl, roll: 0.03 * Math.sin(t * 1.3) } : null);
     if (talking){
       // a riddle is never told in the dark: warm motes orbit the keeper and a soft halo
@@ -10755,6 +10904,7 @@ function buildDynamicScene(t){
         roll: bankOf(ham, ham.joined && P.moving) });
   }
   /* cont120: rabbits — crouched low and still, or bouncing off in short panicked hops */
+  if (MESH.hare) drawWild(t); else {
   for (const rb of rabbits){
     const gyR = groundAt(rb.x, rb.y);
     const hopR = rb.fleeT > 0 ? Math.pow(Math.abs(Math.sin(rb.t * 13)), 0.7) * 0.075 * rb.hop
@@ -10771,12 +10921,13 @@ function buildDynamicScene(t){
     drawMesh(dc.ant ? 'npcDeer' : 'npcFawn', dc.x * U, gyDc + gaitD, dc.y * U, Math.PI / 2 - faceD, dc.sc, null,
       { pitch: dc.fleeT > 0 ? 0.10 : Math.sin(dc.t * 1.6) * 0.02 });
   }
+  }
   /* cont132: ducks afloat — the waterline sits at the belly, a slow bob and a lazy roll of the hull */
   for (const dk of ducks){
     const bob = Math.sin(dk.t * 1.7 + dk.a) * 0.014;
-    const face = dk.a + Math.PI / 2;
+    const face = dk.pull > 0.01 && dk.spot ? (() => { const G = dk.guest && dk.guest !== HANDF ? [...COOP.mates.values()].find(m => m.hand9 === dk.guest) || P : P, w = dk.guest ? dk.pull > 0.97 ? Math.atan2(G.y - dk.y, G.x - dk.x) : Math.atan2(dk.spot[1] - dk.y, dk.spot[0] - dk.x) : dk.a + Math.PI / 2; return dk.f9 = dk.f9 === undefined ? w : dk.f9 + wrapA(w - dk.f9) * 0.08; })() : (dk.f9 = undefined, dk.a + Math.PI / 2);
     drawMesh(dk.male ? 'npcDuckM' : 'npcDuckF', dk.x * U, -0.55 - 0.045 + bob, dk.y * U, Math.PI / 2 - face, 1.35, null,
-      { roll: Math.sin(dk.t * 0.9) * 0.05 });
+      { roll: Math.sin(dk.t * 0.9) * 0.05, pitch: (dk.pull > 0.9 ? 0.45 * (dk.dip || 0) : 0) });
   }
   /* cont134: ducklings ride lower and quicker — small hulls, faster bob, a wobble of their own */
   for (const dq of ducklings){
@@ -12005,7 +12156,7 @@ function buildNewMeshes(){
   });
   /* what the wood offers */
   bake('campfire', a => {
-    CUR_MAT = 4; for (let k = 0; k < 10; k++){ const q = k / 10 * 6.283 + 0.1; octa(a, Math.cos(q) * 0.40, 0.055, Math.sin(q) * 0.40, 0.095 + (k % 3) * 0.012, col(118, 114, 108), 0.5); }
+    CUR_MAT = 4; for (let k = 0; k < 10; k++){ const q = k / 10 * 6.283 + 0.1; stone9(a, Math.cos(q) * 0.40, 0.055, Math.sin(q) * 0.40, 0.108 + (k % 3) * 0.012, col(118, 114, 108), { sub: 2, seed: k * 7 + 3 }); }
     CUR_MAT = 3; for (let k = 0; k < 5; k++){ const q = k / 5 * 6.283 + 0.4; tube(a, [[Math.cos(q) * 0.33, 0.035, Math.sin(q) * 0.33], [Math.cos(q) * -0.03, 0.22, Math.sin(q) * -0.03]], [0.042, 0.034], col(62, 46, 34), col(28, 22, 20), { radial: 7, per: 2 }); }
     CUR_MAT = 1.35; sphere(a, 0, 0.012, 0, 0.30, col(58, 52, 50), 12, 5, 0, [1, 0.12, 1]);
   });
@@ -13566,6 +13717,8 @@ const QUESTS = [
     desc: 'Six fat mushrooms grow between the start of the road and the maypole. Bounce seven times without touching the grass.', prize: 'springy shoes: higher jumps for ever', give(){} },
   { id: 'snowday', name: 'A day in the snow', goal: 5, now: () => (tally.pirou ? 1 : 0) + (tally.angel ? 1 : 0) + (tally.snowman ? 1 : 0) + (tally.sleds ? 1 : 0) + (tally.waltz ? 1 : 0),
     desc: 'In winter: spin a pirouette on the ice, leave a snow angel, build a snowman, ride the ice run from the tree house, and skate the waltz. No snow? Shake the globe by the first path.', prize: 'a heart container', give(){ P.maxhp = Math.min(20, P.maxhp + 1); P.hp = P.maxhp; } },
+  { id: 'wild', name: 'Friends of the wild', goal: 4, now: () => WILD_KIN.filter(k => fedOf(k)).length,
+    desc: 'Hold out seeds, berries or an apple, keep still, and whisper when they are shy. Feed a bird, a rabbit, a duck and a deer from her hand. Seeds lie on the bird table near the first campfire.', prize: 'a heart container', give(){ P.maxhp = Math.min(20, P.maxhp + 1); P.hp = P.maxhp; } },
   { id: 'achoo', name: 'Bless you!', goal: 12, now: () => tally.achoo || 0,
     desc: 'Pick puffballs, and make somebody sneeze. Anybody. Twelve times.', prize: '20 rupees', give(){ rupees += 20; } },
   { id: 'leap', name: 'Over the water', goal: 4, now: () => Math.floor(tally.leap || 0),
@@ -13629,9 +13782,9 @@ function findNear(){
   for (const f of forage) if (!f.gone && !(f.kind === 'moonbloom' && ENV.night < 0.35)) C(f.x, f.y, 34, FOODS[f.kind].verb, () => f.kind === 'mushroom' ? mushLook(f) : pick(f));
   for (const l of LAMPS) if (l.out && !l.lit) C(l.x * T, l.z * T, 46, 'Relight the lantern', () => relight(l));
   if (COOP.on) for (const m of COOP.mates.values()) if (m.dead){ const d = Math.hypot(m.x - P.x, m.y - P.y); if (d < 58) near = { x: m.x, y: m.y, label: 'Help ' + m.name + ' up', act: () => { COOP.tell('up', { to: m.id }); m.dead = false; AU.heart(); P.gladT = 2; spawnRing(m.x, m.y, 14, col(255, 190, 200), 1.8); } }; }
-  play4Last(); winterLast();
+  if (HANDF.on) handNear(C); else { play4Last(); wildLast(); winterLast(); }
 }
-function interact(){ if (near && !dlgOpen && (P.emo !== 'five' || P.emoT > 0.8)){ if (P.emo !== 'fish') P.emo = ''; const n = near; P.faceA = Math.atan2(n.y - P.y, n.x - P.x); n.act(); near = null; } }
+function interact(){ if (near && !dlgOpen && (P.emo !== 'five' || P.emoT > 0.8)){ if (P.emo !== 'fish' && P.emo !== 'feed') P.emo = ''; const n = near; P.faceA = Math.atan2(n.y - P.y, n.x - P.x); n.act(); near = null; } }
 function pick(f){
   f.gone = 1; const k = f.kind === 'moonbloom' ? 1 : f.kind === 'apple' ? 1 : 1 + (srand() < 0.4 ? 1 : 0);
   bag[f.kind] = (bag[f.kind] || 0) + k; AU.pickup(); AU.noise(0.12, 0.08, 2600);
@@ -14454,7 +14607,7 @@ function beginFromCreator(){ creatorEl.classList.add('hidden'); saveLook(); star
 function toggleInv(){ if (gameState !== 'play') return; invOpen = !invOpen; mouseL = mouseR = false; if (invOpen){ if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); } else if (everLocked) grabMouse(); invEl.classList.toggle('hidden', !invOpen); if (invOpen){ invSel = 0; renderInv(); } syncUI(); }
 syncUI();
 buildEntityMeshes(); buildFolk();
-buildNewMeshes(); twoBodies(buildPooch, LITE ? 0.9 : 0.72, LITE ? 0.6 : 0.36); if (GL2){ twoBodies(buildMoblins, 1, LITE ? 0.6 : 0.4); buildElders(); buildHazel(); buildLark(); buildFaces(); }
+buildNewMeshes(); twoBodies(buildPooch, LITE ? 0.9 : 0.72, LITE ? 0.6 : 0.36); if (GL2){ buildWild(); twoBodies(buildMoblins, 1, LITE ? 0.6 : 0.4); buildElders(); buildHazel(); buildLark(); buildFaces(); }
 /* ---------------- playing with fingers ----------------
    Left thumb: a stick that appears where it lands; push it well past its ring to run. Right thumb: drag
    anywhere to look. The buttons press the same keys a keyboard would, so there is one set of rules. */
@@ -14667,7 +14820,7 @@ const COOP = {
   on: false, host: false, me: 'h', code: '', state: '', note: '', panel: '', borrowed: false,
   mates: new Map(), links: new Map(), mine: new Map(), n: 1, hush: false, rolls: 0, roll0: 0, sendT: 0, foeT: 0, handT: 0, skyT: 0, skyHold: 0, emptyT: 0, tries: 0
 };
-const CO_PROTO = 1, CO_VER = 15,      // the number on the panel: both machines should show the same
+const CO_PROTO = 1, CO_VER = 16,      // the number on the panel: both machines should show the same
   CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
 const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
 const CO_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -15937,7 +16090,7 @@ function airTick(dt){
 function land(v){
   if (P.boing) boingOver();
   if (inPond(P.x, P.y)){ bigSplash(P.x, P.y, clamp(v / 4, 0.4, 1.3)); return; } const g = gridAt(P.x, P.y); if (v < 1.2) return;
-  if (P.ride){ hoof(g, 1.4); hoof(g, 1.2); AU.noise(0.12, 0.20, 260); puff(P.x, P.y, col(140, 130, 100), 5); cam.shake = Math.max(cam.shake || 0, 0.14); } else { footstep(g, 1.2); puff(P.x, P.y, col(140, 132, 104), 2); makeNoise(120, 0.25); }
+  if (P.ride){ hoof(g, 1.4); hoof(g, 1.2); AU.noise(0.12, 0.20, 260); puff(P.x, P.y, col(140, 130, 100), 5); cam.shake = Math.max(cam.shake || 0, 0.14); } else { footstep(g, 1.2); makeNoise(120, 0.25); if (ENV.wet > 0.45 && SEAS.snow < 0.3 && (g === GRASS || g === PATH)){ const k = clamp(v / 4, 0.4, 1); splash(P.x, P.y, 16); splash(P.x + 5, P.y - 4, 10); AU.noise(0.20, 0.22 * k, 1500); AU.noise(0.32, 0.10 * k, 3800, AU.ac && AU.ac.currentTime + 0.03); P.gladT = Math.max(P.gladT || 0, 1.2); if (tally) tally.puddle = (tally.puddle || 0) + 1; if (tally.puddle === 1) toast('Splash! Puddles are for jumping in.'); if (COOP.on) for (const m of COOP.mates.values()) if (Math.hypot(m.x - P.x, m.y - P.y) < 1.8 * T && Math.random() < 0.5) coSay(m.name + ' is soaked!'); } else puff(P.x, P.y, col(140, 132, 104), 2); }
 }
 
 /* ---------------- swimming ---------------- */
@@ -15965,7 +16118,7 @@ function takePearl(i, who){ if (pearlsGot >> i & 1) return; pearlsGot |= 1 << i;
 const EMOTES = [ // sign, name, how long (0: until she moves)
   ['dance', '\u{1F483}', 'Dance', 0], ['wheel', '\u{1F938}', 'Cartwheel', 0.95], ['cheer', '\u{1F389}', 'Hooray', 2.0], ['laugh', '\u{1F604}', 'Laugh', 2.1], ['sit', '\u{1FA91}', 'Sit down', 0], ['bow', '\u{1F647}', 'Bow', 1.5], ['wave', '\u{1F44B}', 'Wave', 2.3]
 ];
-const EMO_LEN = Object.fromEntries(EMOTES.map(e => [e[0], e[3]])); EMO_LEN.five = 0.95; EMO_LEN.swing = 0; EMO_LEN.zip = EMO_LEN.climb = EMO_LEN.fish = 0; EMO_LEN.pat = 1.7; EMO_LEN.teach = 0.95; EMO_LEN.praise = 1.1; EMO_LEN.toss = 0.36; EMO_LEN.sled = EMO_LEN.lie = 0; EMO_LEN.pirou = 1.55;
+const EMO_LEN = Object.fromEntries(EMOTES.map(e => [e[0], e[3]])); EMO_LEN.five = 0.95; EMO_LEN.swing = 0; EMO_LEN.zip = EMO_LEN.climb = EMO_LEN.fish = 0; EMO_LEN.pat = 1.7; EMO_LEN.teach = 0.95; EMO_LEN.praise = 1.1; EMO_LEN.toss = 0.36; EMO_LEN.sled = EMO_LEN.lie = 0; EMO_LEN.pirou = 1.55; EMO_LEN.feed = 0;
 function emote(id, quiet){
   if (SLD.on || P.dead || P.roll > 0 || P.swim || P.ride && id !== 'wave' && id !== 'laugh' || (P.z || 0) > 0.05 || handsBusy() && !P.ride && !SNAP.on) return; if (id === 'wave'){ P.callT = 2.3; P.gladT = 2.3; if (!quiet) COOP.tell('emo', { i: 'wave' }); return; }
   P.emo = id; P.emoT = 0; P.guard = false; P.draw = -1; P.atkT = 0; P.vx = P.vy = 0; if (id !== 'sit' && id !== 'bow') P.gladT = Math.max(P.gladT || 0, EMO_LEN[id] || 3); emoSound(id, 1); if (!quiet) COOP.tell('emo', { i: id });
@@ -16001,7 +16154,7 @@ function heroPose(t, vs, who){
     const sp = clamp((Math.hypot(P.vx, P.vy) - 18) / 50, 0, 1), c = ((t * (0.55 + 0.35 * sp) + (HERO_IDS.indexOf(who) * 0.31)) % 1), dv = P.dive > 0 ? S((1.15 - P.dive) / 1.15 * PI) : 0, reach = k(c / 0.28) * (1 - k((c - 0.40) / 0.30)), pull = k((c - 0.40) / 0.30) * (1 - k((c - 0.78) / 0.20));
     return { y: lerp(0, -0.93 * vs + 0.05 + 0.05 * sp + 0.03 * S(t * 2.1) - 0.75 * dv, sw), py: 0.93, pitch: 0.92 * sp * sw + 1.1 * dv, roll: 0.03 * S(t * 1.3), yaw: 0, nod: -1.02 * sp * sw - 0.10 + 0.9 * dv, tilt: 0.04 * S(t * 1.1), leg: s => [lerp(0.35 + 0.18 * S(t * 3.4 + s), 0.55 * pull + 0.06, sp), lerp(0.55 + 0.25 * S(t * 3.4 + s * 1.4), 1.25 * pull + 0.10 + 0.1 * S(t * 9 + s * 1.6), sp), 0.10 + 0.22 * pull],
       arm: s => sp > 0.3 ? [s * lerp(0.10, 0.045, reach) + s * 0.24 * pull, lerp(0.98, 1.30, reach) + 0.02, lerp(0.20, 0.09, reach)] : [s * (0.27 + 0.03 * S(t * 2.6)), 0.93 + 0.04 * S(t * 2.6 + s), 0.13 + 0.06 * S(t * 2.6 + 1)] }; }
-  if (P.emo === 'sled' || P.emo === 'lie') return winterPose(t, vs); if (iceFoot(P) && (!P.emo || P.emo === 'pirou') && !P.dead) return (P.z || 0) > 0.05 ? axelPose() : skatePose(t, vs, who);
+  if (P.emo === 'feed') return feedPose(t, vs); if (P.emo === 'sled' || P.emo === 'lie') return winterPose(t, vs); if (iceFoot(P) && (!P.emo || P.emo === 'pirou') && !P.dead) return (P.z || 0) > 0.05 ? axelPose() : skatePose(t, vs, who);
   if (P.emo === 'swing') return play3Pose(t, vs); if (P.emo === 'zip' || P.emo === 'climb' || P.emo === 'fish' || P.emo === 'pat') return play4Pose(t, vs); if (P.emo === 'teach' || P.emo === 'praise') return play5Pose(t);
   if ((P.z || 0) > 0.05 && !P.deck){ const u = clamp((P.vz || 0) / 3.6, -1, 1), h = clamp(P.z / 0.45, 0, 1); return { y: 0, pitch: 0.06, nod: -0.06, tilt: 0, leg: s => [(s < 0 ? 0.72 : 0.12) * h, (s < 0 ? 1.15 : 0.55) * h + 0.05, 0.03], arm: s => [s * (0.24 + 0.04 * h), 0.92 + 0.16 * h * Math.max(0, u) + 0.05 * h, 0.12] }; }
   if (!P.emo) return null; const e = P.emoT, id = P.emo;
@@ -16359,7 +16512,7 @@ function play2HUD(t){
   winterHUD(); snapHUD(t);
 }
 function play2Tick(dt){ winterTick(dt); play3Tick(dt); play4Tick(dt); play5Tick(dt); angleTick(dt); mushTick(dt); larkTick(dt); tieTick(dt); boomTick(dt); ballTick(dt); frogTick(dt); snapTick(dt); beastTick(dt); }
-function play2Near(C){ if (SLD.on || WIN.roll){ winterNear(C); return; } if (play4Near(C) || play5Near(C) || play3Near(C)) return; if (winterNear(C)) return; angleNear(C); mushNear(C); larkNear(C); for (const r of puffRings) if (r.n > 0 && (P.puff || 0) < 9) C(r.x, r.y, 40, SEAS.snow > 0.5 ? 'Take snowballs' : 'Pick puffballs', () => puffTake(r)); bookNear(C); }
+function play2Near(C){ if (SLD.on || WIN.roll){ winterNear(C); return; } if (HANDF.on){ near = null; handNear(C); return; } wildNear(C); if (play4Near(C) || play5Near(C) || play3Near(C)) return; if (winterNear(C)) return; angleNear(C); mushNear(C); larkNear(C); for (const r of puffRings) if (r.n > 0 && (P.puff || 0) < 9) C(r.x, r.y, 40, SEAS.snow > 0.5 ? 'Take snowballs' : 'Pick puffballs', () => puffTake(r)); bookNear(C); }
 function play2Reset(){ play3Reset(); play4Reset(); dogReset(); angleReset(); mushReset(); larkReset(); winterReset(); Object.assign(TIE, { to: '', pace: 1, wide: 0, sig: 'x' }); bookNow = {}; plantBooms(); plantPuffs(); hatchFrogs(); snapOpen(false); capNow = null; capEl.classList.add('hidden'); }
 Object.assign(CO_NEWS, {
   boing(m){ boing(m.i | 0, false, clamp(m.n | 0, 1, 15)); },
@@ -17869,7 +18022,7 @@ function heapTick(dt){
 function leapHeap(h, mine){ const v = clamp(1 - Math.hypot(h.x - P.x, h.y - P.y) / (14 * T), 0, 1); for (let i = 0; i < 5; i++) AU.noise(0.12 + 0.1 * Math.random(), 0.16 * v, 1800 + Math.random() * 2600, AU.ac && AU.ac.currentTime + i * 0.05); for (let i = 0; i < 54; i++){ const a = Math.random() * 6.283, s = 20 + Math.random() * 90, c = [[0.80, 0.42, 0.06], [0.72, 0.24, 0.05], [0.52, 0.10, 0.05], [0.66, 0.54, 0.10], [0.42, 0.22, 0.08]][i % 5]; particles.push({ x: h.x + Math.cos(a) * 10, y: h.y + Math.sin(a) * 10, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 1.6 + Math.random() * 2.6, g: 3.2, h: 0.25, life: 1.5 + Math.random(), maxLife: 2.5, color: c, leaf: true, size: 0.05 + Math.random() * 0.03 }); } if (mine){ P.gladT = 4; if (tally) tally.heaps = (tally.heaps || 0) + 1; Beast.at('giggle', undefined, undefined, { v: 0.8, gap: 2 }); hint('heap', 'A heap of leaves! Run into it, or jump. The wind sweeps it together again.'); } }
 
 /* ---------------- tick, signs, together ---------------- */
-function winterTick(dt){ seasonTick(dt); if (dt <= 0) return; tracksTick(); skateTick(dt); waltzTick(dt); sledTick(dt); rollTick(dt); menTick(dt); angelTick(dt); heapTick(dt); }
+function winterTick(dt){ seasonTick(dt); if (dt <= 0) return; tracksTick(); skateTick(dt); waltzTick(dt); sledTick(dt); rollTick(dt); menTick(dt); angelTick(dt); heapTick(dt); handTick(dt); }
 /* true when nothing else is within reach */
 function winterNear(C){
   const at = (x, y, label, act) => { near = { x, y, label, act }; return true; };
@@ -17970,6 +18123,158 @@ function winterHUD(){
   if (gameState !== 'play' || dlgOpen || invOpen) return; const u = HU(); if (WLZ.on){ const w = 190 * u, x = VW / 2 - w / 2, y = (upright() ? 150 : 66) + SAFE.t; hud.save(); hud.fillStyle = 'rgba(8,12,20,0.62)'; hud.beginPath(); hud.roundRect(x - 14 * u, y, w + 28 * u, 40 * u, 14 * u); hud.fill(); hud.font = 'bold ' + Math.round(13 * u) + 'px Georgia'; hud.textAlign = 'center'; hud.fillStyle = '#dff1ff'; hud.fillText('The waltz   ' + secs(WLZ.t), VW / 2, y + 17 * u); hud.fillStyle = 'rgba(255,255,255,0.18)'; hud.beginPath(); hud.roundRect(x, y + 25 * u, w, 6 * u, 3 * u); hud.fill(); hud.fillStyle = '#9fd4ff'; hud.beginPath(); hud.roundRect(x, y + 25 * u, Math.max(6 * u, w * WLZ.i / DANUBE.length), 6 * u, 3 * u); hud.fill(); hud.restore(); }
   if (SLD.on && !SLD.glide){ hud.save(); hud.font = 'bold ' + Math.round(20 * u) + 'px Georgia'; hud.textAlign = 'center'; shadowText('\u{1F514} ' + SLD.got, VW / 2, (upright() ? 170 : 90) + SAFE.t, '#ffe58a'); hud.restore(); }
 }
+
+/* ================= friends of the wild =================
+   Deer graze, listen and bound away; rabbits hop. Hold out something good, keep still, and they come to her hand. */
+const HANDF = { on: false }, WILDS = { seen: 0, sh: null, table: [] };
+const BIRDT = { x: 56.0, y: 68.0 };
+const fedOf = k => (tally && tally.fed && tally.fed[k]) || 0;
+const WILD_KIN = ['bird', 'hare', 'duck', 'deer'], WILD_FOOD = { deer: ['apple', 'berry'], hare: ['berry', 'apple', 'seed'], duck: ['seed'], bird: ['seed', 'berry'] }, WILD_NAME = { deer: 'the deer', hare: 'the rabbit', duck: 'the duck', bird: 'the birds' }, FOOD_SAY = { apple: 'an apple', berry: 'some berries', seed: 'some seeds' };
+const BIRD_IDS = ['robin', 'tit', 'finch'];
+const wildList = k => k === 'deer' ? deerNpc : k === 'hare' ? rabbits : k === 'duck' ? ducks : [];
+const birdDay = () => ENV.night < 0.45 && ENV.rain < 0.35;
+const freeAt = (x, y) => !solidCode(gridAt(x, y)) && gridAt(x, y) !== DOOR;
+/* the nearest of the girls, and how loud she is */
+function wildGirl(o){ let b = P, d = Math.hypot(P.x - o.x, P.y - o.y); if (COOP.on) for (const m of COOP.mates.values()){ const e = Math.hypot(m.x - o.x, m.y - o.y); if (e < d){ d = e; b = m; } } return [b, d]; }
+/* take a step; round a tree if one is in the way. false: no way on */
+function wildStep(o, a, sp, dt){
+  for (const k of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]){ const q = a + k * (o.side9 || 1), nx = o.x + Math.cos(q) * Math.max(10, sp * dt * 3), ny = o.y + Math.sin(q) * Math.max(10, sp * dt * 3); if (freeAt(nx, ny) || !freeAt(o.x, o.y)){ if (k < 0) o.side9 = -(o.side9 || 1); o.dir = wrapA(o.dir + clamp(wrapA(q - o.dir), -1.4, 1.4) * damp(sp > 60 ? 9 : 4.5, dt)); const go = Math.max(0.12, Math.cos(wrapA(q - o.dir))); const x = o.x + Math.cos(o.dir) * sp * go * dt, y = o.y + Math.sin(o.dir) * sp * go * dt; if (freeAt(x, y) || !freeAt(o.x, o.y)){ o.x = x; o.y = y; } return true; } }
+  return false;
+}
+function wildFlee(o, from, k){ if (o.fleeT > 0) return; o.fleeT = (k || 1.6) + Math.random() * 0.7; o.want = Math.atan2(o.y - from.y, o.x - from.x) + (Math.random() - 0.5) * 0.7; o.goal = null; o.graze = 0; }
+function deerTick(o, dt){
+  o.t += dt; const ease = (k, v, r) => o[k] = (o[k] || 0) + (v - (o[k] || 0)) * damp(r, dt), [g, d] = wildGirl(o), pal = fedOf('deer'), loud = g.sneak || g.emo === 'feed' ? 1.5 : g.sprint ? 6 : pal > 2 ? 1.7 : pal ? 2.6 : 3.6; let sp = 0, gr = 0, al = 0, bo = 0, lk = 0;
+  if (o.fleeT > 0){ o.guest = null; o.fleeT -= dt; bo = 1; sp = 128; if (!wildStep(o, o.want, sp, dt)) o.want += 2.1; o.rest = 3; }
+  else if (o.guest){ return; }
+  else if (d < loud * T && !P.dead){ wildFlee(o, g); if (g === P && d < 9 * T) Beast.of(o, 'deer', { v: 0.4, reach: 14 }); }
+  else {
+    const far = Math.hypot(o.x - o.hx, o.y - o.hy); o.rest = (o.rest === undefined ? Math.random() * 6 : o.rest) - dt; if (d < (loud + 3.4) * T){ al = 1; lk = clamp(-wrapA(Math.atan2(g.y - o.y, g.x - o.x) - o.dir), -1.5, 1.5); if (Math.abs(lk) > 1.3) o.dir = wrapA(o.dir - Math.sign(lk) * dt * 0.9); o.rest = Math.max(o.rest, 1); }
+    else if (o.goal){ sp = far > 6 * T ? 34 : 21; const a = Math.atan2(o.goal[1] - o.y, o.goal[0] - o.x); if (Math.hypot(o.goal[0] - o.x, o.goal[1] - o.y) < 12 || o.rest < -14 || !wildStep(o, a, sp, dt)){ o.goal = null; o.rest = 5 + Math.random() * 9; } }
+    else { const q = (o.t * 0.11 + o.hx * 0.13) % 1; gr = q < 0.70 ? 1 : 0; al = q > 0.74 && q < 0.92 ? 0.7 : 0; lk = al ? Math.sin(o.t * 0.7) * 0.8 : 0; if (o.rest <= 0){ const a = Math.random() * 6.283, r = (1 + Math.random() * 3.6) * T, x = o.hx + Math.cos(a) * r, y = o.hy + Math.sin(a) * r; if (freeAt(x, y)){ o.goal = [x, y]; o.rest = 0; } } }
+  }
+  o.sp = sp; o.gait = (o.gait || 0) + sp * dt / (bo ? 66 : 27); ease('bound', bo, 7); ease('graze', gr, 1.6); ease('alert', al, 4); ease('look', lk, 3);
+}
+function hareTick(o, dt){
+  o.t += dt; const ease = (k, v, r) => o[k] = (o[k] || 0) + (v - (o[k] || 0)) * damp(r, dt), [g, d] = wildGirl(o), pal = fedOf('hare'), loud = g.sneak || g.emo === 'feed' ? 1.2 : g.sprint ? 5 : pal > 2 ? 1.2 : pal ? 2 : 3.1; let up = 0, al = 0, nib = 0, lk = 0, want = null, sp = 0;
+  if (o.fleeT > 0){ o.guest = null; o.fleeT -= dt; o.high = 0.17; want = o.want + 0.7 * Math.sin(o.t * 5); sp = 125; al = 0; }
+  else if (o.guest) return;
+  else if (d < loud * T && !P.dead) wildFlee(o, g, 1.1);
+  else { o.high = 0.11; o.rest = (o.rest === undefined ? Math.random() * 5 : o.rest) - dt; if (d < (loud + 2.6) * T){ up = 1; al = 1; lk = clamp(-wrapA(Math.atan2(g.y - o.y, g.x - o.x) - o.dir), -1, 1); o.rest = Math.max(o.rest, 0.8); }
+    else if (o.goal){ want = Math.atan2(o.goal[1] - o.y, o.goal[0] - o.x); sp = 52; if (Math.hypot(o.goal[0] - o.x, o.goal[1] - o.y) < 12 || o.rest < -8){ o.goal = null; want = null; o.rest = 3 + Math.random() * 7; } }
+    else { const q = (o.t * 0.13 + o.hx * 0.17) % 1; nib = q < 0.6 ? 1 : 0; up = q > 0.68 && q < 0.90 ? 1 : 0; al = up * 0.6; o.wash = up && Math.floor(o.t * 0.13) % 2 ? 1 : 0; if (o.rest <= 0){ const a = Math.random() * 6.283, r = (0.6 + Math.random() * 2.6) * T, x = o.hx + Math.cos(a) * r, y = o.hy + Math.sin(a) * r; if (freeAt(x, y)){ o.goal = [x, y]; o.rest = 0; } } } }
+  hareLeap(o, want, sp, dt); ease('up', up, 5); ease('alert', al, 5); ease('nibble', nib, 4); ease('look', lk, 5);
+}
+/* a rabbit does not slide: she gathers, leaps, lands, and thinks about it */
+function hareLeap(o, want, sp, dt){
+  const len = sp > 100 ? 0.30 : 0.36; if (o.leap === undefined && want !== null && (o.sit = (o.sit || 0) - dt) <= 0){ o.leap = 0; o.dir = wrapA(o.dir + clamp(wrapA(want - o.dir), -1.2, 1.2)); }
+  if (o.leap !== undefined){ if (!wildStep(o, o.dir, sp * 1.5, dt)){ o.want = (o.want || 0) + 2.2; o.dir += 1.1; } o.leap += dt / len; if (o.leap >= 1){ o.leap = undefined; o.sit = sp > 100 ? 0.02 : 0.10 + Math.random() * 0.30; } }
+}
+/* ---------------- the hand ---------------- */
+const tallOf = G => 1.2 * (HEROES[G === P ? LOOK.hero : G.hero] || HEROES.vilda).tall;
+function handAt(G){ const v = tallOf(G), a = G.faceA, l = G.low9 || 0, f = lerp(0.500, 0.530, l) * v, s = 0.095 * v; return [G.x / T + Math.cos(a) * f - Math.sin(a) * s, groundAt(G.x, G.y) + (G.z || 0) + lerp(0.80, 0.34, l) * v, G.y / T + Math.sin(a) * f + Math.cos(a) * s]; }
+function bankBy(G){ if (SEAS.ice){ const d = Math.hypot(G.x / T - HOLE.x, G.y / T - HOLE.y); if (d > 2.9) return null; const a = Math.atan2(HOLE.y - G.y / T, HOLE.x - G.x / T); for (let r = 0.6; r < 2.6; r += 0.2){ const x = G.x / T + Math.cos(a) * r, y = G.y / T + Math.sin(a) * r; if (inHole(x, y, 0.62)) return [x * T, y * T]; } return null; }
+  const a = Math.atan2(POND.y - G.y / T, POND.x - G.x / T); for (let r = 0.5; r < 2.2; r += 0.2){ const x = G.x + Math.cos(a) * r * T, y = G.y + Math.sin(a) * r * T; if (gridAt(x, y) === BRIDGE) return null; if (inPond(x, y) && pondF(x / T, y / T) < 0.93) return [x, y]; } return null; }
+/* who would come, and for what */
+function wildOffer(){
+  const food = k => WILD_FOOD[k].find(f => bag[f] > 0), near9 = (L, r) => { let b = null, d = r * T; for (const o of L) if (!(o.fleeT > 0) && !o.guest){ const e = Math.hypot(o.x - P.x, o.y - P.y); if (e < d){ d = e; b = o; } } return b && [b, d]; };
+  if (food('duck') && bankBy(P)){ const q = near9(ducks, 16); if (q) return { who: 'duck', o: q[0], food: food('duck') }; }
+  const a = food('deer') && near9(deerNpc, 14), b = food('hare') && near9(rabbits, 10); if (a && (!b || a[1] < b[1] * 1.4)) return { who: 'deer', o: a[0], food: food('deer') }; if (b) return { who: 'hare', o: b[0], food: food('hare') };
+  if (food('bird') && birdDay()) return { who: 'bird', o: null, food: food('bird'), any: Math.hypot(P.x / T - BIRDT.x, P.y / T - BIRDT.y) > 6 };
+  return null;
+}
+function handOut(q){
+  const a = q.o ? Math.atan2(q.o.y - P.y, q.o.x - P.x) : P.faceA; emote('feed'); if (P.emo !== 'feed') return; P.gladT = 0; Object.assign(HANDF, { on: true, who: q.who, food: q.food, face: a, t: 0, o: q.o }); guestCall(HANDF, P, q.who, q.o);
+  COOP.tell('feed', { w: q.who, i: q.o ? wildList(q.who).indexOf(q.o) : BIRD_IDS.indexOf(HANDF.o.id) });
+  hint('feed9', 'Keep still now. When it stops and pricks up its ears, whisper to it, and it will dare to come closer.');
+}
+function guestCall(H, G, who, o){ Object.assign(H, { on: true, who, o, st: 'come', nerve: 0, shy: fedOf(who) > 2 ? 0 : fedOf(who) ? 1 : 2, ask: 0, eat: 0, bites: 0, pats: 0, stuck: 0, best: 0, spot: who === 'duck' ? bankBy(G) : null }); if (who === 'bird') H.o = birdNew(G, o && o.id); if (H.o && who !== 'bird') H.o.guest = H; H.far = H.o ? Math.hypot(H.o.x - G.x, H.o.y - G.y) : 0; }
+function birdNew(G, id){ const a = G.faceA + (Math.random() - 0.5) * 2.4, g = groundAt(G.x, G.y); return { id: id || BIRD_IDS[Math.floor(Math.random() * 3)], st: 'wait', t: 0, wait: 1.2 + Math.random() * 1.6, from: [G.x / T + Math.cos(a) * 7, g + 4.2, G.y / T + Math.sin(a) * 7], p: null, dir: a, turn: 0, fly: 1 }; }
+function handEnd(H, G, scare){ if (!H.on) return; H.on = false; const o = H.o; if (H.who === 'bird'){ if (o && o.st !== 'gone'){ birdOff(o, G); (WILDS.away = WILDS.away || []).push(o); } } else if (o){ o.guest = null; if (H.who !== 'duck'){ o.rest = 1.5; if (scare) wildFlee(o, G, 0.9); else { o.goal = null; const a = Math.atan2(o.y - G.y, o.x - G.x); o.goal = [o.x + Math.cos(a) * 3 * T, o.y + Math.sin(a) * 3 * T]; o.rest = 0; } } } }
+function birdOff(o, G){ const a = o.dir + Math.PI * 0.7 + Math.random(), p = o.p || o.from; o.st = 'off'; o.t = 0; o.from = p.slice(); o.to = [p[0] + Math.cos(a) * 8, p[1] + 4.5, p[2] + Math.sin(a) * 8]; o.dir = a; AU.noise(0.12, 0.035, 5200); }
+/* one flight, in a bow, with the brakes on at the end */
+function birdFly(o, to, sec, dt){ o.t += dt / sec; const k = clamp(o.t, 0, 1), e = 1 - (1 - k) * (1 - k), f = o.from, bow = 0.10 * Math.hypot(to[0] - f[0], to[2] - f[2]) * Math.sin(k * 3.14159); o.p = [lerp(f[0], to[0], e), lerp(f[1], to[1], k * k * (3 - 2 * k)) + bow * (to[1] < f[1] ? -0.4 : 1), lerp(f[2], to[2], e)]; if (k < 0.97) o.dir = Math.atan2(to[2] - o.p[2], to[0] - o.p[0]); o.fly = 1; o.brake = clamp((k - 0.72) / 0.28, 0, 1); return k >= 1; }
+function wildWhisper(H, own){ H.ask = 0; H.pause = 0.35; H.nerve = Math.max(0, H.nerve - 1); if (own){ COOP.tell('feed', { w: 'hush' }); for (let i = 0; i < 4; i++) AU.noise(0.13, 0.030, 3400 + 700 * Math.sin(i * 2.1), AU.ac && AU.ac.currentTime + i * 0.16); const w = ['It is all right\u2026', 'Hello, you\u2026', 'I will not hurt you\u2026', 'Come, come\u2026'][Math.floor(Math.random() * 4)]; floaters.push({ x: P.x, y: P.y, t: 0, txt: w, col: '#e8f0d8' }); } }
+/* one bite, and what it means */
+function wildAte(H, G){ H.bites++; const p = handAt(G); AU.noise(0.07, 0.07, 2100); AU.noise(0.06, 0.05, 1500, AU.ac && AU.ac.currentTime + 0.12); if (H.bites !== 3) return;
+  hearts(G.x, G.y, 5); G.gladT = 3; if (G !== P) return; bag[H.food] = Math.max(0, (bag[H.food] || 0) - 1); if (!tally.fed) tally.fed = {}; const n = tally.fed[H.who] = (tally.fed[H.who] || 0) + 1; AU.heart(); void p;
+  if (n === 1){ coSay({ deer: 'A wild deer has eaten from her hand.', hare: 'Whiskers tickle! The rabbit has eaten from her hand.', duck: 'The duck takes it very politely.', bird: 'It weighs less than a letter. A wild bird, on her hand!' }[H.who]); hint('feedreal', 'In real life, watch wild animals from far away, and ask a grown-up before you feed any.'); }
+  else if (n === 3) coSay({ deer: 'The deer know her now. They no longer run when she walks by.', hare: 'The rabbits know her now.', duck: 'The ducks know her now.', bird: 'The birds know her now. When she rests, one may come and sit on her shoulder.' }[H.who]); saveGame(true); }
+function guestTick(H, G, dt, own){
+  H.t += dt; const o = H.o, who = H.who, hand = handAt(G); G.low9 = (G.low9 || 0) + ((who === 'hare' || who === 'duck' ? 1 : 0) - (G.low9 || 0)) * damp(3, dt);
+  if (own){ P.faceA = wrapA(P.faceA + wrapA((o && who !== 'bird' && H.st !== 'come' || o && who !== 'bird' ? Math.atan2(o.y - P.y, o.x - P.x) : H.face) - P.faceA) * damp(who === 'deer' || who === 'hare' ? 2.5 : 1.5, dt)); if (inCombat()){ stopEmote(); handEnd(H, G, true); return; } }
+  if (who === 'bird') return birdGuest(H, G, dt, own, hand);
+  if (o.fleeT > 0){ H.on = false; o.guest = null; if (own){ stopEmote(); toast('Something startled it. Wait a little, and try again.'); } return; }
+  const ease = (k, v, r) => o[k] = (o[k] || 0) + (v - (o[k] || 0)) * damp(r, dt), d = Math.hypot(o.x - G.x, o.y - G.y), toG = Math.atan2(G.y - o.y, G.x - o.x); o.t += dt;
+  if (who === 'duck'){ const s = H.spot; o.pull = clamp((o.pull || 0) + (H.st === 'leave' ? -dt * 0.25 : dt * (fedOf('duck') ? 0.34 : 0.22)), 0, 1); o.spot = s; o.dip = H.st === 'eat' ? Math.max(0, Math.sin(H.eat * 5.2)) : 0; if (H.st === 'come' && o.pull >= 1){ H.st = 'eat'; H.eat = 0; Beast.of(o, 'duck', { v: 0.4 }); } if (H.st === 'eat'){ const e0 = H.eat; H.eat += dt; if (H.bites < 5 && Math.floor(e0 / 1.2) !== Math.floor(H.eat / 1.2)) wildAte(H, G); if (H.eat > 7.5){ if (own) stopEmote(); handEnd(H, G); } } return; }
+  const deer = who === 'deer', stop = (deer ? 1.10 : 0.68) * T * tallOf(G) / 1.2; let sp = 0, al = 0.15, gr = 0, want = null;
+  // somebody running about is too much for any wild animal
+  for (const q of [P, ...(COOP.on ? COOP.mates.values() : [])]) if (q !== G && q.sprint && Math.hypot(q.vx || 0, q.vy || 0) > 90 && Math.hypot(q.x - o.x, q.y - o.y) < 3.2 * T){ wildFlee(o, q); return; }
+  if (H.st === 'come'){
+    if (H.pause > 0 || H.ask){ if (!H.ask) H.pause -= dt; else if ((H.askT -= dt) <= 0){ H.ask = 0; H.pause = 0.8; } al = 1; }
+    else if (H.shy > 0 && d < stop + (H.far - stop) * (H.shy > 1 ? 0.66 : 0.34)){ H.shy--; H.ask = 1; H.askT = 6.5; al = 1; }
+    else { sp = (deer ? 40 : 62) + 8 * Math.min(3, fedOf(who)); want = toG; if (d < stop + 5){ H.st = 'eat'; H.eat = 0; sp = 0; want = null; } }
+    if (sp && deer){ const x0 = o.x, y0 = o.y; if (!wildStep(o, toG, sp * clamp((d - stop) / 26 + 0.35, 0.35, 1), dt) || Math.hypot(o.x - x0, o.y - y0) < sp * dt * 0.1) H.stuck += dt; if (H.stuck > 2.5){ o.x += Math.cos(toG) * sp * dt; o.y += Math.sin(toG) * sp * dt; o.dir = toG; } } if (H.t > 40){ if (own) stopEmote(); handEnd(H, G); return; }
+  } else if (H.st === 'eat'){ o.dir = wrapA(o.dir + wrapA(toG - o.dir) * damp(5, dt)); const e0 = H.eat; H.eat += dt; gr = deer ? 0.40 + 0.04 * Math.sin(H.eat * 5) : 0; if (H.bites < 6 && Math.floor(e0 / 1.15) !== Math.floor(H.eat / 1.15)) wildAte(H, G); if (H.eat > 11 + 3 * Math.min(3, H.pats)){ if (own){ stopEmote(); } handEnd(H, G); return; } }
+  if (deer){ o.sp = sp; o.gait = (o.gait || 0) + sp * dt / 27; ease('bound', 0, 8); ease('graze', gr, 2.6); ease('alert', al, 4); ease('look', clamp(-wrapA(toG - o.dir), -1.2, 1.2), 4); }
+  else { o.high = 0.09; if (H.st === 'come'){ // round a trunk is fine; round and round is not: after a while she comes straight through the ferns
+      if (sp && d < (H.best || 1e9) - 5){ H.best = d; H.stuck = 0; } else if (sp) H.stuck += dt; if (H.stuck > 2.2 && want !== null){ o.dir = toG; o.x += Math.cos(toG) * sp * 0.8 * dt; o.y += Math.sin(toG) * sp * 0.8 * dt; o.leap = ((o.leap || 0) + dt / 0.36) % 1; } else hareLeap(o, want, sp, dt); } else o.leap = undefined; ease('up', H.st === 'eat' ? 0.72 : al > 0.9 ? 1 : 0, 5); ease('alert', al, 5); ease('nibble', 0, 5); ease('look', clamp(-wrapA(toG - o.dir), -1, 1), 5); }
+}
+function birdGuest(H, G, dt, own, hand){
+  const o = H.o, bold = fedOf('bird') > 0, a = G.faceA; o.wait -= dt;
+  if (o.st === 'wait'){ if (o.wait <= 0){ o.st = bold ? 'up' : 'down'; o.t = 0; const r = 1.55; o.to = [G.x / T + Math.cos(a + 0.35) * r, 0, G.y / T + Math.sin(a + 0.35) * r]; o.to[1] = groundAt(o.to[0] * T, o.to[2] * T); treeCall('bird' + (1 + BIRD_IDS.indexOf(o.id)), 0.3, 4); } }
+  else if (o.st === 'down'){ if (birdFly(o, o.to, 1.7, dt)){ o.st = 'hop'; o.fly = 0; o.hops = 0; o.wait = 0.7; } }
+  else if (o.st === 'hop'){ const dir = Math.atan2(hand[2] - o.p[2], hand[0] - o.p[0]); if (o.hopT > 0){ o.hopT -= dt / 0.17; const k = clamp(1 - o.hopT, 0, 1); o.hop = 0.05 * Math.sin(k * 3.14159); o.p[0] += Math.cos(o.dir) * dt * 0.95; o.p[2] += Math.sin(o.dir) * dt * 0.95; o.p[1] = groundAt(o.p[0] * T, o.p[2] * T); if (o.hopT <= 0){ o.hop = 0; o.wait = 0.25 + Math.random() * 0.5; } } else if (o.wait <= 0){ if (o.hops++ > 2){ o.st = 'look'; H.ask = 1; H.askT = 5; o.wait = 9; } else { o.dir = dir; o.hopT = 1; } } o.turn = Math.sin(H.t * 3.1) > 0.3 ? 0.5 : -0.35; }
+  else if (o.st === 'look'){ H.askT -= dt; o.turn = Math.sin(H.t * 2.3) > 0 ? 0.55 : -0.2; if (!H.ask && (H.pause -= dt) < 0 || H.askT < 0){ H.ask = 0; o.st = 'up'; o.t = 0; o.from = o.p.slice(); } }
+  else if (o.st === 'up'){ if (birdFly(o, [hand[0], hand[1] + 0.045, hand[2]], bold && Math.hypot(o.from[0] - hand[0], o.from[2] - hand[2]) > 3 ? 2.0 : 0.62, dt)){ o.st = 'eat'; o.fly = 0; o.brake = 0; H.st = 'eat'; H.eat = 0; o.dir = a + Math.PI + 0.5; } }
+  else if (o.st === 'eat'){ const e0 = H.eat; H.eat += dt; o.p = [hand[0], hand[1] + 0.045, hand[2]]; o.dir = wrapA(o.dir + wrapA(G.faceA + Math.PI + 0.5 - o.dir) * 0.1); const c = H.eat % 1.3; o.peck = H.eat < 8 && c < 0.7 ? Math.max(0, Math.sin(c * 18)) : 0; o.turn = c > 0.8 ? (Math.floor(H.eat) % 2 ? 0.6 : -0.5) : 0; if (H.bites < 6 && Math.floor(e0 / 1.3) !== Math.floor(H.eat / 1.3)) wildAte(H, G); if (H.eat > 8.4 && !o.sung){ o.sung = 1; treeCall('bird' + (1 + BIRD_IDS.indexOf(o.id)), 0.34, 0.5); } if (H.eat > 11){ if (own) stopEmote(); handEnd(H, G); } }
+}
+function wildPat(H){ H.pats++; H.eat = Math.min(H.eat, 7); P.gladT = 2.5; hearts(H.o.x, H.o.y, 3); AU.noise(0.25, 0.03, 900); H.stroke = 1.1; tally.stroke = (tally.stroke || 0) + 1; if (H.pats === 1) floaters.push({ x: H.o.x, y: H.o.y, t: 0, txt: H.who === 'deer' ? 'warm, and a little rough' : 'softer than anything', col: '#f3e6cf' }); }
+function wildTick(dt){
+  for (const o of deerNpc) deerTick(o, dt); for (const o of rabbits) hareTick(o, dt); for (const d of ducks) if (d.pull > 0 && !d.guest) d.pull = Math.max(0, d.pull - dt * 0.22);
+}
+function handTick(dt){
+  if (dt <= 0) return; if (HANDF.on && P.emo !== 'feed') handEnd(HANDF, P, P.sprint || P.roll > 0); if (HANDF.on) guestTick(HANDF, P, dt, true); else if (P.low9) P.low9 = P.low9 < 0.02 ? 0 : P.low9 * Math.exp(-6 * dt); HANDF.stroke = Math.max(0, (HANDF.stroke || 0) - dt);
+  if (COOP.on) for (const m of COOP.mates.values()){ const H = m.hand9; if (H && H.on){ if (m.emo !== 'feed' && H.t > 0.8) handEnd(H, m, false); else guestTick(H, m, dt, false); } else if (m.low9) m.low9 *= Math.exp(-6 * dt); }
+  if (WILDS.away) for (const o of WILDS.away) if (birdFly(o, o.to, 1.8, dt)) o.gone = 1; if (WILDS.away) WILDS.away = WILDS.away.filter(o => !o.gone); tableTick(dt); shoulderTick(dt);
+}
+/* the bird table: seeds for the taking, and somebody nearly always at breakfast */
+function tableTick(dt){
+  const L = WILDS.table; if (!L.length) for (let i = 0; i < 3; i++) L.push({ id: BIRD_IDS[i], on: 0, k: 0, t: i * 4, a: i * 2.1 + 0.6, wait: 2 + i * 5 }); const d = Math.hypot(P.x / T - BIRDT.x, P.y / T - BIRDT.y); if (d > 34) return; const shy = fedOf('bird') > 2 ? 0.7 : P.sneak || P.still > 3 ? 1.1 : 2.3;
+  for (const b of L){ b.t += dt; if (!b.on){ b.k = Math.max(0, b.k - dt / 1.5); if ((b.wait -= dt) <= 0 && d > shy + 0.8 && birdDay()) { b.on = 1; b.stay = 7 + Math.random() * 14; b.a = Math.random() * 6.283; } } else { b.k = Math.min(1, b.k + dt / 1.5); if ((b.stay -= dt) <= 0 || d < shy || !birdDay()){ b.on = 0; b.wait = 3 + Math.random() * 9; b.b = Math.random() * 6.283; if (d < 6) AU.noise(0.10, 0.03, 5200); } } }
+}
+/* when they know her, one may come and sit on her shoulder while she rests */
+function shoulderTick(dt){ let q = WILDS.sh; const calm = fedOf('bird') > 2 && !HANDF.on && birdDay() && !P.dead && !P.ride && !P.swim && !P.deck && !dlgOpen && !inCombat() && (!P.emo || P.emo === 'sit'), v = tallOf(P), at = [P.x / T + Math.sin(P.faceA) * 0.17 * v, groundAt(P.x, P.y) + (P.z || 0) + (P.emo === 'sit' ? 0.70 : 1.0) * v, P.y / T - Math.cos(P.faceA) * 0.17 * v];
+  if (!q){ if (calm && P.still > 9 && Math.random() < dt * 0.12){ q = WILDS.sh = birdNew(P); q.st = 'to'; q.t = 0; } return; } if (q.st === 'to'){ if (!calm || P.still < 1){ birdOff(q, P); (WILDS.away = WILDS.away || []).push(q); WILDS.sh = null; } else if (birdFly(q, at, 1.9, dt)){ q.st = 'sit'; q.fly = 0; q.brake = 0; q.t = 0; P.gladT = 5; hearts(P.x, P.y, 2); tally.perch = 1; } return; }
+  q.t += dt; q.p = at; q.dir = P.faceA + 0.25; q.turn = Math.sin(q.t * 1.7) > 0.2 ? 0.55 : -0.5; if (q.t > 2 && Math.floor(q.t / 5) !== Math.floor((q.t - dt) / 5)) treeCall('bird' + (1 + BIRD_IDS.indexOf(q.id)), 0.32, 0.4); if (!calm || P.moving || q.t > 28){ birdOff(q, P); (WILDS.away = WILDS.away || []).push(q); WILDS.sh = null; } }
+/* ---------------- what E does ---------------- */
+function handNear(C){
+  if (!HANDF.on) return false; const H = HANDF, o = H.o, at = (l, f) => { near = { x: P.x + Math.cos(P.faceA) * 30, y: P.y + Math.sin(P.faceA) * 30, label: l, act: f }; };
+  if (H.ask) at('Whisper softly', () => wildWhisper(H, true)); else if (H.st === 'eat' && (H.who === 'deer' || H.who === 'hare') && H.bites > 2 && !(H.stroke > 0)) at('Stroke ' + WILD_NAME[H.who], () => wildPat(H)); void o; void C; return true;
+}
+function wildNear(C){ if (!P.ride && Math.hypot(P.x / T - BIRDT.x, P.y / T - BIRDT.y) < 1.7 && (bag.seed || 0) < 9) C(BIRDT.x * T, BIRDT.y * T, 54, 'Take a handful of seeds', () => { bag.seed = Math.min(9, (bag.seed || 0) + 5); AU.noise(0.25, 0.09, 4200); floaters.push({ x: P.x, y: P.y, t: 0, txt: '+5 seeds', col: '#e6cf9a' }); hint('seed9', 'Stand still by the pond, in the meadow or right here, and hold them out. Berries and apples are good too, for deer and rabbits.'); }); }
+function wildLast(){ const dog = near && /^(Pat Poochkin|Go fishing)/.test(near.label), wait = dog && near.label[0] === 'G' ? 3 : 1.4; if (near && !dog || dog && (P.still < wait || (P.still - wait) % 6 > 3) || !MESH.hare || P.ride || P.swim || P.deck || P.moving || inCombat() || SCH.on || showCalm() || GAME.s || SUM.stone || P.emo || P.still < 0.5) return; const q = wildOffer(); if (!q || dog && near.label[0] === 'G' && q.who !== 'duck' || q.any && (P.still < 2.4 || snowy(P.x, P.y))) return; near = { x: P.x + Math.cos(P.faceA) * 30, y: P.y + Math.sin(P.faceA) * 30, label: 'Hold out ' + FOOD_SAY[q.food] + ' for ' + WILD_NAME[q.who], act: () => handOut(q) }; }
+Object.assign(CO_NEWS, { feed(m){ const q = COOP.mates.get(m.from); if (!q) return; if (m.w === 'hush'){ if (q.hand9 && q.hand9.on) wildWhisper(q.hand9, false); return; } if (!WILD_KIN.includes(m.w)) return; const o = m.w === 'bird' ? { id: BIRD_IDS[m.i | 0] || 'robin' } : wildList(m.w)[m.i | 0]; if (!o || o.guest || m.w === 'duck' && !bankBy(q)) return; q.hand9 = q.hand9 || {}; q.hand9.t = 0; guestCall(q.hand9, q, m.w, o); } });
+/* ---------------- how it looks ---------------- */
+function feedPose(t, vs){ const S = Math.sin, e = sm9((P.emoT || 0) / 0.6), l = P.low9 || 0, st = P === HANDF.G9 ? 0 : 0; void st; const pet = HANDF.on && HANDF.stroke > 0 ? S(HANDF.stroke * 9) : 0; return { y: -0.36 * l * vs, py: 0, pitch: 0.10 * l * e, roll: 0, yaw: 0, nod: 0.16 * e + 0.12 * l + 0.02 * S(t * 0.8), tilt: 0.07 * S(t * 0.5) * e, leg: s => l > 0.02 ? s > 0 ? [1.35 * l, 1.45 * l, 0.05] : [-0.12 * l, 1.62 * l, 0.05] : [0.01 * S(t), 0.02, 0.02], arm: s => s > 0 ? [0.10 * e + 0.14 * (1 - e), lerp(0.62, 0.80 + 0.006 * S(t * 1.3), e), 0.40 * e] : [-0.17 + 0.10 * Math.abs(pet), lerp(0.60, 0.88, Math.abs(pet)), 0.05 + 0.33 * Math.abs(pet)] }; }
+function drawWild(t){
+  const U = 1 / T, near9 = (x, y, r) => dist2(x, y, camEye[0] * T, camEye[2] * T) < (r * T) ** 2, cold = SEAS.snow > 0.4;
+  for (const o of deerNpc) if (near9(o.x, o.y, 60)) drawRoe(o.ant ? 'roeBuck' : o.doe ? 'roeDoe' : 'roeFawn', Object.assign({}, o, { sc: o.ant ? 1.08 : o.doe ? 1.0 : 0.66 }), t + o.hx, cold ? [1.22, 1.66, 2.30] : null);
+  for (const o of rabbits) if (near9(o.x, o.y, 40)) drawHare(Object.assign({}, o, { sc: 1.35 }), t + o.hx, cold ? [1.50, 1.72, 2.0] : null);
+  const bird = o => { if (o && o.p && o.st !== 'wait') drawBird(o.id, o.p[0], o.p[1], o.p[2], o.dir, t, o); }, food = (H, G) => { if (!H || !H.on || H.bites > 5) return; const p = handAt(G); if (H.food === 'apple') drawMesh('apple', p[0], p[1] + 0.05, p[2], 0, 0.85 * (1 - 0.12 * H.bites), null); else for (let i = 0; i < 6 - H.bites; i++) drawMesh('pip9', p[0] + 0.022 * Math.cos(i * 2.4) * Math.sqrt(i + 0.3) * 0.7, p[1] + 0.028, p[2] + 0.022 * Math.sin(i * 2.4) * Math.sqrt(i + 0.3) * 0.7, i, H.food === 'berry' ? 2.0 : 1, H.food === 'berry' ? [0.42, 0.36, 1.5] : null); };
+  if (HANDF.on){ if (HANDF.who === 'bird') bird(HANDF.o); food(HANDF, P); } if (COOP.on) for (const m of COOP.mates.values()) if (m.hand9 && m.hand9.on){ if (m.hand9.who === 'bird') bird(m.hand9.o); food(m.hand9, m); } if (WILDS.away) for (const o of WILDS.away) bird(o); if (WILDS.sh) bird(WILDS.sh);
+  if (near9(BIRDT.x * T, BIRDT.y * T, 45)){ const g = groundAt(BIRDT.x * T, BIRDT.y * T); drawMesh('birdtable', BIRDT.x, g, BIRDT.y, 0.35, 1, null); for (const b of WILDS.table){ if (b.k <= 0) continue; const r = 0.11, p = [BIRDT.x + Math.cos(b.a) * r, g + 1.085, BIRDT.y + Math.sin(b.a) * r]; if (b.k >= 1){ const c = (t * 0.8 + b.a) % 1.6; drawBird(b.id, p[0], p[1], p[2], b.a + 2.6 + (Math.floor(t * 0.4 + b.a) % 3) * 0.7, t, { peck: c < 0.55 ? Math.max(0, Math.sin(c * 17)) : 0, turn: c > 0.9 ? 0.6 : 0 }); } else { const a = b.on ? b.a : b.b || b.a, k = 1 - b.k, e = k * k; drawBird(b.id, p[0] + Math.cos(a) * 9 * e, p[1] + 4.2 * k * k, p[2] + Math.sin(a) * 9 * e, a + (b.on ? Math.PI : 0), t, { fly: 1, brake: b.on ? b.k : 0 }); } } }
+}
+function buildFeed(){
+  if (!GL2) { } const M0 = CUR_MAT, W = col(206, 176, 134), D = col(164, 134, 98);
+  bakeMesh('pip9', a => { CUR_MAT = 0.28; sphere(a, 0, 0, 0, 0.0090, col(196, 160, 104), 7, 5, 0, [0.75, 0.55, 1.3], { clean: true }); CUR_MAT = M0; });
+  bakeMesh('birdtable', a => { CUR_MAT = 3.44; tube(a, [[0, -0.1, 0], [0.012, 0.5, 0.004], [0, 1.02, 0]], [0.042, 0.036, 0.032], W, D, { radial: 10, per: 4, clean: true }); for (const s of [-1, 1]) for (const q of [0, 1]) tube(a, q ? [[s * 0.14, 1.03, 0], [s * 0.03, 0.88, 0]] : [[0, 1.03, s * 0.14], [0, 0.88, s * 0.03]], [0.014, 0.014], D, null, { radial: 6, per: 1, clean: true });
+    CUR_MAT = 0.28; plank9(a, 0, 1.055, 0, 0.23, 0.015, 0.23, W); for (const s of [-1, 1]){ plank9(a, s * 0.225, 1.080, 0, 0.010, 0.022, 0.235, D); plank9(a, 0, 1.080, s * 0.225, 0.235, 0.022, 0.010, D); } for (const x of [-1, 1]) for (const z of [-1, 1]) tube(a, [[x * 0.205, 1.06, z * 0.205], [x * 0.200, 1.40, z * 0.200]], [0.012, 0.011], W, null, { radial: 6, per: 2, clean: true });
+    // two slopes of split shingles
+    for (const s of [-1, 1]) for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++){ const u0 = -0.29 + i * 0.097 + (r % 2) * 0.02, d0 = r * 0.078, y0 = 1.575 - d0 * 0.62, x0 = s * (0.005 + d0), x1 = s * (0.005 + d0 + 0.100), y1 = y0 - 0.062, w = 0.092, h = 0.012 + 0.004 * h2(i, r), c = col(172 + 34 * h2(i, r + 3), 146 + 26 * h2(i, r + 5), 116 + 20 * h2(i, r + 9)), n = [s * 0.527, 0.85, 0], P9 = [[x0, y0 + h, u0], [x1, y1 + h, u0], [x1, y1 + h, u0 + w], [x0, y0 + h, u0 + w]], B9 = P9.map(p => [p[0], p[1] - 0.011, p[2]]); if (s > 0) P9.reverse(), B9.reverse(); pushTriVNC(a, P9[0], P9[1], P9[2], n, n, n, c, c, c, 1); pushTriVNC(a, P9[0], P9[2], P9[3], n, n, n, c, c, c, 1); const m = n.map(v => -v), dk = D; pushTriVNC(a, B9[0], B9[2], B9[1], m, m, m, dk, dk, dk, 1); pushTriVNC(a, B9[0], B9[3], B9[2], m, m, m, dk, dk, dk, 1); for (let k = 0; k < 4; k++){ const p = P9[k], q = P9[(k + 1) % 4], pb = B9[k], qb = B9[(k + 1) % 4], e = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], m2 = [e[1] * n[2] - e[2] * n[1], e[2] * n[0] - e[0] * n[2], e[0] * n[1] - e[1] * n[0]], l = Math.hypot(...m2) || 1, nn = m2.map(v => v / l); pushTriVNC(a, p, pb, qb, nn, nn, nn, dk, dk, dk, 1); pushTriVNC(a, p, qb, q, nn, nn, nn, dk, dk, dk, 1); } }
+    CUR_MAT = 0.28; for (let i = 0; i < (LITE ? 30 : 70); i++){ const q = i * 2.399, r = 0.19 * Math.sqrt(i / 70); sphere(a, Math.cos(q) * r, 1.076, Math.sin(q) * r, 0.0075, i % 4 ? col(198, 164, 110) : col(70, 60, 52), 6, 4, q, [0.7, 0.55, 1.3], { clean: true }); } CUR_MAT = M0; });
+}
+/* a plain board with six faces */
+function plank9(a, x, y, z, w, h, d, c){ for (const [n, u, v] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]]){ const S = [w, h, d], p = (i, j) => [x + (n[0] + u[0] * i + v[0] * j) * S[0], y + (n[1] + u[1] * i + v[1] * j) * S[1], z + (n[2] + u[2] * i + v[2] * j) * S[2]]; pushTriVNC(a, p(-1, -1), p(1, -1), p(1, 1), n, n, n, c, c, c, 1); pushTriVNC(a, p(-1, -1), p(1, 1), p(-1, 1), n, n, n, c, c, c, 1); } }
 
 /* ================================================================================
    FISHER FINN AND THE POND: fish you can see, bait they like, a cast you aim, and four tasks
@@ -18171,7 +18476,7 @@ function bookNear(C){ for (const st of [...npcs, babaSt, cairnSt, gcSt, marshSt]
 CO_NEWS.riddle = m => { bookMark(String(m.b), m.i | 0, true); };
 
 
-buildPonies(); buildFun(); buildPlay2(); buildPlay3(); buildPlay4(); buildPlay5(); buildAngle(); buildMush(); buildReal(); buildWinter();
+buildPonies(); buildFun(); buildPlay2(); buildPlay3(); buildPlay4(); buildPlay5(); buildAngle(); buildMush(); buildReal(); buildWinter(); buildFeed();
 
 
 $id('btnUpright').addEventListener('click', () => { document.body.classList.add('upright'); wakeAudio(); });
