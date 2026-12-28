@@ -119,12 +119,22 @@ out. The square is also on the pause screen (**Play on the TV** / **Phone contro
 again and **Type a new code** starts over.
 
 Casting adds a short delay between the thumb and the picture, and can look blocky: the wood is hard to squeeze into a
-video. The best picture comes from an **HDMI cable** between the computer and the TV (on the Mac choose the TV as the main
-display, go full screen, and set the TV to its Game picture mode); the phone works the same way. Without a cable, AirPlay
-usually does better than casting. If the picture stutters either way, turn on **Smooth picture** on the Play on the TV
-panel or in the pause menu: it draws at 1080p, leaves out the film grain, calms the wind and holds a steady thirty frames.
+video. The best picture comes from an **HDMI cable** between the computer and the TV; the phone works the same way.
+Without a cable, AirPlay usually does better than casting.
+
+**For a 4K television on a cable:** on the Mac, choose the TV as the main display (not mirrored), go full screen, and
+change **Picture** on the Play on the TV panel or in the pause menu to **Sharp (4K)**. On a Sony Bravia, set that HDMI
+input's signal format to Enhanced, and the picture mode to Game. A USB-C to HDMI adapter must say 4K 60 Hz.
+**Picture** has three settings: *Auto* lowers detail when the computer cannot keep up, *Sharp (4K)* always draws the full
+picture even if it slows, and *Smooth* draws about 1080p without film grain at a steady thirty frames.
 
 A Chromecast cannot be sent this game from the phone alone: the computer is what draws the wood.
+
+## Staying together
+
+When sisters play together, **Stay with** (a sister's name) brings you beside her and walks you along, so that both show
+on her screen; a few steps away is allowed, and **Let go** ends it. The one who opened the wood (on the TV, say) has
+**Gather sisters**, which brings everyone to her, and **Let sisters go**. **Y** does the same from a keyboard.
 
 ## Controls
 | Key | Action |
@@ -144,6 +154,7 @@ A Chromecast cannot be sent this game from the phone alone: the computer is what
 | N | Dog school: the number keys give Poochkin commands, E says "good boy" |
 | 7 8 9 0, at the water | Bait: worms, bread, shiny lure; skip a stone |
 | U | Play on the TV, with a phone as the controller |
+| Y | When playing together: walk with her, or gather the sisters |
 | J | Ring the Silver Songbell, once you have it |
 | T | A row of faces: dance, cartwheel, hooray, laugh, sit, bow, wave, camera |
 | O | The camera: click takes the picture, F turns it round |
