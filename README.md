@@ -201,6 +201,17 @@ Four things in the wood that nobody can do alone. They need two or three sisters
 
 With all four strands, sisters can take each other's hands: they walk side by side and run faster. The best time through the fog and the best choir are kept on the board.
 
+## The Forest Detectives
+
+Things keep going missing at Tolla's fire: a boot, a bag of hazelnuts, Poochkin's supper. A table with a magnifying glass, a notebook and a field guide stands beside the fire.
+
+1. **Three clues** glitter around the fire: a print, the way the prints lie, and something that was left behind.
+2. **Who was it?** Compare the print with the field guide: fox, squirrel, hedgehog, badger, rabbit or roe deer. The prints are drawn after real ones and to the same scale. A wrong guess costs a star and gets an explanation.
+3. **The trail.** Real hollows in the earth (or in the snow) lead through the wood, and the grass between them lies flat. The toes point the way. Whoever loses the trail stands still and asks Poochkin to seek.
+4. **Creep up** to where it lives. Whoever runs is heard, and everybody is gone: keep still, and try again. A vixen plays with her cubs, a badger drags dry grass home backwards, a hedgehog rolls up.
+
+Six cases, a casebook with true facts, and six dens to come back to. Sisters work on the same case: clues, guesses and prints found by one count for all. In winter the hedgehog is asleep. The code is in `CASES`, `PRINTS` and `HOME9`.
+
 ## Staying together
 
 When sisters play together, **Stay with** (a sister's name) brings you beside her and walks you along, so that both show
@@ -270,7 +281,7 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
   and sings a note higher; star-berries hang above them. Seven in a row earn springy shoes.
 - **Puffballs** grow in little rings. Pick some and the strike button throws them: a cloud of dust in the thrower's colour, and
   whoever is hit has to sneeze. Creatures forget what they were angry about.
-- **The camera and the album.** Nineteen animals can be photographed, each with a true fact and its own voice. Turned round, it
+- **The camera and the album.** Twenty-one animals can be photographed, each with a true fact and its own voice. Turned round, it
   takes a picture of everybody together after three seconds. Pictures stay on the device.
 - **Frogs** sit on the lily pads. They hop off when somebody comes too close without creeping.
 - **The rope swing** hangs from an old willow on the south bank of the pond. Hold forward to swing higher, let go with the jump
@@ -326,7 +337,7 @@ without one it is only written.
 | | |
 |---|---|
 | Ground, bark, rock, wood, thatch, castle stone | Photo scans by [Poly Haven](https://polyhaven.com), CC0: forrest_ground_01, forest_leaves_02, forest_leaves_03, forest_ground_04, bark_brown_02, pine_bark, mossy_rock, rock_boulder_dry, rough_wood, ganges_river_pebbles, reed_roof_04, castle_wall_slates |
-| Leaves | Photographed leaves by [ambientCG](https://ambientcg.com), CC0, set along twigs for this game: beech, hornbeam, hazel, oak, maple, fir, chervil, geranium, ivy; and the grass tufts, reeds and meadow flowers |
+| Leaves | Photographed leaves by [ambientCG](https://ambientcg.com), CC0, set along twigs for this game, and the twigs put together to whole boughs when it opens, so that a leaf is no longer than a finger; for autumn every twig is dyed a colour of its own, for spring the boughs carry blossom: beech, hornbeam, hazel, oak, maple, fir, chervil, geranium, ivy; and the grass tufts, reeds and meadow flowers |
 | Sky | kloofendal_48d_partly_cloudy_puresky by Poly Haven, CC0 |
 
 ## Voices and where they come from
