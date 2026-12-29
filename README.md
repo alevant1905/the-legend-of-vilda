@@ -226,7 +226,7 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | V | Creep: harder to see and hear, and sneak strikes do 2.5× damage |
 | Mouse / scroll wheel | Look around / zoom. Click once to capture the mouse, Esc to let go; dragging works too |
 | Space | Jump. In the saddle: leap |
-| Left click / Z / J | Strike. Three in a row make a combo; **hold** to charge a spin |
+| Left click / Z | Strike. Three in a row make a combo; **hold** to charge a spin |
 | X / L | Dodge. A dodge at the last moment slows time for a flurry |
 | Right mouse / K | Raise the shield. Raise it just as a blow lands to **parry** |
 | R (hold, release) | Draw and loose the bow, once found |
