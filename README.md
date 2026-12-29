@@ -17,10 +17,10 @@ painted hair by hair, and every lock is a ribbon of strands. There are no photog
 something good happens, look at whoever is near, and wave together from the dock on the title screen, each in her own way. All three play the same way; the story uses the name of
 the one you chose. The builder is `buildHero` (with `sculptHead` and `paintFace`), and everything that sets a girl apart is in `HEROES`.
 
-The shapes and the music are made in code with a custom WebGL 2 engine; the surfaces of the wood are photo scans and the voices are recordings, all kept inside the same file. Nothing is loaded from elsewhere, so it works fully offline.
+The shapes and the music are made in code with a custom WebGL 2 engine; the surfaces of the woods are photo scans and the voices are recordings, all kept inside the same file. Nothing is loaded from elsewhere, so it works fully offline.
 
 ## The story: the light with three hearts
-Balo, the keeper of the wood, was too proud to be helped. He carried its light alone until it broke into three: the
+Balo, the keeper of the woods, was too proud to be helped. He carried its light alone until it broke into three: the
 **Ember**, the **Vine** and the **Aurora**. Each piece asks for something nobody can do alone.
 
 | Step | What it takes |
@@ -39,7 +39,7 @@ is told on storybook pages that are read aloud. Older saved journeys keep workin
 `THE LIGHT WITH THREE HEARTS`.
 
 ## Playing together
-Up to three sisters can walk in the same wood at the same time, each on her own computer, iPad or phone, as long as
+Up to three sisters can walk in the same woods at the same time, each on her own computer, iPad or phone, as long as
 each has the game open and is online.
 
 1. One of them chooses **Play together** on the title screen, says who she is and starts a journey. She gets a
@@ -118,7 +118,7 @@ keeps the same code, remembers the phone for a day even across a reload, and sho
 out. The square is also on the pause screen (**Play on the TV** / **Phone controller**). On the phone, **Try now** calls
 again and **Type a new code** starts over.
 
-Casting adds a short delay between the thumb and the picture, and can look blocky: the wood is hard to squeeze into a
+Casting adds a short delay between the thumb and the picture, and can look blocky: the woods are hard to squeeze into a
 video. The best picture comes from an **HDMI cable** between the computer and the TV; the phone works the same way.
 Without a cable, AirPlay usually does better than casting.
 
@@ -128,10 +128,10 @@ input's signal format to Enhanced, and the picture mode to Game. A USB-C to HDMI
 **Picture** has three settings: *Auto* lowers detail when the computer cannot keep up, *Sharp (4K)* always draws the full
 picture even if it slows, and *Smooth* draws about 1080p without film grain at a steady thirty frames.
 
-A Chromecast cannot be sent this game from the phone alone: the computer is what draws the wood.
+A Chromecast cannot be sent this game from the phone alone: the computer is what draws the woods.
 
 ## The four seasons
-The wood keeps the season that is outside the window: winter from December to early March, then spring, summer and autumn (the
+The woods keep the season that is outside the window: winter from December to early March, then spring, summer and autumn (the
 other way round south of the equator). To choose another, shake the **season globe** on the stump beside the first path, or use
 **Season** in the pause menu (S). Playing together, everybody has the same season, and anybody may shake the globe.
 
@@ -140,7 +140,7 @@ other way round south of the equator). To choose another, shake the **season glo
 | **Winter** | Snow on the ground, the branches, the roofs and the toadstools; tracks behind everybody who walks; hats, scarves, mittens and lined boots for the girls and a scarf for Poochkin; northern lights on clear nights. Frogs, butterflies and fireflies sleep, rabbits turn white, and the ducks and fish gather in the one spring that never freezes, by the landing stage |
 | **Autumn** | Every tree turns its own colour, leaves drift down, and there are heaps of them to run or jump into |
 | **Spring** | Fresh green, and blossom on some of the trees |
-| **Summer** | The wood as it was: swimming, frogs, dragonflies, fireflies |
+| **Summer** | The woods as they were: swimming, frogs, dragonflies, fireflies |
 
 What there is to do in winter:
 
@@ -192,9 +192,9 @@ Nobody disturbs her in the boat or under the stars.
 
 ## Only together
 
-Four things in the wood that nobody can do alone. They need two or three sisters, each on her own device (see [Playing together](#playing-together)). The board by the first path lists them and lights a pillar of light over the one that is chosen. Each gives a strand for the **friendship bracelet**.
+Four things in the woods that nobody can do alone. They need two or three sisters, each on her own device (see [Playing together](#playing-together)). The board by the first path lists them and lights a pillar of light over the one that is chosen. Each gives a strand for the **friendship bracelet**.
 
-- **The long log.** Three logs lie in the north-east of the wood. One sister takes each end and they carry it in step: too close together, too far apart or in a hurry, and it tips. A third sister walking alongside makes it steadier. On the east bank of the pond they push at the same moment, and three logs make a bridge to the island that stays.
+- **The long log.** Three logs lie in the north-east of the woods. One sister takes each end and they carry it in step: too close together, too far apart or in a hurry, and it tips. A third sister walking alongside makes it steadier. On the east bank of the pond they push at the same moment, and three logs make a bridge to the island that stays.
 - **The fog hollow.** Down in the fog one sees only her own feet. From the lookout rock one sees which stones are safe. The one above calls out, or sends arrows with the movement keys or the stick; the one below walks. A wrong stone puts her back to the start. Then they change places: everybody has to walk once.
 - **The sunbeam.** Three crystals are hidden behind stones where no light reaches them. Two sisters take a mirror each: one catches the beam and sends it to the other, who turns it onto the crystal.
 - **The bell choir.** Each sister gets her own bells, and an old tune comes along the line in the colour of each girl. Ring when your own note reaches the white line. 70 of 100 wins the strand.
@@ -207,7 +207,7 @@ Things keep going missing at Tolla's fire: a boot, a bag of hazelnuts, Poochkin'
 
 1. **Three clues** glitter around the fire: a print, the way the prints lie, and something that was left behind.
 2. **Who was it?** Compare the print with the field guide: fox, squirrel, hedgehog, badger, rabbit or roe deer. The prints are drawn after real ones and to the same scale. A wrong guess costs a star and gets an explanation.
-3. **The trail.** Real hollows in the earth (or in the snow) lead through the wood, and the grass between them lies flat. The toes point the way. Whoever loses the trail stands still and asks Poochkin to seek.
+3. **The trail.** Real hollows in the earth (or in the snow) lead through the woods, and the grass between them lies flat. The toes point the way. Whoever loses the trail stands still and asks Poochkin: he will find it.
 4. **Creep up** to where it lives. Whoever runs is heard, and everybody is gone: keep still, and try again. A vixen plays with her cubs, a badger drags dry grass home backwards, a hedgehog rolls up.
 
 Six cases, a casebook with true facts, and six dens to come back to. Sisters work on the same case: clues, guesses and prints found by one count for all. In winter the hedgehog is asleep. The code is in `CASES`, `PRINTS` and `HOME9`.
@@ -215,7 +215,7 @@ Six cases, a casebook with true facts, and six dens to come back to. Sisters wor
 ## Staying together
 
 When sisters play together, **Stay with** (a sister's name) brings you beside her and walks you along, so that both show
-on her screen; a few steps away is allowed, and **Let go** ends it. The one who opened the wood (on the TV, say) has
+on her screen; a few steps away is allowed, and **Let go** ends it. The one who opened the woods (on the TV, say) has
 **Gather sisters**, which brings everyone to her, and **Let sisters go**. **Y** does the same from a keyboard.
 
 ## Controls
@@ -290,8 +290,8 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 - **Marshmallows.** Any lit campfire will toast one: white, cream, gold, brown, black. A golden one mends two hearts and is
   shared with sisters who are close by.
 - **Fireflies in a jar.** After dark, seven of them give enough light to walk by. In the morning they fly home.
-- **Poochkin**, the family dog, comes along on every journey: black curls, a white spot, and always a stick. Pat the curls, throw the
-  stick, and it comes back, out of the pond too. Poochkin smells buried treasure and digs for it, growls when somebody is lurking,
+- **Poochkin**, the family dog, comes along on every journey: he has black curls, a white spot, and always a stick. Pat his curls, throw the
+  stick, and he brings it back, out of the pond too. He smells buried treasure and digs for it, growls when somebody is lurking,
   barks at moblins, waits under the tree house, and lies down beside whoever sits by the fire. Playing together, all sisters share
   one dog.
 - **The tree house** stands in a great oak east of the pond: a ladder, a spyglass, a bell the others can hear, and a tin with one
@@ -354,7 +354,7 @@ without one it is only written.
 The two clips under CC BY-SA stay under that licence. The visitors from other people's stories keep the recordings they came with.
 
 ## Around the main road
-- **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the wood at dawn, storms roll through,
+- **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the woods at dawn, storms roll through,
   and rain hides your footsteps. After dark, wolves hunt; they will not come near a fire or a lit lantern.
 - **Foes with senses.** They see in a cone, hear running feet, call each other, search when they lose you and
   take turns attacking. Every attack has a readable wind-up. A second camp, a sleeping **Stone Sentinel** by
@@ -371,7 +371,7 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
   N begins a new journey.
 
 ## Technical notes
-- **Phones and tablets**: the same wood is built with fewer blades and leaves, distant land uses a coarser index,
+- **Phones and tablets**: the same woods are built with fewer blades and leaves, distant land uses a coarser index,
   shadows refresh every other frame, and the 3D resolution follows the measured frame rate. `?lite=1` / `?lite=0` forces either build.
 - **Compact world**: land geometry is indexed and packed tile by tile while it is generated. Loading used to hold close to
   3 GB in memory and 462 MB on the graphics card; now it is about 70 MB and 174 MB (72 MB on phones), with the same picture.
@@ -386,7 +386,7 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
   the gusts and lie down under feet; only tiles that come into view are sown again.
 - **Fur**: animals are drawn several times over, a hair's breadth further out each time. Eyes, teeth and claws stay bare.
 - **Light of the day**: colours are worked out in linear light, with a sun and a sky in natural proportion; the exposure opens by day and closes at night.
-- **The pond** is a mirror: the wood is drawn once more upside down into a small picture, bent by the ripples. At the bank one sees the bottom.
+- **The pond** is a mirror: the woods are drawn once more upside down into a small picture, bent by the ripples. At the bank one sees the bottom.
 - **Nearest first**: the land is drawn from front to back, so what stands behind a bush costs nothing.
 - **A lighter picture when needed**: phones trade resolution, computers step down sharpness, then grass and fur.
 - Single self-contained `index.html` — custom WebGL renderer: rolling-hill terrain, low-poly trees/rocks/ruins,
@@ -429,7 +429,7 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
   - Device-pixel-resolution buffers (crisp on high-DPI displays), cool/warm rim lighting,
     screen-space vignette, fog and an animated water shader.
 - **Scanned materials**: twelve surfaces with colour, relief and height, and four sheets of leaf twigs, in WebGL 2 texture arrays
-  (`MATS`). A map of the wood (`splat`) says how much path, leaf shade, shore and shelter there is at every spot, and the materials
+  (`MATS`). A map of the woods (`splat`) says how much path, leaf shade, shore and shelter there is at every spot, and the materials
   creep into each other through their own relief, so nothing ends at the edge of a tile. The land, the pond and everybody alive
   have a light model each: `LAND_MAIN`, `WATER_MAIN`, `CHAR_MAIN`. Where there is no WebGL 2 the older, painted look is used
   (`?gl1=1` shows it). A **real sky** gives clouds, horizon, ambient light and the colour of the distance, and turns with the sun.
