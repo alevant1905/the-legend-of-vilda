@@ -14851,7 +14851,7 @@ function openDress(tab){
 }
 function closeDress(){ if (!DRESS.play) return; const k = DRESS.keep; DRESS.play = false; crShow(false); gameState = 'play'; P.faceA = k.face; cam.yaw = k.yaw; cam.dist = k.dist; firstPerson = k.fp; camS.ready = false; P.gladT = 2; saveLook(); if (everLocked && !touchUI) grabMouse(); }
 function dressKey(code){
-  if (code === 'Escape' || DRESS.play && (code === 'KeyI' || code === 'Digit0' || code === 'Enter')){ if (DRESS.play) closeDress(); else closeCreator(); }
+  if (code === 'Escape' || DRESS.play && (code === 'KeyI' || code === 'Digit0' || code === 'Enter' || code === 'Space')){ if (DRESS.play) closeDress(); else closeCreator(); }
   else if (code === 'Enter' || code === 'Space') beginFromCreator();
   else if (code === 'ArrowLeft' || code === 'ArrowRight') dressTurn(code === 'ArrowLeft' ? -1 : 1);
   else if (code === 'ArrowUp' || code === 'ArrowDown'){ const i = DRESS_TABS.findIndex(q => q[0] === DRESS.tab), n = DRESS_TABS.length; dressTab(DRESS_TABS[(i + (code === 'ArrowUp' ? n - 1 : 1)) % n][0]); }
@@ -15022,7 +15022,7 @@ function syncUI(){
   $id('crHero').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === LOOK.hero)); $id('crDiff').querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === diffKey));
   $id('invQuest').innerHTML = invChipHTML();
 }
-function beginFromCreator(){ crShow(false); saveLook(); startGame(); }
+function beginFromCreator(){ if (DRESS.play){ closeDress(); return; } crShow(false); saveLook(); startGame(); }      // never a new game in the middle of a journey
 function toggleInv(){ if (gameState !== 'play') return; invOpen = !invOpen; mouseL = mouseR = false; if (invOpen){ if (document.exitPointerLock && document.pointerLockElement) document.exitPointerLock(); } else if (everLocked) grabMouse(); invEl.classList.toggle('hidden', !invOpen); if (invOpen){ invSel = 0; renderInv(); } syncUI(); }
 syncUI();
 buildEntityMeshes(); buildFolk();
