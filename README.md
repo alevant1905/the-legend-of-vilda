@@ -17,7 +17,7 @@ painted hair by hair, and every lock is a ribbon of strands. There are no photog
 something good happens, look at whoever is near, and wave together from the dock on the title screen, each in her own way. All three play the same way; the story uses the name of
 the one you chose. The builder is `buildHero` (with `sculptHead` and `paintFace`), and everything that sets a girl apart is in `HEROES`.
 
-The shapes and the music are made in code with a custom WebGL 2 engine; the surfaces of the woods are photo scans and the voices are recordings, all kept inside the same file. Nothing is loaded from elsewhere, so it works fully offline.
+The shapes are made in code with a custom WebGL 2 engine, and most of the music is composed while it plays; the surfaces of the woods are photo scans, the voices and the instruments are recordings, all kept inside the same file. Nothing is loaded from elsewhere, so it works fully offline.
 
 ## The story: the light with three hearts
 Balo, the keeper of the woods, was too proud to be helped. He carried its light alone until it broke into three: the
@@ -115,6 +115,27 @@ opens at the **mirror** by the first fire, from **Wardrobe** in the inventory, o
 controller, all of it can be chosen from the sofa.
 
 The look is kept in the browser of the device (localStorage) and used again next time; only an uploaded photo is not kept.
+
+## Your own music
+
+A gramophone stands by the campfire in the first glade; the **/** key, the **Music** button on the title and pause screens, and
+the phone controller open the same **songbook**, wherever you are. What is playing stands at the top, with a **heart** to keep
+it, pause and next. Every sister has her own choices, favourites and tunes.
+
+- **Moods.** Calm, dreamy, cheerful, cosy, adventure, brave, mysterious, magic, dance, silly, rainy day, snowy. These are made up
+  while you listen, so no two pieces are alike. Tap the same mood again for another one; the heart keeps exactly the one you hear.
+- **Old tunes.** Nineteen that everybody knows, from *Greensleeves* and Pachelbel's *Canon* to *Für Elise*, *Swan Lake*, *In the
+  Hall of the Mountain King* and the *Can-can*.
+- **When.** The music can follow the woods: choose what plays by day, at night, on your pony, by a fire, in the rain, in the snow,
+  in the castle, while you dance and when danger is near. Or pick one thing, and it stays.
+- **The band.** How fast, who plays the tune (piano, harp, guitar, flute, violin, cello, clarinet, horn, xylophone, music box or
+  thumb piano), how many play along, with or without drums, and how long the birds have the woods to themselves in between.
+- **My own.** Paint a melody on a grid of notes that always sound well together, or play it in note by note; the band joins in.
+  Four pages for every sister, and each tune can be played in the woods.
+- **How loud** the music, the woods and the voices are, each for itself.
+
+When sisters play together, what one puts on, all of them hear; or each listens to her own; or, in one room, only one machine
+plays. A tune of your own can be given to a sister as a present. Whoever dances, dances in time.
 
 ## On the TV, with a phone as the controller
 
@@ -260,6 +281,9 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
 | 0 | The dressing room (at the water it skips a stone) |
 | C | First person, *through her eyes* |
+| / | The songbook: choose the music |
+| . and , | The next piece; keep this one as a favourite |
+| − and = | Music softer, louder |
 | H / M / P | Photo mode / mute / pause (with all keys, season, challenge level, and save-and-quit) |
 
 ## The quest
@@ -368,6 +392,14 @@ without one it is only written.
 
 The two clips under CC BY-SA stay under that licence. The visitors from other people's stories keep the recordings they came with.
 
+## Music and where it comes from
+
+The moods are composed by the game itself. The melodies of the old tunes are long in the public domain (Beethoven, Pachelbel,
+Petzold, Grieg, Vivaldi, Brahms, Tchaikovsky, Offenbach, Johann Strauss, Satie, Pierpont, and songs from England, Scotland, Ireland,
+France and Russia); the arrangements are the game's own. The recorded notes of piano, harp, guitar, flute, violin, cello, clarinet,
+French horn and xylophone are from [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) by Nicholas Brosowsky,
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), shortened and made to loop.
+
 ## Around the main road
 - **Day, night and weather.** A day lasts fifteen minutes. Mist lies in the woods at dawn, storms roll through,
   and rain hides your footsteps. After dark, wolves hunt; they will not come near a fire or a lit lantern.
@@ -452,7 +484,10 @@ The two clips under CC BY-SA stay under that licence. The visitors from other pe
 - Debug URL params for testing: `?autostart=1&x=<tile>&y=<tile>&front=1&camdist=<n>&yaw=<rad>&god=1&dbg=1&look=painted&style=short&skin=r,g,b&hair=r,g,b&hood=r,g,b&creator=1&inv=1`.
 - Camera-relative movement and a smooth over-the-shoulder follow camera; press **C** for first-person.
   A trunk, a crown or anybody standing between the lens and her is seen through along the line of sight.
-- Original WebAudio soundtrack (D dorian loop) + synthesized sound effects. Voices are MP3, played through the same mixer: placed by
+- Music: a small band in WebAudio. Recorded notes of nine instruments (a few of each, pitched to what is needed), a music box and
+  drums made in code, a room made of decaying noise. Moods are composed as they play: a motif, its answer, a middle part and the
+  motif again, over a chord sequence, and a number that always gives the same piece. Old tunes are kept as notes and chords; what the
+  others play around them is arranged by the game. The band is written one bar ahead. Sound effects are synthesized. Voices are MP3, played through the same mixer: placed by
   distance and direction, with an echo between the trees, and the music steps back while somebody speaks (`Vox`, `Speak`, `Beast`).
 - Value-noise-generated forest, hand-placed paths, clearings, pond and boss arena.
 
