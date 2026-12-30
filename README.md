@@ -97,10 +97,24 @@ On-screen controls appear with the first touch and step aside when a keyboard or
 A phone can also be played upright: choose **Play upright instead** when it asks to be turned.
 
 ## Create your hero
-Press **ENTER** on the title screen to open the character creator: a slow 3D orbit around your
-hero. Choose **Emy, Vilda or Athena**, then change her skin, hair colour and style, hoodie, cape and face if you like. Each keeps her own look, and **Her own** brings it back. You can
-also **upload a photo** to use as the hero's face; it stays on your device and is not kept. Your look is saved on this
-device (localStorage) and re-used next time.
+Press **ENTER** on the title screen to open the **dressing room**. Choose **Emy, Vilda or Athena**, then dress her as
+you like. Drag her to turn her round; the picture moves closer to whatever is being chosen.
+
+- **Outfits.** Twelve ready to wear (forest ranger, rainy day, little fox, woodland fairy, baby dragon…), four pegs per
+  girl for outfits of her own, *Surprise me!*, and *As on the first day*, which brings back what she came in.
+- **Hair.** Ten styles from long and wavy to plaits, bunches and buns, three lengths, a fringe, any colour, dipped tips.
+- **Face.** Nine face paints, glasses, eye colour, freckles, skin, or an uploaded photo (it never leaves the machine).
+- **Clothes.** Hoodie, jumper, T-shirt, shirt, rain jacket or dress; shorts, skirts, tutu, leggings, trousers or
+  dungarees; eight kinds of shoes and socks to go with them. Twenty dyes or any colour at all, twelve woven patterns in
+  two colours, and a picture on the front.
+- **Extras.** Hats, ears, a crown, necklaces, earrings, bracelets, nails, a cape, butterfly or dragon wings.
+- **Winter.** The wool and the pattern of what she puts on when it snows.
+
+Everything can be undone, is kept on the device, and is seen by sisters playing along. During the journey the same room
+opens at the **mirror** by the first fire, from **Wardrobe** in the inventory, or with **0**. With a phone as the
+controller, all of it can be chosen from the sofa.
+
+The look is kept in the browser of the device (localStorage) and used again next time; only an uploaded photo is not kept.
 
 ## On the TV, with a phone as the controller
 
@@ -244,6 +258,7 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | Q | Starlight, once found |
 | 1 – 6 | Change weapon |
 | I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
+| 0 | The dressing room (at the water it skips a stone) |
 | C | First person, *through her eyes* |
 | H / M / P | Photo mode / mute / pause (with all keys, season, challenge level, and save-and-quit) |
 
