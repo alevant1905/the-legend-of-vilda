@@ -134,6 +134,60 @@ controller, all of it can be chosen from the sofa.
 
 The look is kept in the browser of the device (localStorage) and used again next time; only an uploaded photo is not kept.
 
+## The mirror
+
+The standing mirror by the first fire is a real one: the woods, the fire, Poochkin and whoever walks by are reflected in it.
+Press **E** (or tap the sign) to look into it, through her own eyes.
+
+- **Turn her** with A and D or by sliding sideways, come closer with W and S; step right back, and she walks
+  away. *See my back* turns her round.
+- **Make faces**: a big grin, a wink, tongue out, cross-eyed, eyes shut (F, or 1 to 5). She can wave and dance, too.
+- **Breathe on the glass** (B) and draw in the mist with a finger or the mouse. *Draw a heart* does it by itself.
+- **Change clothes** opens the dressing room, and afterwards she stands before the mirror again.
+- **Sisters** who look into it at the same time stand side by side, and everybody sees everybody's faces.
+
+The code is in the sections `THE LOOKING GLASS` and `LOOKING AT HERSELF`.
+
+## The house by the fire
+
+Right beside the first fire stands a log house for the three of them. The door opens by itself, and no monster gets in: whoever is
+inside cannot be hurt, the woods outside forget about her, and her hearts come back one by one.
+
+- **Three beds**, one for each, with a quilt in her own colour, her letter on the headboard and somebody soft on the pillow. Lie
+  down to sleep until morning, noon, dusk or midnight: all hearts are mended, and there is a dream to tell afterwards. Playing
+  together, everybody can be tucked in at once.
+- **Jumping on the bed** works, too. Press jump again on the way down, and it goes higher and higher.
+- **The fireplace** is a proper fire: rest, cook, toast marshmallows, save. Whoever rested here wakes up here after a fall.
+- **Poochkin** has a basket by the fire, and the weapon rack hangs on the south wall.
+- Inside, the wall and the roof between the picture and her are left out, like in a doll's house. Through her own eyes (C) the
+  house is complete. In winter there is snow on the roof, and the hats come off indoors.
+
+The code is in the section `THE HOUSE BY THE FIRE`.
+
+## The monsters
+
+Nobody in these woods is meant to give anybody bad dreams. The monsters are round and soft: moblins in short trousers, big brutes
+in a bobble hat, a chief whose crown is a little too large, octoroks with a sprout on their heads, bats that are mostly ears, wolf
+cubs, a stone sentinel with a garden on its head, and Balo, who is as big as a haystack. They still put up a fight, but a beaten
+monster only sits down dizzily, waves a little white flag and runs home. The code is in the section `THE MONSTERS, KINDLY`.
+
+## The weapons of the monsters
+
+What a monster fights with is really in its hand. When it is beaten, the weapon flies out, sticks in the ground in a golden ring,
+and **E** (or the sign) picks it up.
+
+| Weapon | Whose | What it is like |
+|---|---|---|
+| **Cudgel** | Moblins | Harder than the sword, but slower |
+| **Cleaver** | Moblins | Short, broad and quick |
+| **Stone Hammer** | Brutes | The third blow in a row shakes the ground |
+| **War Axe** | The moblin chief | The strongest blade of them all |
+| **Stone Blower** | Octoroks | Spits stones and never runs out; hold for three at once |
+| **Bat-Wing Boomerang** | Bats | Hits on the way out and on the way back, and brings along what lies on the ground |
+
+**7** goes from one to the next. They hang on the **weapon rack** in the house, and Tolla buys the spare ones.
+Playing together, every sister gets a weapon of her own from each monster. The code is in the section `SPOILS`.
+
 ## Your own music
 
 A gramophone stands by the campfire in the first glade; the **/** key, the **Music** button on the title and pause screens, and
@@ -301,6 +355,7 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | G | Eat the most sensible thing in the satchel |
 | Q | Starlight, once found |
 | 1 – 6 | Change weapon |
+| 7 | The monsters' weapons, one after another |
 | I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
 | 0 | The dressing room (at the water it skips a stone) |
 | C | First person, *through her eyes* |
