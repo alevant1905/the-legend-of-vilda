@@ -38,6 +38,22 @@ her and does her part. So one or two girls can finish the story too, but never b
 is told on storybook pages that are read aloud. Older saved journeys keep working. The code is in the section
 `THE LIGHT WITH THREE HEARTS`.
 
+## When it gets tricky: hints
+
+Press **H**, or tap the **?**, at any time. Poochkin has an idea for whatever is going on right now: the story, a puzzle, a fight,
+a side quest, the boat, the bells. The first hint is only a nudge, the second says how, the third says exactly what to do.
+
+* **He shows the way.** Golden paw prints appear on the ground, and Poochkin runs ahead, waits, and barks when somebody dawdles.
+* **Help comes by itself** when a puzzle has not moved for a while, when a new kind of foe turns up, and when the hearts run low.
+* **A ring with an exclamation mark** fills up over a foe that is about to strike: that is the moment to dodge. On a phone and on
+  the phone controller the dodge button lights up as well.
+* **After a fall** there is a tip about whoever did it, and after two falls the offer to make it gentler (foes hit half as hard).
+* **Riddles** have a Hint button: first the keeper helps, then one wrong answer after another goes away.
+* **Every quest in the journal** has a button *Give me a hint*, which leads to that quest.
+* **Playing together**, every girl gets hints for her own task: one fire each, one holds the thorns, the crystals take turns.
+
+How much of this comes unasked is chosen in the pause menu (**L**): *lots*, *some*, or *only when asked*.
+
 ## Playing together
 Up to three sisters can walk in the same woods at the same time, each on her own computer, iPad or phone, as long as
 each has the game open and is online.
@@ -92,7 +108,8 @@ Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an
 | Sign at the bottom | Use, gather, talk |
 | Small ring / eye / bowl / star / arrows | Lock on / creep / eat / starlight / change weapon |
 | Tap the map | Make it large |
-| Bag / pause | Inventory and journal / pause, sound, challenge, photo mode |
+| Question mark | A hint; tap again to hear more |
+| Bag / pause | Inventory and journal / pause, sound, challenge, hints, photo mode |
 
 On-screen controls appear with the first touch and step aside when a keyboard or mouse is used.
 A phone can also be played upright: choose **Play upright instead** when it asks to be turned.
@@ -290,7 +307,8 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | / | The songbook: choose the music |
 | . and , | The next piece; keep this one as a favourite |
 | − and = | Music softer, louder |
-| H / M / P | Photo mode / mute / pause (with all keys, season, challenge level, and save-and-quit) |
+| H | A hint, and Poochkin shows the way. Again: more |
+| M / P | Mute / pause (with all keys, season, challenge level, hints, photo mode, and save-and-quit) |
 
 ## The quest
 1. Follow the **pointer** (and the tall light) to the great meadow, and wake the **Ember**.
