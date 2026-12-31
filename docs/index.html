@@ -15389,7 +15389,7 @@ const COOP = {
   on: false, host: false, me: 'h', code: '', state: '', note: '', panel: '', borrowed: false,
   mates: new Map(), links: new Map(), mine: new Map(), n: 1, hush: false, rolls: 0, roll0: 0, sendT: 0, foeT: 0, handT: 0, skyT: 0, skyHold: 0, emptyT: 0, tries: 0
 };
-const CO_PROTO = 1, CO_VER = 21,      // the number on the panel: both machines should show the same
+const CO_PROTO = 1, CO_VER = 22,      // the number on the panel: both machines should show the same
   CO_ROOM = 'eva-wood-', CO_MAX = 3, CO_PAGE = 'https://alevant1905.github.io/the-legend-of-vilda/';
 const CO_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';      // nothing that can be mistaken for something else
 const CO_ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
@@ -15480,7 +15480,7 @@ async function coSignal(m){
 /* ---------------- the long way round ----------------
    MQTT, the small language of message exchanges, just enough of it: say hello, listen to one topic, publish. The
    name of the topic and the key both come out of the code, by a slow road that makes guessing expensive. */
-const RND_TEST = /[?&]round=(ws:\/\/(?:localhost|127\.0\.0\.1):\d+)/.exec(location.search), RND_AT = RND_TEST ? [RND_TEST[1]] : /^ws:/.test(CO_MEET) ? [] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
+const RND_TEST = /[?&]round=((?:,?ws:\/\/(?:localhost|127\.0\.0\.1):\d+)+)/.exec(location.search), RND_AT = RND_TEST ? RND_TEST[1].split(',') : /^ws:/.test(CO_MEET) ? [] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 const utf = new TextEncoder(), unutf = new TextDecoder();
 async function roundKey(code){
   if (ROUND.code === code && ROUND.key) return ROUND; const base = await crypto.subtle.importKey('raw', utf.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf.encode('the light with three hearts'), iterations: 200000 }, base, 384));
@@ -15507,24 +15507,37 @@ function mqttOpen(url, topic, hear, gone){
     };
   });
 }
-/* the same two channels a direct line has, made out of an exchange: one that repeats itself until it was heard, and in order, and one that only ever says the latest thing */
+/* the same two channels a direct line has, made out of exchanges: one that repeats itself until it was heard, and in order, and one that only ever
+   says the latest thing. Every packet goes over all the exchanges at once and the first copy to arrive counts: so one of them may stall, hang up or
+   lose something, and nobody notices. A line that has dropped, or has gone quiet while the others talk, is opened again behind the scenes. */
 async function roundLink(peer, cid, at, g, side){
-  await roundKey(COOP.code); const inT = ROUND.topic + g + (side === 'up' ? '/dn' : '/up'), outT = ROUND.topic + g + '/' + side, key = ROUND.key, aad = utf.encode(inT), aadOut = utf.encode(outT);
-  const L = { peer, cid, round: true, id: null, open: false, last: coNow(), ice: [], parts: {}, pn: 0, kinds: new Set(), theirs: new Set() }, out = new Map(), early = new Map(), quick = new Map(); let sn = 0, rn = 0, seq = 0, seen = 0, qn = 0, ackDue = false, enc = Promise.resolve(), dec = Promise.resolve(), timer = 0, shut = false;
-  const hear = m => {
-    if (shut || m.q <= seen) return; seen = m.q; L.last = coNow(); for (const n of [...out.keys()]) if (n <= m.a) out.delete(n);
+  await roundKey(COOP.code); const inT = ROUND.topic + g + (side === 'up' ? '/dn' : '/up'), outT = ROUND.topic + g + '/' + side, key = ROUND.key, aad = utf.encode(inT), aadOut = utf.encode(outT), lines = RND_AT.map(() => null), heard = RND_AT.map(() => 0), dull = RND_AT.map(() => 0);
+  const L = { peer, cid, round: true, id: null, open: false, last: coNow(), ice: [], parts: {}, pn: 0, kinds: new Set(), theirs: new Set(), lines: () => lines.filter(Boolean).length }, out = new Map(), early = new Map(), quick = new Map(), had = new Set(); let redial = 0, dialled = 0, sn = 0, rn = 0, seq = 0, seen = 0, qn = 0, trip = 500, ackDue = false, enc = Promise.resolve(), timer = 0, shut = false, wide = false;
+  const hear = (m, i) => {
+    if (shut || !(m.q > 0)) return; const now = coNow(); heard[i] = now; dull[i] = 0; if (had.has(m.q) || m.q < seen - 500) return; had.add(m.q); if (had.size > 700) for (const q of had){ if (had.size < 600) break; had.delete(q); }
+    L.last = now; for (const [n, q] of out) if (n <= m.a){ if (q.k === 1) trip += (now - q.at - trip) * 0.2; out.delete(n); }
     for (const [n, t] of m.r){ ackDue = true; if (n > rn) early.set(n, t); } const say = t => { try { coHear(L, t); } catch (e){ console.error('together:', e); } };
-    while (early.has(rn + 1)){ const t = early.get(++rn); early.delete(rn); say(t); } for (const t of m.u) say(t);
+    while (early.has(rn + 1)){ const t = early.get(++rn); early.delete(rn); say(t); } if (m.q > seen){ seen = m.q; for (const t of m.u) say(t); }
   };
-  const line = await mqttOpen(RND_AT[at], inT, body => { dec = dec.then(async () => { try { hear(JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(0, 12), additionalData: aad }, key, body.slice(12))))); } catch (e){} }); }, () => coLost(L));
+  const openLine = async i => {
+    let dec = Promise.resolve(), l = null; l = await mqttOpen(RND_AT[i], inT, body => { dec = dec.then(async () => { try { hear(JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(0, 12), additionalData: aad }, key, body.slice(12)))), i); } catch (e){} }); }, () => { if (lines[i] === l) lines[i] = null; again(i, 300); });
+    if (shut){ l.close(); return; } const o = lines[i]; lines[i] = l; if (o) o.close(); heard[i] = coNow(); for (const q of out.values()) q.at = 0;      // whatever was not heard yet is said again at once
+  }, again = (i, ms) => setTimeout(() => { if (!shut && !lines[i]) openLine(i).catch(() => again(i, Math.min(30000, 1500 * 2 ** Math.min(5, dull[i]++)))); }, ms);
+  await openLine(at);
   const flush = () => {
-    if (shut) return; const now = coNow(), again = []; let size = 0; for (const [n, q] of out) if (now - q.at > 1600 && size < 40000){ q.at = now; again.push([n, q.t]); size += q.t.length; }
-    const u = [...quick.values()]; quick.clear(); if (!again.length && !u.length && !ackDue) return; ackDue = false; const text = utf.encode(JSON.stringify({ q: ++seq, a: rn, r: again, u }));
-    enc = enc.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aadOut }, key, text)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); line.send(outT, o); }).catch(() => {});
+    if (shut) return; const now = coNow(), wait = Math.min(1600, Math.max(400, trip * 1.7)), more = []; let size = 0;
+    if (L.open && !wide){ wide = true; for (const i in RND_AT) if (+i !== at) again(+i, 200 + 500 * i); }
+    // one that has said nothing for a good while although the others do: hang up and dial again, less and less often
+    for (const i in lines) if (lines[i] && L.lines() > 1 && now - heard[i] > 6000 * 2 ** Math.min(4, dull[i]) && now - L.last < 2500){ const l = lines[i]; lines[i] = null; dull[i]++; l.close(); again(+i, 300); }
+    // not a sound from anywhere: perhaps this device was off the network. Old connections take long to notice that they work again, new ones do not
+    if (L.open && now - L.last > 3500 && now > redial){ redial = now + (dialled < 6 ? 2000 : 6000); openLine(dialled++ % lines.length).catch(() => {}); } else if (now - L.last < 1500) dialled = 0;
+    for (const [n, q] of out) if (now - q.at > wait && size < 40000){ q.at = now; q.k++; more.push([n, q.t]); size += q.t.length; }
+    const u = [...quick.values()]; quick.clear(); if (!more.length && !u.length && !ackDue) return; ackDue = false; const text = utf.encode(JSON.stringify({ q: ++seq, a: rn, r: more, u }));
+    enc = enc.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aadOut }, key, text)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); const up = lines.filter(Boolean), free = up.filter(l => l.queued < 30000); for (const l of free.length ? free : up) l.send(outT, o); }).catch(() => {});
   };
-  const chan = send => ({ get readyState(){ return shut ? 'closed' : 'open'; }, get bufferedAmount(){ return line.queued; }, send });
-  L.r = chan(t => { out.set(++sn, { t, at: 0 }); }); L.u = chan(t => { const k = t.slice(0, 7); quick.set(k === '{"k":"p' ? k + t.slice(-14) : ++qn, t); while (quick.size > 6) quick.delete(quick.keys().next().value); });
-  L.pc = { close(){ if (shut) return; flush(); shut = true; clearInterval(timer); setTimeout(() => line.close(), 400); } }; timer = setInterval(flush, 120);
+  const chan = send => ({ get readyState(){ return shut ? 'closed' : 'open'; }, get bufferedAmount(){ const up = lines.filter(Boolean); return up.length ? Math.min(...up.map(l => l.queued)) : 0; }, send });
+  L.r = chan(t => { out.set(++sn, { t, at: 0, k: 0 }); }); L.u = chan(t => { const k = t.slice(0, 7); quick.set(k === '{"k":"p' ? k + t.slice(-14) : ++qn, t); while (quick.size > 6) quick.delete(quick.keys().next().value); });
+  L.pc = { close(){ if (shut) return; flush(); shut = true; clearInterval(timer); setTimeout(() => { for (const l of lines) if (l) l.close(); }, 400); } }; timer = setInterval(flush, 120);
   COOP.links.set(cid, L); return L;
 }
 async function roundHost(src, cid, p){
@@ -15543,6 +15556,7 @@ function coSend(L, m, fast){
 function coHear(L, raw){
   let m = coRead(raw);
   if (m.k === 'part'){ const q = L.parts[m.id] || (L.parts[m.id] = []); q[m.i] = decodeURIComponent(escape(atob(m.d))); if (q.filter(x => x !== undefined).length < m.n) return; delete L.parts[m.id]; m = coRead(q.join('')); }
+  if (L.pad && !L.done && !RC.links.has(L) && m.t !== 'hi' && m.t !== 'bye') rcHear(L, { t: 'hi', v: PAD_V });
   if (m.k === 'ping') return;
   if (m.k === 'rc'){ rcHear(L, m); return; }
   if (L.pad) return;
@@ -15575,7 +15589,7 @@ function coLost(L, why){
    The phone is a small page of its own (pad.html). It finds this game with the same six letters that sisters use.
    ================================================================================ */
 const PAD_V = 1;
-const RC = { on: false, ready: false, note: '', code: '', links: new Set(), sendT: 0, sig: '', beat: 0, was: '', lock: null };
+const RC = { on: false, ready: false, note: '', code: '', links: new Set(), sendT: 0, sig: '', beat: 0, was: '', lock: null, goneAt: 0, tickAt: 0, froze: null };
 const RC_KEYS = ['KeyJ', 'KeyE', 'KeyZ', 'Space', 'KeyK', 'KeyX', 'KeyR', 'KeyF', 'KeyB', 'KeyI', 'KeyT', 'KeyV', 'KeyG', 'KeyQ', 'KeyC', 'Escape', 'Enter', 'KeyN', 'KeyP'];      // and 'swap', the next weapon
 const rcCount = () => RC.links.size;
 /* the same code every time on this computer, so that the phone's page goes on finding it */
@@ -15617,6 +15631,7 @@ function rcPanel(){
   else add('p', 'note', RC.note || 'Getting a code\u2026');
   const q = add('button', 'btn', 'Picture: ' + TV_NAME[TVQ.mode]); q.id = 'tvPic'; q.addEventListener('click', () => { tvNext(); rcPanel(); });
   add('p', 'note', 'Picture ' + TV_SUB[TVQ.mode] + '. Press to change.');
+  const far = [...RC.links].some(L => L.round); if (far) add('p', 'note', 'The controller is connected the long way round, over the internet. Straight over your own Wi-Fi is steadier: on a Mac, look at System Settings \u2192 Privacy & Security \u2192 Local Network and switch on this browser. Then reload the page here and on the controller.');
   add('p', 'note', rcCount() ? 'The phone is connected!' : RC.lost ? 'The phone stepped away. Open the controller on it again and it comes straight back, or scan the square.' : 'Waiting for the phone\u2026');
   const b = add('button', 'btn', rcCount() ? 'Play' : 'Close'); b.addEventListener('click', () => rcClose());
 }
@@ -15659,13 +15674,15 @@ function rcClose(){ tvEl.classList.add('hidden'); if (RC.was === 'play' && gameS
 
 /* ---------------- what the phone says ---------------- */
 function rcRelease(){ PAD.on = PAD.run = false; for (const k of RC_KEYS) keys[k] = false; }
-function rcGone(L){ if (!RC.links.delete(L)) return; rcRelease(); document.body.classList.toggle('tv', !!rcCount()); rcAwake(); if (!rcCount()){ RC.lost = true; coSay('The phone controller has gone quiet. Open it again to carry on.'); if (gameState === 'play' && !COOP.on) gameState = 'pause'; if (!COOP.on && COOP.host){ RC.was = ''; RC.ready = true; tvEl.classList.remove('hidden'); rcPanel(); rcHost(true); } } touchSig = ''; menuSig = ''; }
+function rcGone(L){ if (!RC.links.delete(L)) return; rcRelease(); document.body.classList.toggle('tv', !!rcCount()); rcAwake(); if (!rcCount()){ RC.lost = true; coSay('The controller has gone quiet. It comes back by itself; if not, open it again.'); const live = gameState === 'play' && !COOP.on; RC.goneAt = coNow(); if (live) gameState = 'pause'; if (!COOP.on && COOP.host){ RC.was = live ? 'play' : ''; RC.ready = true; tvEl.classList.remove('hidden'); rcPanel(); rcHost(true); } } touchSig = ''; menuSig = ''; }
 function rcHear(L, m){
+  // it has moved over to a better line: this one may go, if the other is there
+  if (m.t === 'bye'){ if (RC.links.size > 1 && RC.links.delete(L)){ L.done = 1; COOP.links.delete(L.cid); setTimeout(() => { try { L.pc.close(); } catch (e){} }, 300); } return; }
   if (m.t === 'hi'){
     if (m.v !== PAD_V){ coSend(L, { k: 'rc', t: 'old' }); return; }
     L.pad = true; L.id = 'pad'; const first = !RC.links.has(L); RC.links.add(L); document.body.classList.add('tv'); RC.sig = ''; menuSig = ''; touchSig = ''; RC.lost = false; rcRemember(); tvPicture(tvPref());
-    for (const O of [...RC.links]) if (O !== L && coNow() - O.last > 2500){ RC.links.delete(O); COOP.links.delete(O.cid); try { O.pc.close(); } catch (e){} }      // the line it had before is dead
-    if (first){ coSay('The phone is connected. Have fun!'); rcAwake(); if (!tvEl.classList.contains('hidden')) rcClose(); } return;
+    for (const O of [...COOP.links.values()]) if (O.pad && O !== L && coNow() - O.last > 2500){ RC.links.delete(O); COOP.links.delete(O.cid); try { O.pc.close(); } catch (e){} }      // the line it had before is dead
+    if (first && !m.up){ const away = RC.goneAt ? coNow() - RC.goneAt : 0; RC.goneAt = 0; if (away > 20000) RC.was = ''; coSay(away && away <= 20000 ? 'The controller is back.' : 'The controller is connected. Have fun!'); rcAwake(); if (!tvEl.classList.contains('hidden')) rcClose(); } return;
   }
   if (!L.pad) return; L.padAt = coNow(); const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : 0;
   if (m.t === 's'){ if (dlgOpen || invOpen || taleOpen || gameState !== 'play'){ PAD.on = PAD.run = false; return; } const x = num(m.x, -3, 3), y = num(m.y, -3, 3), d = Math.hypot(x, y); PAD.on = d > 0.17; PAD.m = clamp((d - 0.1) / 0.8, 0, 1); PAD.x = x; PAD.y = y; PAD.run = d > (PAD.run ? 1.3 : 1.5); }
@@ -15700,10 +15717,10 @@ function rcShows(){
 }
 function rcState(){
   const talk = dlgOpen ? [$id('dlgName').textContent.slice(0, 40), $id('dlgText').textContent.slice(0, 500)] : null;
-  return { k: 'rc', t: 'st', s: gameState, songs: SONGS.on ? 1 : 0, sign: near && !dlgOpen && gameState === 'play' ? String(near.label).slice(0, 40) : '', menu: !!(dlgOpen || invOpen || taleOpen || SNAP.open || gameState !== 'play'), talk, btns: rcButtons().map(b => b.c ? [b.label, b.sub, b.off ? 1 : 0, b.c] : [b.label, b.sub, b.off ? 1 : 0]), hero: heroName(), show: rcShows(), arrows: P.arrows | 0, lock: P.lock ? 1 : 0, creep: P.sneak ? 1 : 0, sing: SING.on && SING.mode === 'sing' ? { got: SING.got } : 0 };
+  return { k: 'rc', t: 'st', fz: RC.froze && coNow() - RC.froze.at < 2000 ? RC.froze.ms : 0, s: gameState, songs: SONGS.on ? 1 : 0, sign: near && !dlgOpen && gameState === 'play' ? String(near.label).slice(0, 40) : '', menu: !!(dlgOpen || invOpen || taleOpen || SNAP.open || gameState !== 'play'), talk, btns: rcButtons().map(b => b.c ? [b.label, b.sub, b.off ? 1 : 0, b.c] : [b.label, b.sub, b.off ? 1 : 0]), hero: heroName(), show: rcShows(), arrows: P.arrows | 0, lock: P.lock ? 1 : 0, creep: P.sneak ? 1 : 0, sing: SING.on && SING.mode === 'sing' ? { got: SING.got } : 0 };
 }
 function rcTick(){
-  if (!RC.links.size) return; const now = coNow();
+  const now = coNow(), lag = now - RC.tickAt; if (RC.tickAt && lag > 1500) RC.froze = { ms: Math.round(lag), at: now }; RC.tickAt = now; if (!RC.links.size) return;
   for (const L of RC.links) if (L.padAt && now - L.padAt > 1600){ L.padAt = 0; rcRelease(); }
   if (now - RC.sendT < 120) return; RC.sendT = now; const st = rcState(), sig = JSON.stringify(st); if (sig === RC.sig && now - RC.beat < 1000) return; RC.sig = sig; RC.beat = now; for (const L of RC.links) coSend(L, st);
 }
@@ -16018,7 +16035,7 @@ function coopTick(dt){
 }
 setInterval(() => {
   const now = coNow();
-  for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); if (now - L.last > (L.open ? 12000 : 25000)) coLost(L); }
+  for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); const q = now - L.last; if (L.pad && q > 12000 && q < 60000) rcGone(L); else if (q > (L.open ? 12000 : 25000)) coLost(L); }      // a controller's line is kept for a minute: often it wakes up again
   if (COOP.state === 'calling' && now - COOP.callT > 75000) coopFail(COOP.heard ? 'path' : 'asleep');
   if (COOP.on && COOP.host && COOP.state === 'shut' && MEET.up.size) coDoor();
 }, 1000);

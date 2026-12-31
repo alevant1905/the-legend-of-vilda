@@ -22,7 +22,8 @@
   #ring{ width:calc(var(--b)*2.3); height:calc(var(--b)*2.3); border:2px solid rgba(240,226,182,.4); background:rgba(240,226,182,.07); } #ring.run{ border-color:#86dc6a; border-width:4px; }
   #nub{ width:var(--b); height:var(--b); background:rgba(240,226,182,.35); border:2px solid rgba(255,246,221,.7); }
   #hint{ position:absolute; left:4%; width:36%; top:30%; text-align:center; font-size:14px; color:#8d835f; pointer-events:none; line-height:1.4; }
-  #status{ position:absolute; top:var(--t); left:var(--l); font-size:12px; color:#9fce86; pointer-events:none; max-width:42%; } #status.bad{ color:#e8a06a; }
+  #status{ position:absolute; top:var(--t); left:var(--l); font:12px Georgia,serif; color:#9fce86; max-width:42%; background:none; border:0; border-radius:8px; padding:5px 9px 7px 2px; margin:-5px 0 0; min-height:0; text-align:left; touch-action:manipulation; } #status.bad{ color:#e8a06a; } #status.long{ color:#e8cf7a; }
+  #report{ position:absolute; z-index:6; left:50%; top:50%; transform:translate(-50%,-50%); width:min(460px, 90vw); max-height:86vh; overflow-y:auto; box-sizing:border-box; padding:14px 20px 16px; border:1px solid #e8b84a; border-radius:16px; background:rgba(20,18,11,.98); text-align:left; } #report h3{ margin:0 0 8px; font-size:18px; color:#e8b84a; } #report p{ margin:6px 0; font-size:15px; line-height:1.4; } #report .tip{ color:#e8cf7a; } #report ul{ margin:8px 0; padding:0; list-style:none; font-size:13px; line-height:1.55; color:#c6b98c; white-space:pre-wrap; } #report button{ display:block; margin:10px auto 0; padding:9px 34px; font-size:16px; }
   #strip{ position:absolute; top:calc(var(--t) + 52px); left:var(--l); right:var(--r); display:flex; flex-wrap:wrap; justify-content:center; gap:6px; pointer-events:none; max-height:34%; overflow:hidden; }
   #strip button{ pointer-events:auto; font-size:14px; padding:8px 12px; background:rgba(34,30,18,.92); } #strip button small{ display:block; font-size:10px; color:#c6b98c; } #strip button.off{ opacity:.45; }
   .tb{ position:absolute; width:var(--b); height:var(--b); border-radius:50%; padding:0; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:rgba(60,52,30,.6); }
@@ -78,9 +79,10 @@
   <div id="hint">Slide here to walk.<br>Slide far to run.<br>Slide on the right side to look around.</div>
   <div id="turn">Turn the phone sideways for more room</div>
   <div id="ring" class="hidden"></div><div id="nub" class="hidden"></div>
-  <div id="status"></div>
+  <button id="status" aria-label="How is the line to the game?"></button>
   <div id="strip"></div>
   <div id="keys"></div>
+  <div id="report" class="hidden"></div>
   <div id="away" class="hidden"><p><b>Looking for the game again…</b></p><p>Leave the game open on the computer. It comes back by itself.</p><button id="again">Try now</button><button id="other">Type a new code</button></div>
   <div id="menu" class="hidden"><div id="talk"><b></b><span></span></div><div id="sing" class="hidden"><div id="steps"></div><button id="mic">🎤 Sing into this phone</button></div><div id="list"></div><div id="bar"></div></div>
 </div>
@@ -164,7 +166,7 @@ async function coSignal(m){
   if (m.type === 'ANSWER'){ if (L.answered) return; L.answered = true; await L.pc.setRemoteDescription(p.sdp); await coDescribed(L); }
   else if (p.candidate) await coIce(L, p.candidate);
 }
-const RND_TEST = /[?&]round=(ws:\/\/(?:localhost|127\.0\.0\.1):\d+)/.exec(location.search), RND_AT = RND_TEST ? [RND_TEST[1]] : /^ws:/.test(CO_MEET) ? [] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
+const RND_TEST = /[?&]round=((?:,?ws:\/\/(?:localhost|127\.0\.0\.1):\d+)+)/.exec(location.search), RND_AT = RND_TEST ? RND_TEST[1].split(',') : /^ws:/.test(CO_MEET) ? [] : ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://mqtt.eclipseprojects.io:443/mqtt'];
 const utf = new TextEncoder(), unutf = new TextDecoder();
 async function roundKey(code){
   if (ROUND.code === code && ROUND.key) return ROUND; const base = await crypto.subtle.importKey('raw', utf.encode(code), 'PBKDF2', false, ['deriveBits']), bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: utf.encode('the light with three hearts'), iterations: 200000 }, base, 384));
@@ -191,24 +193,37 @@ function mqttOpen(url, topic, hear, gone){
     };
   });
 }
-/* the same two channels a direct line has, made out of an exchange: one that repeats itself until it was heard, and in order, and one that only ever says the latest thing */
+/* the same two channels a direct line has, made out of exchanges: one that repeats itself until it was heard, and in order, and one that only ever
+   says the latest thing. Every packet goes over all the exchanges at once and the first copy to arrive counts: so one of them may stall, hang up or
+   lose something, and nobody notices. A line that has dropped, or has gone quiet while the others talk, is opened again behind the scenes. */
 async function roundLink(peer, cid, at, g, side){
-  await roundKey(COOP.code); const inT = ROUND.topic + g + (side === 'up' ? '/dn' : '/up'), outT = ROUND.topic + g + '/' + side, key = ROUND.key, aad = utf.encode(inT), aadOut = utf.encode(outT);
-  const L = { peer, cid, round: true, id: null, open: false, last: coNow(), ice: [], parts: {}, pn: 0, kinds: new Set(), theirs: new Set() }, out = new Map(), early = new Map(), quick = new Map(); let sn = 0, rn = 0, seq = 0, seen = 0, qn = 0, ackDue = false, enc = Promise.resolve(), dec = Promise.resolve(), timer = 0, shut = false;
-  const hear = m => {
-    if (shut || m.q <= seen) return; seen = m.q; L.last = coNow(); for (const n of [...out.keys()]) if (n <= m.a) out.delete(n);
+  await roundKey(COOP.code); const inT = ROUND.topic + g + (side === 'up' ? '/dn' : '/up'), outT = ROUND.topic + g + '/' + side, key = ROUND.key, aad = utf.encode(inT), aadOut = utf.encode(outT), lines = RND_AT.map(() => null), heard = RND_AT.map(() => 0), dull = RND_AT.map(() => 0);
+  const L = { peer, cid, round: true, id: null, open: false, last: coNow(), ice: [], parts: {}, pn: 0, kinds: new Set(), theirs: new Set(), lines: () => lines.filter(Boolean).length }, out = new Map(), early = new Map(), quick = new Map(), had = new Set(); let redial = 0, dialled = 0, sn = 0, rn = 0, seq = 0, seen = 0, qn = 0, trip = 500, ackDue = false, enc = Promise.resolve(), timer = 0, shut = false, wide = false;
+  const hear = (m, i) => {
+    if (shut || !(m.q > 0)) return; const now = coNow(); heard[i] = now; dull[i] = 0; if (had.has(m.q) || m.q < seen - 500) return; had.add(m.q); if (had.size > 700) for (const q of had){ if (had.size < 600) break; had.delete(q); }
+    L.last = now; for (const [n, q] of out) if (n <= m.a){ if (q.k === 1) trip += (now - q.at - trip) * 0.2; out.delete(n); }
     for (const [n, t] of m.r){ ackDue = true; if (n > rn) early.set(n, t); } const say = t => { try { coHear(L, t); } catch (e){ console.error('together:', e); } };
-    while (early.has(rn + 1)){ const t = early.get(++rn); early.delete(rn); say(t); } for (const t of m.u) say(t);
+    while (early.has(rn + 1)){ const t = early.get(++rn); early.delete(rn); say(t); } if (m.q > seen){ seen = m.q; for (const t of m.u) say(t); }
   };
-  const line = await mqttOpen(RND_AT[at], inT, body => { dec = dec.then(async () => { try { hear(JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(0, 12), additionalData: aad }, key, body.slice(12))))); } catch (e){} }); }, () => coLost(L));
+  const openLine = async i => {
+    let dec = Promise.resolve(), l = null; l = await mqttOpen(RND_AT[i], inT, body => { dec = dec.then(async () => { try { hear(JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: body.slice(0, 12), additionalData: aad }, key, body.slice(12)))), i); } catch (e){} }); }, () => { if (lines[i] === l) lines[i] = null; again(i, 300); });
+    if (shut){ l.close(); return; } const o = lines[i]; lines[i] = l; if (o) o.close(); heard[i] = coNow(); for (const q of out.values()) q.at = 0;      // whatever was not heard yet is said again at once
+  }, again = (i, ms) => setTimeout(() => { if (!shut && !lines[i]) openLine(i).catch(() => again(i, Math.min(30000, 1500 * 2 ** Math.min(5, dull[i]++)))); }, ms);
+  await openLine(at);
   const flush = () => {
-    if (shut) return; const now = coNow(), again = []; let size = 0; for (const [n, q] of out) if (now - q.at > 1600 && size < 40000){ q.at = now; again.push([n, q.t]); size += q.t.length; }
-    const u = [...quick.values()]; quick.clear(); if (!again.length && !u.length && !ackDue) return; ackDue = false; const text = utf.encode(JSON.stringify({ q: ++seq, a: rn, r: again, u }));
-    enc = enc.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aadOut }, key, text)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); line.send(outT, o); }).catch(() => {});
+    if (shut) return; const now = coNow(), wait = Math.min(1600, Math.max(400, trip * 1.7)), more = []; let size = 0;
+    if (L.open && !wide){ wide = true; for (const i in RND_AT) if (+i !== at) again(+i, 200 + 500 * i); }
+    // one that has said nothing for a good while although the others do: hang up and dial again, less and less often
+    for (const i in lines) if (lines[i] && L.lines() > 1 && now - heard[i] > 6000 * 2 ** Math.min(4, dull[i]) && now - L.last < 2500){ const l = lines[i]; lines[i] = null; dull[i]++; l.close(); again(+i, 300); }
+    // not a sound from anywhere: perhaps this device was off the network. Old connections take long to notice that they work again, new ones do not
+    if (L.open && now - L.last > 3500 && now > redial){ redial = now + (dialled < 6 ? 2000 : 6000); openLine(dialled++ % lines.length).catch(() => {}); } else if (now - L.last < 1500) dialled = 0;
+    for (const [n, q] of out) if (now - q.at > wait && size < 40000){ q.at = now; q.k++; more.push([n, q.t]); size += q.t.length; }
+    const u = [...quick.values()]; quick.clear(); if (!more.length && !u.length && !ackDue) return; ackDue = false; const text = utf.encode(JSON.stringify({ q: ++seq, a: rn, r: more, u }));
+    enc = enc.then(async () => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aadOut }, key, text)), o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); const up = lines.filter(Boolean), free = up.filter(l => l.queued < 30000); for (const l of free.length ? free : up) l.send(outT, o); }).catch(() => {});
   };
-  const chan = send => ({ get readyState(){ return shut ? 'closed' : 'open'; }, get bufferedAmount(){ return line.queued; }, send });
-  L.r = chan(t => { out.set(++sn, { t, at: 0 }); }); L.u = chan(t => { const k = t.slice(0, 7); quick.set(k === '{"k":"p' ? k + t.slice(-14) : ++qn, t); while (quick.size > 6) quick.delete(quick.keys().next().value); });
-  L.pc = { close(){ if (shut) return; flush(); shut = true; clearInterval(timer); setTimeout(() => line.close(), 400); } }; timer = setInterval(flush, 120);
+  const chan = send => ({ get readyState(){ return shut ? 'closed' : 'open'; }, get bufferedAmount(){ const up = lines.filter(Boolean); return up.length ? Math.min(...up.map(l => l.queued)) : 0; }, send });
+  L.r = chan(t => { out.set(++sn, { t, at: 0, k: 0 }); }); L.u = chan(t => { const k = t.slice(0, 7); quick.set(k === '{"k":"p' ? k + t.slice(-14) : ++qn, t); while (quick.size > 6) quick.delete(quick.keys().next().value); });
+  L.pc = { close(){ if (shut) return; flush(); shut = true; clearInterval(timer); setTimeout(() => { for (const l of lines) if (l) l.close(); }, 400); } }; timer = setInterval(flush, 120);
   COOP.links.set(cid, L); return L;
 }
 async function roundHost(src, cid, p){
@@ -299,49 +314,81 @@ function earOn(){
 }
 $id('mic').addEventListener('click', earOn);
 
+/* ---------------- a small diary of the line, to be looked at when something is wrong ---------------- */
+const DIARY = []; let hearT = 0, lostAt = 0, freezeT = 0;
+function diary(what, sec){ DIARY.push({ at: Date.now(), what, sec: sec === undefined ? 0 : Math.round(sec * 10) / 10 }); if (DIARY.length > 60) DIARY.shift(); if (!$id('report').classList.contains('hidden')) report(); }
+const DIARY_SAY = { silent: s => 'nothing heard for ' + s + ' s, then it went on', busy: s => 'the computer itself was busy for ' + s + ' s', lost: () => 'lost the game', shut: () => 'the line was closed', slept: () => 'this device was busy with something else', back: s => 'found it again after ' + s + ' s', direct: () => 'moved over to the direct way', long: () => 'connected the long way round', first: () => 'connected directly' };
+function report(){
+  const e = $id('report'), add = (t, x, c) => { const q = document.createElement(t); q.textContent = x; if (c) q.className = c; e.appendChild(q); return q; }, half = DIARY.filter(d => Date.now() - d.at < 1800000), n = half.filter(d => /lost|shut|slept/.test(d.what)).length, w = Math.max(0, ...half.filter(d => /silent|back/.test(d.what)).map(d => d.sec)); e.textContent = ''; add('h3', 'The line to the game');
+  add('p', !line ? 'Looking for the game\u2026' : line.round ? 'Now: the long way round, over the internet (' + line.lines() + ' of ' + RND_AT.length + ' exchanges).' : 'Now: directly, over your Wi-Fi.'); add('p', n || w ? 'In the last half hour: lost ' + (n === 1 ? 'once' : n + ' times') + (w ? ', longest wait ' + w + ' s' : '') + '.' : 'Not a single break in the last half hour.');
+  if (line && line.round) add('p', 'The direct way is steadier and quicker. Both on the same Wi-Fi? On a Mac: System Settings, Privacy & Security, Local Network: switch on the browser with the game. Then reload the game and this page.', 'tip'); const l = add('ul', ''); for (const d of DIARY.slice(-7).reverse()) { const q = document.createElement('li'), t = new Date(d.at); q.textContent = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + '  ' + DIARY_SAY[d.what](d.sec); l.appendChild(q); } const b = add('button', 'Close'); b.addEventListener('click', () => e.classList.add('hidden'));
+}
+$id('status').addEventListener('click', () => { $id('report').classList.toggle('hidden'); if (!$id('report').classList.contains('hidden')) report(); });
+
 /* ---------------- joining the game ---------------- */
 let line = null, state = null, lastSig = '', wanted = '', retry = 0, lost = false, auto = 0, hurry = 0;
 const CODE_KEY = 'vildaPadCode';
 const savedCode = () => { try { return coCode(localStorage.getItem(CODE_KEY)); } catch (e){ return ''; } };
 const note = t => { $id('note').textContent = t; };
 function coPanel(){ note(COOP.note); if (!$id('play').classList.contains('hidden')) status(); }
-function status(){ const s = $id('status'); $id('away').classList.toggle('hidden', !lost); if (line){ s.textContent = COOP.longWay ? 'Connected the slow way. Same Wi-Fi as the computer?' : 'Connected'; s.className = COOP.longWay ? 'bad' : ''; } else { s.textContent = 'Lost the game. Trying again\u2026'; s.className = 'bad'; } }
+function status(){ const s = $id('status'); $id('away').classList.toggle('hidden', !lost || coNow() - lostAt < 3000); if (line){ s.textContent = line.round ? 'Connected the long way round \u24d8' : 'Connected \u24d8'; s.className = line.round ? 'long' : ''; } else { s.textContent = 'Lost the game. Trying again\u2026'; s.className = 'bad'; } }
 function connect(code, afresh){
   code = coCode(code); if (code.length < 6){ note('The code has six letters and numbers.'); return; }
-  if (COOP.state === 'calling' && !afresh) return; clearTimeout(retry); drop(); wanted = code; COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = 'Looking for the game\u2026'; COOP.longWay = false; $id('detail').textContent = ''; coPanel();
+  if (COOP.state === 'calling' && !afresh) return; clearTimeout(retry); drop(); wanted = code; COOP.code = code; COOP.state = 'calling'; COOP.callT = coNow(); COOP.note = 'Looking for the game\u2026'; if (!lost) COOP.longWay = false; $id('detail').textContent = ''; coPanel();
   try { history.replaceState(null, '', '#' + code); } catch (e){}
   const id = CO_ROOM + code + '-' + coDraw(8).toLowerCase(); COOP.run++; COOP.picked = null; COOP.heard = COOP.blocked = COOP.expired = false; COOP.trace = [];
   meetOpen(id, () => coRoads(COOP.run, id).catch(e => { console.warn('pad:', e); coopFail('path'); }), () => coopFail('net'));
 }
 const WHY = { net: 'No connection. Is this phone online?', asleep: 'No game answers to that code. Is \u201cPlay on the TV\u201d showing on the computer, with the same code?', nobody: 'No game answers to that code. Check the letters.', path: 'The computer answered, but no way through worked. Put the phone on the same Wi-Fi as the computer and try again.', old: 'The game and this controller are different versions. Reload the page on both.' };
 function coopFail(why){
-  if (COOP.state !== 'calling') return; COOP.state = ''; drop(); note(WHY[why] || WHY.path); $id('detail').textContent = why === 'path' || why === 'asleep' ? COOP.trace.join(' \u00b7 ') : '';
+  if (COOP.state !== 'calling') return; COOP.state = ''; COOP.longWay = false; drop(); note(WHY[why] || WHY.path); $id('detail').textContent = why === 'path' || why === 'asleep' ? COOP.trace.join(' \u00b7 ') : '';
   if (lost) retry = setTimeout(() => connect(wanted), 3000); else if (auto > 0){ auto--; retry = setTimeout(() => connect(wanted), 5000); }
 }
-function drop(){ meetClose(); for (const L of [...COOP.links.values()]){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } line = null; }
+/* a line that has only fallen silent is not thrown away while a new one is looked for: often it is the first to wake up */
+let ghost = null, pickT = 0;
+function bury(){ const g = ghost; ghost = null; if (g){ COOP.links.delete(g.cid); try { g.pc.close(); } catch (e){} } }
+function wakeUp(L){ ghost = null; COOP.run++; COOP.state = 'on'; COOP.picked = L; for (const O of [...COOP.links.values()]) if (O !== L){ COOP.links.delete(O.cid); try { O.pc.close(); } catch (e){} } MEET.knock = null; clearTimeout(retry); line = L; lost = false; COOP.longWay = !!L.round; diary('back', (coNow() - lostAt) / 1000); hearT = lostAt = 0; pickT = coNow(); coSend(L, { k: 'rc', t: 'hi', v: PAD_V }); status(); awake(); goOn(); }
+function drop(){ meetClose(); for (const L of [...COOP.links.values()]) if (L !== ghost){ COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} } line = null; }
 function coPick(L){
+  if (L.trial){ const was = L.trial; L.trial = null; if (line === was && COOP.state === 'on' && (was.round || coNow() - was.last > 1500)) moveOver(was, L); else setTimeout(() => coLost(L), 0); return; }
   if (COOP.picked || COOP.state !== 'calling'){ setTimeout(() => coLost(L), 0); return; }
+  if (lostAt) diary('back', (coNow() - lostAt) / 1000); if (!lostAt || L.round !== wayWas) diary(L.round ? 'long' : 'first'); wayWas = L.round; COOP.longWay = !!L.round; hearT = lostAt = 0; upN = 0; upAt = coNow() + 7000; pickT = coNow(); bury();
   COOP.picked = L; line = L; COOP.state = 'on'; lost = false; auto = 0; L.last = coNow(); clearTimeout(retry); try { localStorage.setItem(CODE_KEY, wanted); } catch (e){} coSend(L, { k: 'rc', t: 'hi', v: PAD_V });
-  $id('join').classList.add('hidden'); $id('play').classList.remove('hidden'); lastSig = ''; state = null; status(); awake(); waiting();
+  $id('join').classList.add('hidden'); $id('play').classList.remove('hidden'); lastSig = ''; state = null; status(); awake(); waiting(); goOn();
+}
+/* her finger may still be on the stick or the shield: go on as if nothing had been */
+function goOn(){ if (stick.id !== null) sendStick(); if (held.has('KeyK')) say({ t: 'd', c: 'KeyK' }); }
+/* a second call while the first line still stands: away from the long way as soon as the direct one is open, or away from a line that has fallen silent */
+let wayWas, upAt = 0, upN = 0, spareN = 0, spareT = 0, spareL = null;
+async function spare(){
+  if (!line || COOP.state !== 'on' || spareL && COOP.links.has(spareL.cid)) return; let L = null;
+  try { L = spareL = coLink(CO_ROOM + COOP.code, MEET.id + '-s' + spareN++); L.trial = line; L.take(L.pc.createDataChannel('r')); L.take(L.pc.createDataChannel('u', { ordered: false, maxRetransmits: 0 })); await L.pc.setLocalDescription(await L.pc.createOffer()); } catch (e){ if (L) coLost(L); return; }
+  const knock = () => { if (COOP.links.has(L.cid) && !L.answered) meetSend({ type: 'OFFER', dst: CO_ROOM + COOP.code, payload: { type: 'data', connectionId: L.cid, sdp: { type: L.pc.localDescription.type, sdp: L.pc.localDescription.sdp } } }); }; knock(); setTimeout(knock, 2500); setTimeout(() => { if (!L.open) coLost(L); }, 12000);
+}
+function moveOver(was, L){
+  line = L; COOP.picked = L; COOP.longWay = !!L.round; L.last = coNow(); hearT = 0; coSend(L, { k: 'rc', t: 'hi', v: PAD_V, up: 1 }); if (was.round) diary('direct'); wayWas = L.round; status(); goOn();
+  setTimeout(() => { coSend(was, { k: 'rc', t: 'bye' }); setTimeout(() => { COOP.links.delete(was.cid); try { was.pc.close(); } catch (e){} }, 700); }, 900);
 }
 /* until the game has answered */
 function waiting(){ wasMenu = true; $id('menu').classList.remove('hidden'); $id('talk').classList.add('hidden'); $id('bar').classList.add('hidden'); $id('list').innerHTML = '<p id="empty">Waiting for the game\u2026</p>'; }
-function coLost(L){
+function coLost(L, why){
   if (L === line) earOff();
-  if (!COOP.links.has(L.cid)) return; COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){}
-  if (L === line){ line = null; lost = true; hurry = 1; letGo(); COOP.state = ''; status(); clearTimeout(retry); retry = setTimeout(() => connect(wanted), 1200); }
+  if (!COOP.links.has(L.cid)) return; const hush = L === line && (why === 'lost' || why === 'slept'); if (L === ghost) ghost = null; if (hush){ bury(); ghost = L; } else { COOP.links.delete(L.cid); try { L.pc.close(); } catch (e){} }
+  if (L === line){ line = null; lost = true; lostAt = coNow() - (why === 'lost' ? Math.min(12000, coNow() - L.last) : 0); diary(why === 'lost' || why === 'slept' ? why : 'shut'); hurry = 1; COOP.state = ''; status(); clearTimeout(retry); retry = setTimeout(() => connect(wanted), 250); }
 }
 function coHear(L, raw){
-  let m = coRead(raw);
+  let m = coRead(raw); if (L === line){ const n = coNow(); if (hearT && n - hearT > 2500) diary('silent', (n - hearT) / 1000); hearT = n; }
   if (m.k === 'part'){ const q = L.parts[m.id] || (L.parts[m.id] = []); q[m.i] = decodeURIComponent(escape(atob(m.d))); if (q.filter(x => x !== undefined).length < m.n) return; delete L.parts[m.id]; m = coRead(q.join('')); }
-  if (L !== line || m.k !== 'rc') return;
-  if (m.t === 'old'){ lost = false; drop(); COOP.state = ''; $id('play').classList.add('hidden'); $id('join').classList.remove('hidden'); note(WHY.old); return; }
-  if (m.t === 'st') show(m);
+  if (L === ghost && lost) wakeUp(L); if (L !== line || m.k !== 'rc') return;
+  if (m.t === 'old'){ lost = false; bury(); drop(); COOP.state = ''; $id('play').classList.add('hidden'); $id('join').classList.remove('hidden'); note(WHY.old); return; }
+  if (m.t === 'st'){ if (m.fz && coNow() - freezeT > 3000){ freezeT = coNow(); diary('busy', m.fz / 1000); } show(m); }
 }
 const say = (m, fast) => { if (line) coSend(line, Object.assign({ k: 'rc' }, m), fast); };
 setInterval(() => {
   const now = coNow();
-  for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); if (now - L.last > (L.open ? 10000 : 25000)) coLost(L); }
+  for (const L of [...COOP.links.values()]){ if (L.open) coSend(L, { k: 'ping' }); if (now - L.last > (L === ghost ? 60000 : L.open ? 10000 : 25000)) coLost(L, 'lost'); }
+  if (COOP.state === 'calling' && lost && !MEET.up.size && now - COOP.callT > 4500){ connect(wanted, true); return; }      // it called while there was no network: call afresh
+  if (line && !document.hidden){ if (now - line.last > 3500 && now - spareT > 7000){ spareT = now; spare(); } else if (line.round && now > upAt){ upAt = now + [25000, 60000, 180000][Math.min(2, upN++)]; spare(); } } else if (lost) status();
   // a line that was just closing may have answered: before the slow ways are tried, one quick second call
   if (COOP.state === 'calling' && hurry && (lost || auto > 0) && !COOP.picked && now - COOP.callT > 9500){ hurry = 0; connect(wanted, true); return; }
   if (COOP.state === 'calling' && now - COOP.callT > 75000) coopFail(COOP.heard ? 'path' : 'asleep');
@@ -355,10 +402,10 @@ addEventListener('pointerdown', awake, true);
 let checking = 0;
 function back(){
   if (document.hidden) return; awake();
-  if (line){ clearTimeout(checking); const was = line; checking = setTimeout(() => { if (line === was && coNow() - was.last > 1900) coLost(was); }, 2000); }
+  if (line){ clearTimeout(checking); const was = line; checking = setTimeout(() => { if (line === was && coNow() - was.last > 1900) coLost(was, 'slept'); }, 2000); }
   else if (wanted && (lost || auto > 0)) connect(wanted, true);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden){ letGo(); earOff(); return; } back(); });
+document.addEventListener('visibilitychange', () => { hearT = 0; if (document.hidden){ letGo(); earOff(); return; } back(); });
 addEventListener('pageshow', back); addEventListener('online', back);
 
 /* ---------------- the stick and the looking ---------------- */
@@ -431,7 +478,7 @@ function mirror(to, btns, dress){
 let wasMenu = false;
 function show(st){
   state = st; status(); $id('bar').classList.remove('hidden');
-  const menu = !!st.menu; if (menu !== wasMenu){ wasMenu = menu; letGo(); $id('menu').classList.toggle('hidden', !menu); }
+  const menu = !!st.menu; if (menu !== wasMenu){ wasMenu = menu; if (menu && coNow() - pickT > 1500) letGo(); $id('menu').classList.toggle('hidden', !menu); }
   for (const b of $id('keys').children){ const on = !menu && (b.id === 'tPause' || (st.show || []).includes(b.id)); b.classList.toggle('hidden', !on); if (!on) b.classList.remove('down'); }
   $id('tLock').classList.toggle('on', !!st.lock); $id('tCreep').classList.toggle('on', !!st.creep);
   if ($id('tBow').lastChild.tagName === 'I') $id('tBow').lastChild.textContent = st.arrows || 0;
@@ -447,7 +494,7 @@ function show(st){
 
 /* ---------------- the start ---------------- */
 $id('again').addEventListener('click', () => { awake(); connect(wanted, true); });
-$id('other').addEventListener('click', () => { lost = false; auto = 0; clearTimeout(retry); drop(); COOP.state = ''; wanted = ''; $id('play').classList.add('hidden'); $id('join').classList.remove('hidden'); $id('code').value = ''; note('Type the code the computer shows: press Play on the TV there.'); $id('detail').textContent = ''; });
+$id('other').addEventListener('click', () => { bury(); lost = false; auto = 0; clearTimeout(retry); drop(); COOP.state = ''; wanted = ''; $id('play').classList.add('hidden'); $id('join').classList.remove('hidden'); $id('code').value = ''; note('Type the code the computer shows: press Play on the TV there.'); $id('detail').textContent = ''; });
 const field = $id('code');
 field.addEventListener('input', () => { const c = coCode(field.value); field.value = c.length > 3 ? coShow(c) : c; });
 field.addEventListener('keydown', e => { if (e.key === 'Enter'){ field.blur(); auto = 0; connect(field.value, true); } });
