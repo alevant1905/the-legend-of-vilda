@@ -59,8 +59,9 @@ each has the game open and is online.
 How it works: the machines are introduced at several public places at once, using only the code: the PeerJS meeting
 server, and the message exchanges named below, where the introduction is encrypted. After that they talk directly to
 each other (WebRTC). Where a router, phone or computer does not allow that, the messages go the long way
-round, through a free public message exchange (EMQX, HiveMQ or Eclipse). They are encrypted with a key made from the code, so the
-exchange cannot read them. Those exchanges are meant for light use and promise nothing, so it is the second choice. If joining fails, the page
+round, through free public message exchanges (EMQX, HiveMQ and Eclipse), over all of them at once: whichever delivers first counts, so
+one of them may stall or hang up without anybody noticing. The messages are encrypted with a key made from the code, so the
+exchanges cannot read them. They are meant for light use and promise nothing, so it is the second choice. If joining fails, the page
 says why, with a line of details in small print. Nobody types messages, and no photographs or names other
 than Emy, Vilda and Athena are sent. Each creature is run by the machine of the nearest player, so dodging and
 blocking never wait for the network. The code is in the section `TOGETHER`.
@@ -151,7 +152,12 @@ rest. Whenever the game asks something (menus, riddles, the bag, the story), the
 If the phone sleeps, or is used for something else, open the controller again and it finds its way back: the computer
 keeps the same code, remembers the phone for a day even across a reload, and shows the square again when the phone drops
 out. The square is also on the pause screen (**Play on the TV** / **Phone controller**). On the phone, **Try now** calls
-again and **Type a new code** starts over.
+again and **Type a new code** starts over. After a short break the game goes on by itself, with the thumb still on the stick.
+
+**If the controller loses the game now and then:** tap **Connected** in its top left corner. It says whether the line is direct or
+goes the long way round over the internet, and lists the last breaks and what caused them. The direct way is much steadier. On a Mac
+it needs a permission: **System Settings → Privacy & Security → Local Network**, switch on the browser the game runs in, then
+reload the game and the controller. A controller on the long way tries the direct one from time to time and moves over by itself.
 
 Casting adds a short delay between the thumb and the picture, and can look blocky: the woods are hard to squeeze into a
 video. The best picture comes from an **HDMI cable** between the computer and the TV; the phone works the same way.
