@@ -136,7 +136,8 @@ The look is kept in the browser of the device (localStorage) and used again next
 
 ## The mirror
 
-The standing mirror by the first fire is a real one: the woods, the fire, Poochkin and whoever walks by are reflected in it.
+The standing mirrors, by the first fire and in the house, are real ones: the woods, the fire, Poochkin and whoever walks by are
+reflected in them, at every picture quality. Whoever steps in front of one sees herself at once, because the camera moves aside.
 Press **E** (or tap the sign) to look into it, through her own eyes.
 
 - **Turn her** with A and D or by sliding sideways, come closer with W and S; step right back, and she walks
@@ -150,19 +151,40 @@ The code is in the sections `THE LOOKING GLASS` and `LOOKING AT HERSELF`.
 
 ## The house by the fire
 
-Right beside the first fire stands a log house for the three of them. The door opens by itself, and no monster gets in: whoever is
-inside cannot be hurt, the woods outside forget about her, and her hearts come back one by one.
+Right beside the first fire stands a log house with two storeys for the three of them. The doors open by themselves, and no
+monster gets in: whoever is inside cannot be hurt, the woods outside forget about her, and her hearts come back one by one.
 
-- **Three beds**, one for each, with a quilt in her own colour, her letter on the headboard and somebody soft on the pillow. Lie
-  down to sleep until morning, noon, dusk or midnight: all hearts are mended, and there is a dream to tell afterwards. Playing
-  together, everybody can be tucked in at once.
-- **Jumping on the bed** works, too. Press jump again on the way down, and it goes higher and higher.
-- **The fireplace** is a proper fire: rest, cook, toast marshmallows, save. Whoever rested here wakes up here after a fall.
-- **Poochkin** has a basket by the fire, and the weapon rack hangs on the south wall.
-- Inside, the wall and the roof between the picture and her are left out, like in a doll's house. Through her own eyes (C) the
+- **Downstairs**: the fireplace is a proper fire (rest, cook, toast marshmallows, save), with a sofa in front of it. Whoever
+  rested here wakes up here after a fall. The weapon rack hangs on the south wall, and Poochkin has a basket by the hearth.
+- **The kitchen** never runs out of food. The fridge, the stove, the table and the cookie jar fill themselves again a moment after
+  something has been taken. Everything mends all hearts; hot chocolate keeps her warm, pancakes make her fast, pizza makes her
+  strong. *Fill the satchel* packs food for the road. What is collected on the farm adds new dishes for good.
+- **Upstairs**, up the stairs on the right, each of the three has **a room of her own**, with her letter on the door. *Decorate your
+  room* changes the walls, their pattern, the quilt, the rug, the lights, who sits on the pillow, the colour of the furniture, and
+  two pieces out of eight: telescope, easel, fish tank, guitar, doll's house, rocking horse, bookshelf, piano. There is something to
+  do with every one of them. The rooms are remembered on this device, also when a new journey begins, and sisters who play together
+  see each other's rooms.
+- **Beds**: lie down to sleep until morning, noon, dusk or midnight: all hearts are mended, and there is a dream to tell
+  afterwards. Playing together, everybody can be tucked in at once. Jumping on the beds works, too; press jump again on the way
+  down. The fastest way downstairs is the banister.
+- **Mirrors** hang downstairs, on the landing and in every room.
+- Inside, the walls and the roof between the picture and her are left out, like in a doll's house. Through her own eyes (C) the
   house is complete. In winter there is snow on the roof, and the hats come off indoors.
 
-The code is in the section `THE HOUSE BY THE FIRE`.
+The code is in the sections `THE HOUSE BY THE FIRE` and `ROOMS OF THEIR OWN`.
+
+## The little farm
+
+The back door of the kitchen leads to the farm. The three ponies live here now, with a stable that has a stall for each of them,
+and so do a cow with her calf, sheep and a lamb, a goat, a pig with piglets, hens, chicks and a rooster. No monster is let in.
+
+- Scatter corn, and the hens come running; collect the eggs from the nest at the side of the hen house.
+- Milk the cow, pet everybody, and give them carrots from the kitchen.
+- Brush the ponies in the stable.
+- Three vegetable beds: sow carrots, pumpkins, strawberries or sunflowers, water them, and harvest them. They grow while she plays.
+- At night the hens sleep in their house, and the others lie down in the grass.
+
+The code is in the section `THE LITTLE FARM`.
 
 ## The monsters
 
@@ -377,14 +399,14 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 7. Stand around him and make the **light whole**, then keep wandering if you like.
 
 ## For the fun of it
-- **Ponies.** Three graze in a paddock east of Tolla's fire, one for each sister. An apple makes a friend, and then she gets a
+- **Ponies.** Three graze at the little farm beside the house, one for each sister. An apple makes a friend, and then she gets a
   name. She carries her girl at a gallop, leaps rails and rocks, scatters small foes, waits where she is left and comes when
   called. Ponies do not go into the castle or the water.
 - **Swimming.** The pond can be swum in. Five moon pearls lie where the water shines. Clothes stay wet for a while.
 - **Jumping**, also over the shockwaves Balo sends along the ground.
 - **Dancing and the rest.** Sisters see each other dance, turn cartwheels, laugh and sit. Sitting by a lit fire mends hearts
   slowly. Two sisters side by side can **high five**, which does both good.
-- **The maypole**, between Tolla's fire and the paddock, has five games. Nothing bites while one is on:
+- **The maypole**, north of the house by the fire, has five games. Nothing bites while one is on:
 
 | Game | |
 |---|---|
@@ -466,6 +488,7 @@ without one it is only written.
 | Moblins | [Boar growls](https://commons.wikimedia.org/wiki/File:Boar.Grwls%281%29.ogg) by GrWolf1129, CC BY-SA 4.0, shortened and changed in pitch |
 | Owl | [Strix aluco male](https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga) by Vianney Bajart, CC BY-SA 4.0, shortened |
 | Horse, crow, duck, frog, mouse, dog, cricket, sneeze, laughter | Freesound, CC0: Kubuzz, ohmypro, AntumDeluge, JarredGibb, katzlbt, Zabuhailo, toefur, Jace, ipears1, ClaudeDebussy, fattirewhitey, kim.headlee, Reitanna |
+| Cow, sheep, goat, pig, hen, rooster, chicks | Freesound, CC0: JarredGibb, Garuda1982, beskhu, jsbarrett, raremess |
 | Poochkin | Freesound, CC0: fabiopx, esperri, moffet; the panting is made for this game |
 | The audience at the dog show | Freesound, CC0: gladkiy, qubodup |
 
