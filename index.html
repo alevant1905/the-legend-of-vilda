@@ -1171,6 +1171,12 @@ const GRASS=0, TREE=1, WATER=2, PATH=3, ROCK=4, WALL=5, FLOOR=6, DOOR=7, BRIDGE=
 const solidCode = c => c === TREE || c === WATER || c === ROCK || c === WALL || c === DOOR;
 
 let grid, pathMask, clearMask;
+/* ================= THE HOUSE BY THE FIRE =================
+   A log house beside the first fire, for the three of them: a bed for each, a fireplace, and walls that no monster gets through. Inside, the wall
+   and the roof between the lens and her are left out, like in a doll's house. */
+const HAUS9 = { x: 60.5, y: 67.0, w: 3.0, d: 2.5, door: 0, creak: 0, was: false, heal: 0, bed: -1, dream: null, jumps: 0, up: 0.10 }, HBED = [[-1.75, 'emy'], [-0.35, 'vilda'], [1.05, 'athena']], HBED_W = 0.47, HBED_Z = [-2.36, -0.50], HBED_H = 0.52, HDOOR = [-0.12, 1.12], HEARTH = { x: 2.42, z: 0.55 };
+const hausUV = o => [o.x / T - HAUS9.x, o.y / T - HAUS9.y], hausRect = (u, v, m) => Math.abs(u) < HAUS9.w + m && Math.abs(v) < HAUS9.d + m, hausCover = (x, z) => hausRect(x - HAUS9.x, z - HAUS9.y, 0.35), hausIn = o => { const [u, v] = hausUV(o); return hausRect(u, v, -0.05); };
+const hausLevel = () => landAt9(HAUS9.x * T, HAUS9.y * T), hausBedAt = (u, v) => v > HBED_Z[0] && v < HBED_Z[1] ? HBED.findIndex(b => Math.abs(u - b[0]) < HBED_W) : -1;
 const SHOWG = { x: 78, y: 55.2, r: 4.3 };      // the show ring, on the meadow south-east of the pond
 let briar = null, briarOpen = [false, false];      // the ring of thorns, laid over the map while the Vine sleeps
 let gameState = 'title';
@@ -1715,6 +1721,7 @@ function genMap(){
     if (dEdge < 2) continue;                     // the map edge stays closed
     if (h2(x * 17 + 3, y * 23 + 7) < 0.70) grid[i] = GROVE;
   }
+  hausClear();
 }
 function carvePaths(polylines){
   for (const wp of polylines){
@@ -4230,7 +4237,7 @@ function seasonAir(t, cx, cz){
   if (SEAS.flakes > 0.02){
     const n = Math.floor((LITE ? 240 : 760) * SEAS.flakes), W = LITE ? 15 : 19, H = 10, lit = envLit([0.95, 0.98, 1.05]), wd = ENV.wind;
     for (let i = 0; i < n; i++){ const a = AIR9[i * 4], b = AIR9[i * 4 + 1], c = AIR9[i * 4 + 2], d = AIR9[i * 4 + 3], v = 0.85 + 0.75 * d + wd * 0.25, y = ((c * H - t * v) % H + H) % H, sw = 0.35 + 0.4 * d;
-      const x = wrap(a * W + t * wd * (0.7 + 0.5 * d) + Math.sin(t * (0.7 + a) + i) * sw, ex, W), z = wrap(b * W + t * wd * 0.28 + Math.cos(t * (0.6 + b) + i * 2) * sw, ez, W), h = ey - 4.2 + y; if (h < groundAt(x * T, z * T) + 0.02) continue; const q = Math.hypot(x - ex, h - ey, z - ez); if (q < 0.7) continue; fxSprite(x, h, z, 0.011 + 0.010 * d + (q < 2 ? 0 : 0.002 * Math.min(q, 6)), lit, Math.min(1, (q - 0.7) * 1.2) * 0.92, 6); }
+      const x = wrap(a * W + t * wd * (0.7 + 0.5 * d) + Math.sin(t * (0.7 + a) + i) * sw, ex, W), z = wrap(b * W + t * wd * 0.28 + Math.cos(t * (0.6 + b) + i * 2) * sw, ez, W), h = ey - 4.2 + y; if (h < groundAt(x * T, z * T) + 0.02 || hausCover(x, z)) continue; const q = Math.hypot(x - ex, h - ey, z - ez); if (q < 0.7) continue; fxSprite(x, h, z, 0.011 + 0.010 * d + (q < 2 ? 0 : 0.002 * Math.min(q, 6)), lit, Math.min(1, (q - 0.7) * 1.2) * 0.92, 6); }
   }
   const drop = (k, n, cols, sz, v0) => { for (let i = 0; i < n * k; i++){ const a = AIR9[i * 4 + 1], b = AIR9[i * 4 + 2], c = AIR9[i * 4 + 3], d = AIR9[i * 4], H = 8, y = ((c * H - t * v0 * (0.7 + 0.6 * d)) % H + H) % H, x = wrap(a * 24 + t * ENV.wind * 0.8 + Math.sin(t * 1.3 + i) * 0.7, cx, 24), z = wrap(b * 24 + t * ENV.wind * 0.3 + Math.cos(t * 1.1 + i * 2) * 0.7, cz, 24), g = groundAt(x * T, z * T), h = g + y - 0.2; if (h < g + 0.02) continue; const s = sz * (0.7 + 0.6 * d), r = t * (1.6 + d * 2) + i, q = t * (2.3 + a) + i * 3, C = envLit(cols[i % cols.length]); fxQuad(x, h, z, Math.cos(r) * s, Math.sin(q) * s * 0.7, Math.sin(r) * s, -Math.sin(r) * s * 0.7, Math.cos(q) * s * 0.7, Math.cos(r) * s * 0.7, C, 0.96, 7); } };
   if (SEAS.fall > 0.05) drop(SEAS.fall, LITE ? 46 : 120, [[0.62, 0.36, 0.05], [0.60, 0.20, 0.04], [0.42, 0.08, 0.04], [0.50, 0.42, 0.08], [0.34, 0.18, 0.07]], 0.052, 0.55);
@@ -4510,13 +4517,13 @@ function envEffects(t, cx, cz, playing){
       const a = fr1(i), b = fr1(i + 500.3), c = fr1(i + 900.7);
       const y = 11 - ((c * 11 + t * (13 + a * 3)) % 11);
       const x = cx + ((a * 26 + y * sl * 1.0 - cx + 1e4 * 26) % 26) - 13, z = cz + ((b * 26 - cz + 1e4 * 26) % 26) - 13;
-      const wy = camEye[1] - 4 + y;
+      if (hausCover(x, z)) continue; const wy = camEye[1] - 4 + y;
       fxStreak(x, wy, z, sl * 0.26, -0.26, 0, 0.0065, rc, 0.55);
     }
     for (let k = 0; k < 54 * ENV.rain; k++){
       const ph = t * 2.4 + fr1(k + 71) * 10, slot = Math.floor(ph), age = ph - slot;
       const x = cx + (fr1(slot * 3.7 + k) - 0.5) * 17, z = cz + (fr1(slot * 5.1 + k * 1.9) - 0.5) * 17;
-      const gy = gridAt(x * T, z * T) === WATER ? -0.53 : groundAt(x * T, z * T);
+      if (hausCover(x, z)) continue; const gy = gridAt(x * T, z * T) === WATER ? -0.53 : groundAt(x * T, z * T);
       fxRing(x, gy + 0.03, z, 0.02 + age * 0.13, rc, (1 - age) * 0.75);
     }
   }
@@ -4584,7 +4591,7 @@ function sowTile(tx, ty, slot){
       let edge = 9; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++){ if (!p && !q) continue; const ax = tx + p, ay = ty + q; if (ax < 0 || ay < 0 || ax >= MW || ay >= MH || !sealed(grid[ay * MW + ax])) continue; const dx = Math.max(ax - x, 0, x - ax - 1), dz = Math.max(ay - z, 0, z - ay - 1); edge = Math.min(edge, Math.hypot(dx, dz)); }
       const ck = S.shade(x, z), patch = fbm(x * 0.33 + 3.1, z * 0.33 + 8.7), wild = fbm(x * 0.12 + 40.2, z * 0.12 + 11.9);
       let h = 0.09 + 0.30 * clamp((wild - 0.34) * 2.1, 0, 1) * (0.45 + 0.75 * patch) + 0.05 * r3; h *= 1 - 0.62 * ck; h *= clamp(edge * 1.5 + 0.18, 0, 1);
-      const lawn = Math.hypot(x - SHOWG.x, (z - SHOWG.y) / 0.86) < SHOWG.r + 0.12; if (lawn) h = 0.072 + 0.022 * r3; else if (r3 < ck * 0.62 + (patch < 0.36 ? 0.35 : 0) || edge < 0.10 + 0.22 * r2) continue;
+      if (hausRect(x - HAUS9.x, z - HAUS9.y, 0.28) || x < HAUS9.x - HAUS9.w && x > HAUS9.x - HAUS9.w - 0.9 && Math.abs(z - HAUS9.y - 0.5) < 0.75) continue; const lawn = Math.hypot(x - SHOWG.x, (z - SHOWG.y) / 0.86) < SHOWG.r + 0.12; if (lawn) h = 0.072 + 0.022 * r3; else if (r3 < ck * 0.62 + (patch < 0.36 ? 0.35 : 0) || edge < 0.10 + 0.22 * r2) continue;
       if (t === TREE && Math.hypot(x - tx - 0.5, z - ty - 0.5) < 0.40 || t === ROCK && Math.hypot(x - tx - 0.5, z - ty - 0.5) < 0.56) continue;
       if (near.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] * (0.92 + 0.16 * r3))) continue;
       const o = i * 4, u = i * 16 + 12, dry = clamp((fbm(x * 0.21 + 14.1, z * 0.21 + 9.3) - 0.52) * 2.6, 0, 0.75) * (1 - ck);
@@ -4817,7 +4824,7 @@ function tuftCard(arr, x, y, z, size, layer, cell, ang, seed, lean){
 }
 let MEAD_BARE = null;
 function sowMeadow(can, tx, ty, ck, landH){
-  if (!MEAD_BARE){ try { MEAD_BARE = [[SPAWN.x, SPAWN.y, 1.6], [52.8, 65.6, 1.5], [21.3, 32.3, 1.5], [POLE.x, POLE.y, 1.6], [SHOWG.x, SHOWG.y, 5.0], [SHOWG.x + 5.4, SHOWG.y, 2.2], [SHOWG.x - 5.0, SHOWG.y - 1.2, 1.3], [65.8, 48.7, 1.6], [46.6, 66.8, 1.6], [36.2, 55.4, 1.6]]; } catch (e){ MEAD_BARE = [[SPAWN.x, SPAWN.y, 1.6]]; } }
+  if (!MEAD_BARE){ try { MEAD_BARE = [[SPAWN.x, SPAWN.y, 1.6], [52.8, 65.6, 1.5], [21.3, 32.3, 1.5], [POLE.x, POLE.y, 1.6], [SHOWG.x, SHOWG.y, 5.0], [SHOWG.x + 5.4, SHOWG.y, 2.2], [SHOWG.x - 5.0, SHOWG.y - 1.2, 1.3], [65.8, 48.7, 1.6], [46.6, 66.8, 1.6], [36.2, 55.4, 1.6], [56.6, 67.5, 1.2]]; } catch (e){ MEAD_BARE = [[SPAWN.x, SPAWN.y, 1.6]]; } }
   const hard = c => c === PATH || c === FLOOR || c === WATER || c === BRIDGE || c === WALL || c === DOOR, at = (x, y) => x < 0 || y < 0 || x >= MW || y >= MH ? GRASS : grid[y * MW + x], n = LITE ? 2 : 4, wild = fbm(tx * 0.12 + 40.2, ty * 0.12 + 11.9), da = fbm(tx * 0.19 + 5.7, ty * 0.19 + 21.3), bu = fbm(tx * 0.17 + 61.1, ty * 0.17 + 3.9);
   for (let i = 0; i < n; i++){
     const r = k => h2(tx * 13 + i * 7 + k * 3, ty * 17 + i * 11 + k * 5), x = tx + 0.06 + 0.88 * r(1), z = ty + 0.06 + 0.88 * r(2), fx = x - tx, fz = z - ty; if (r(3) < 0.16 + ck * 0.72) continue;
@@ -5239,7 +5246,7 @@ function buildStaticWorld(){
   LAMPS.length = 0;
   heights = new Float32Array((MW + 1) * (MH + 1));
   for (let y = 0; y <= MH; y++) for (let x = 0; x <= MW; x++) heights[y * (MW + 1) + x] = heightCorner(x, y);
-  for (let y = 44; y <= 66; y++) for (let x = 66; x <= 92; x++){ const d = Math.hypot(x - SHOWG.x, (y - SHOWG.y) / 0.9), k = clamp((7.6 - d) / 1.9, 0, 1) * clamp((y - 50.4) / 1.4, 0, 1), i = y * (MW + 1) + x; heights[i] = lerp(heights[i], 0.24, k * k * (3 - 2 * k)); }
+  for (let y = 44; y <= 66; y++) for (let x = 66; x <= 92; x++){ const d = Math.hypot(x - SHOWG.x, (y - SHOWG.y) / 0.9), k = clamp((7.6 - d) / 1.9, 0, 1) * clamp((y - 50.4) / 1.4, 0, 1), i = y * (MW + 1) + x; heights[i] = lerp(heights[i], 0.24, k * k * (3 - 2 * k)); } hausLand();
 
   /* canopy shade map: how much tree cover hangs over each tile, blurred twice so the edge of
      a wood is a soft gradient rather than a tile-shaped patch. Under a closed canopy a real
@@ -5329,7 +5336,7 @@ function buildStaticWorld(){
   const sink = staticSink();
   const waterY = -0.55;
 
-  const HAZEL_AT = [46.6, 66.8], LARK_AT = [36.2, 55.4], tidy = (tx, ty) => Math.hypot(tx + 0.5 - SHOWG.x - 0.5, (ty + 0.5 - SHOWG.y) / 0.88) < SHOWG.r + 1.7 || Math.hypot(tx - 65.3, ty - 48.2) < 1.8 || Math.hypot(tx + 0.5 - HAZEL_AT[0], ty + 0.5 - HAZEL_AT[1]) < 1.5 || Math.hypot(tx + 0.5 - LARK_AT[0], ty + 0.5 - LARK_AT[1]) < 1.5;
+  const HAZEL_AT = [46.6, 66.8], LARK_AT = [36.2, 55.4], tidy = (tx, ty) => hausRect(tx + 0.5 - HAUS9.x, ty + 0.5 - HAUS9.y, 0.9) || Math.hypot(tx + 0.5 - SHOWG.x - 0.5, (ty + 0.5 - SHOWG.y) / 0.88) < SHOWG.r + 1.7 || Math.hypot(tx - 65.3, ty - 48.2) < 1.8 || Math.hypot(tx + 0.5 - HAZEL_AT[0], ty + 0.5 - HAZEL_AT[1]) < 1.5 || Math.hypot(tx + 0.5 - LARK_AT[0], ty + 0.5 - LARK_AT[1]) < 1.5;
   for (let ty = 0; ty < MH; ty++) for (let tx = 0; tx < MW; tx++){
     const t = grid[ty * MW + tx]; LEAF_SP = h2(tx * 3 + 1, ty * 7 + 2) > 0.40 ? 3 : 0; LEAF_PAIR = h2(tx * 5 + 3, ty * 3 + 8) > 0.5 ? 1 : 0;
     if (arr.length > 330000) sink.flush(arr, can);
@@ -7915,7 +7922,9 @@ function pushDynBox(cx, cy, cz, s, colr){
 /* mesh cache: each entry = Float32Array of triangle soup [pos3, col3] per tri (9 floats/vert *3) */
 const MESH = {}, MESHGL = {};
 let DETAIL = 1, BAKE_AS = '';
+const CUTE9 = { go: false, set: new Set(['bat', 'boar', 'boar_leg0', 'boar_leg1', 'boar_leg2', 'boar_leg3', 'crown', 'golem', 'golem_armL', 'golem_armR', 'golem_legL', 'golem_legR', 'moblin', 'moblin_armL', 'moblin_armR', 'moblin_legL', 'moblin_legR', 'octorok', 'wolf', 'wolf_head', 'wolf_tail', 'wolf_legFL', 'wolf_legFR', 'wolf_legBL', 'wolf_legBR']) };
 function bakeMesh(name, fn){
+  if (!CUTE9.go && CUTE9.set.has(name)) return;
   const arr = []; name += BAKE_AS;
   fn(arr);
   MESH[name] = Float32Array.from(arr);
@@ -10229,6 +10238,7 @@ function twoBodies(build, near, far){ DETAIL = near; build(); DETAIL = far; BAKE
 function meshBall(g, m, more){ const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (let i = 0; i < m.length; i += 11) for (let k = 0; k < 3; k++){ const v = m[i + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } g.c = lo.map((v, k) => (v + hi[k]) / 2); g.r = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + more; return g; }
 const BALL9 = { cx: 0, cy: 0, cz: 0, r: 0 };
 /* draw everything that moves, into whichever program is bound (locs carries its uniforms) */
+const DRY9 = { on: false };
 function drawDynamic(locs){
   const shade = locs === dloc;
   gl.uniform1f(locs.uPk, 1);
@@ -10249,11 +10259,13 @@ function drawDynamic(locs){
     gl.uniformMatrix4fv(locs.uModel, false, c.M); if (c.bend) gl.uniform4f(locs.uBend, c.bend[0], c.bend[1], c.bend[2], c.bend[3]); if (c.life) gl.uniform4f(locs.uLife, c.life[0], c.life[1], c.life[2], c.life[3]); if (c.jaw) gl.uniform4f(locs.uJaw, c.jaw[0], c.jaw[1], c.jaw[2], c.jaw[3]);
     if (locs.uFACE && c.tex){ gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, c.tex); gl.uniform2f(locs.uFaceO, c.fo[0], c.fo[1]); if (locs.uHairA && c.ha){ gl.uniform3f(locs.uHairA, c.ha[0], c.ha[1], c.ha[2]); gl.uniform3f(locs.uHairB, c.ha[3], c.ha[4], c.ha[5]); } if (locs.uGaze) gl.uniform2f(locs.uGaze, c.gz ? c.gz[0] : 0, c.gz ? c.gz[1] : 0);
       if (locs.uPatT && c.pt){ const p = c.pt, w = c.name.indexOf('_wave_'), l = c.name.endsWith('_l') ? 1 : -1; gl.uniform4f(locs.uPatT, p[0], p[1], p[2], 0); gl.uniform4f(locs.uPatB, p[4], p[5], p[6], 0); gl.uniform3f(locs.uPatC, p[8], p[9], p[10]); gl.uniform3f(locs.uPatD, p[11], p[12], p[13]); if (locs.uHairT) gl.uniform4f(locs.uHairT, p[14], p[15], p[16], p[17]); gl.uniform2f(locs.uPatA, w > 0 ? 2 : /_(arm|wa)_/.test(c.name) ? 1 : c.name.indexOf('_leg_') > 0 ? 3 : 0, w > 0 ? (c.name[w + 6] === 'f' ? 1 : 0) + (c.name[w + 7] === 'r' ? 0.2 : 0) : -l); } else if (locs.uHairT) gl.uniform4f(locs.uHairT, 0, 0, 0, 0); }
+    if (locs.uSeas && SEAS.snow > 0.02 && !!c.dry !== !!DRY9.on){ DRY9.on = !!c.dry; gl.uniform4f(locs.uSeas, c.dry ? 0 : SEAS.snow, SEAS.fall, SEAS.spr, SEAS.flakes); }
     if (locs.uTint){ const k = c.tex ? 1 : dim, q = c.tint; if (q) gl.uniform3f(locs.uTint, q[0] * k, q[1] * k, q[2] * k); else gl.uniform3f(locs.uTint, k, k, k); }
     if (F && !locs.uFur) F = null;
     if (F){ const d = Math.hypot(M[12] - camEye[0], M[14] - camEye[2]), N = d > (LITE ? 9 : 17) ? 0 : Math.max(2, Math.round((LITE ? 4 : 9) * (QL.fur || 1) * (1 - d / (LITE ? 13 : 24)))); for (let k = N; k >= 0; k--){ gl.uniform3f(locs.uFur, F[0], N ? k / N : 0, F[1]); bindAndDraw(g); } gl.uniform3f(locs.uFur, 0, 0, 0); } else bindAndDraw(g);
     if (c.bend) gl.uniform4f(locs.uBend, 0, 0, 0, 0); if (c.life) gl.uniform4f(locs.uLife, 0, 0, 0, 0); if (c.jaw) gl.uniform4f(locs.uJaw, 0, 0, 0, 0);
   }
+  if (DRY9.on && locs.uSeas){ DRY9.on = false; gl.uniform4f(locs.uSeas, SEAS.snow, SEAS.fall, SEAS.spr, SEAS.flakes); }
   gl.uniformMatrix4fv(locs.uModel, false, IDENT4); if (locs.uDyn) gl.uniform1f(locs.uDyn, 0);
   if (locs.uTint) gl.uniform3f(locs.uTint, 1, 1, 1);
 }
@@ -10537,6 +10549,7 @@ function gridAt(px, py){
   return grid[y * MW + x];
 }
 function boxSolid(px, py, r){
+  if (hausSolid(px, py, r)) return true;
   { const g = gridAt(px, py); if (solidCode(g) && !(g === WATER && SEAS.ice && onIce(px, py))) return true; }
   // trunks stand in the middle of their tile, so she may brush past them; masonry fills its tile, so she may not
   const stone = c => c === WALL || c === DOOR;
@@ -11960,7 +11973,7 @@ function drawHUD(t){
   if (boss && !boss.dead) dot(boss.x / T * 2, boss.y / T * 2, '#ff2a2a', 6);
   if (triforce) dot(triforce.x / T * 2, triforce.y / T * 2, '#ffd84a', 6);
   if (chest && !chest.opened) dot(chest.x / T * 2, chest.y / T * 2, '#ffe27a', 5);
-  { const p = myPony(); if (p && p.tame && !P.ride) dot(p.x / T * 2, p.y / T * 2, '#c8a06a', 4); dot(POLE.x * 2, POLE.y * 2, '#ff9ab0', 4); dot(SHOWG.x * 2, SHOWG.y * 2, '#c79bff', 4); dot(FINN.x * 2, FINN.y * 2, '#ffcf3a', 4); dot(HAZEL.x * 2, HAZEL.y * 2, '#8fe06a', 4); dot(LARK.x * 2, LARK.y * 2, '#b9c6ff', 4); if (booms[0]) dot(52 * 2, 60 * 2, '#ffd24a', 4); } COOP.dots(dot); dot(P.x / T * 2, P.y / T * 2, '#ffffff', 4);
+  { const p = myPony(); if (p && p.tame && !P.ride) dot(p.x / T * 2, p.y / T * 2, '#c8a06a', 4); dot(POLE.x * 2, POLE.y * 2, '#ff9ab0', 4); dot(SHOWG.x * 2, SHOWG.y * 2, '#c79bff', 4); dot(FINN.x * 2, FINN.y * 2, '#ffcf3a', 4); dot(HAZEL.x * 2, HAZEL.y * 2, '#8fe06a', 4); dot(LARK.x * 2, LARK.y * 2, '#b9c6ff', 4); dot(HAUS9.x * 2, HAUS9.y * 2, '#ff8a4a', 6); dot(HAUS9.x * 2, HAUS9.y * 2, '#fff0c8', 3); if (booms[0]) dot(52 * 2, 60 * 2, '#ffd24a', 4); } COOP.dots(dot); dot(P.x / T * 2, P.y / T * 2, '#ffffff', 4);
   // camera direction indicator
   hud.strokeStyle = 'rgba(255,255,255,0.8)'; hud.lineWidth = 1.5;
   hud.beginPath();
@@ -13158,7 +13171,7 @@ function sparks(x, y, h, n, c, dir, pw){
    returns what became of the blow: 'hit' · 'blocked' · 'parried' · 'dodged' · 'none' */
 function damagePlayer(dmg, fromX, fromY, o){
   o = o || {};
-  if (P.dead || gameState !== 'play' || GAME.s || aloft(P) || showCalm()) return 'none';
+  if (P.dead || gameState !== 'play' || GAME.s || aloft(P) || showCalm() || hausIn(P)) return 'none';
   if (P.roll > ROLL_SAFE){
     if (!P.perfect){
       P.perfect = true; slowT = 1.15; P.flurry = 1.7; P.stam = Math.min(P.stamMax, P.stam + 14);
@@ -13471,7 +13484,7 @@ function drawHero(t, fp){
   }
   const PO = rolling || P.dead || act && !(P.z > 0.05) || gameState === 'title' || gameState === 'create' ? null : heroPose(t, vs, who); if (PO){ y = gy + PO.y; pre = mJoint(0, PO.py === undefined ? 0.10 : PO.py, 0, PO.pitch || 0, (PO.roll || 0) + hi * hs * 0.030, PO.yaw || 0); }
   // in the snow she is dressed for it
-  const cold = SEAS.snow > 0.40 || gameState === 'create' && DRESS.tab === 'snow'; if (cold && !WEAR[who] && dressWinter){ WEAR[who] = 1; dressWinter(who); } const wn = m => cold && MESH[m.replace('_', '_s_')] ? m.replace('_', '_s_') : m, skates = cold && iceFoot(P); if (skates) y += 0.026;
+  const cold = SEAS.snow > 0.40 && !hausIn(P) || gameState === 'create' && DRESS.tab === 'snow'; if (cold && !WEAR[who] && dressWinter){ WEAR[who] = 1; dressWinter(who); } const wn = m => cold && MESH[m.replace('_', '_s_')] ? m.replace('_', '_s_') : m, skates = cold && iceFoot(P); if (skates) y += 0.026;
   const px = x + Math.cos(P.faceA) * lunge, pz = z + Math.sin(P.faceA) * lunge;
   const part = (n, pivot, p, r, w, bend) => fp || drawMesh(n, px, y, pz, ry2, vs, tint, { pre, pivot, pitch: p || 0, roll: r || 0, yaw: w || 0, bend });
   /* Her head has a mind of its own: it turns to a foe she has locked on to, to whatever she could pick up or
@@ -13646,7 +13659,7 @@ function fireNear(px, py, r){
   return null;
 }
 function perceive(e, dt, d, a){
-  if (P.dead || GAME.s || STAR.on || BT.on || BELL.on || F9.up || F9.on && F9.walker === sisMe()) { e.aware = 0; e.alert = false; return false; }
+  if (P.dead || hausIn(P) || GAME.s || STAR.on || BT.on || BELL.on || F9.up || F9.on && F9.walker === sisMe()) { e.aware = 0; e.alert = false; return false; }
   const B = BODY[e.kind];
   let range = B.sight * (HANDF.on || sisBusy() ? 0.10 : aloft(P) ? 0.12 : showCalm() ? 0.05 : 1) * (P.sneak ? 0.52 : 1) * lerp(1, P.sneak ? 0.60 : 0.86, e.kind === 'wolf' || e.kind === 'bat' ? 0 : ENV.night) * (1 - 0.30 * ENV.rain) * (P.still > 1 && P.sneak ? 0.7 : 1);
   if (e.alert) range *= 1.55;
@@ -13677,6 +13690,7 @@ function raiseAlarm(e, shout){
 }
 const attackers = () => { let n = 0; for (const e of enemies) if (!e.dead && (e.state === 'wind' || e.state === 'swing' || e.state === 'leap' || e.state === 'dive')) n++; return n; };
 function inCombat(){
+  if (hausIn(P)) return false;
   if (bossActive && boss && !boss.dead && COOP.nearBoss()) return true;
   for (const e of enemies) if (e.alert && !e.dead && !e.beaten && dist2(e.x, e.y, P.x, P.y) < (10 * T) ** 2) return true;
   return false;
@@ -13897,7 +13911,7 @@ function fxFlash(x, y, h){ particles.push({ x, y, vx: 0, vy: 0, life: 0.22, maxL
 
 function updateEnemies(dt){
   for (const e of enemies){
-    if (e.dead){ e.deadT = (e.deadT || 0) + dt; continue; }
+    if (e.dead){ e.deadT = (e.deadT || 0) + dt; foeBye(e, dt); continue; }
     if (coopGhost(e)){ ghostFoe(e, dt); if (!(e.hp > 0) && e.age > 1.2 && !e.dead) e.dead = true; continue; }
     e.t += dt; e.hurtT = Math.max(0, e.hurtT - dt); e.barT = Math.max(0, e.barT - dt); e.bang = Math.max(0, (e.bang || 0) - dt);
     const d = Math.hypot(P.x - e.x, P.y - e.y);
@@ -13926,7 +13940,7 @@ function updateEnemies(dt){
     const dx = P.x - p.x, dy = P.y - p.y, m = p.r + 8, d2 = dx * dx + dy * dy;
     if (d2 < m * m && d2 > 0.01 && P.roll <= 0 && !P.dead){ const d = Math.sqrt(d2), s = (m - d) / d; if (!boxSolid(P.x + dx * s, P.y + dy * s, 9)){ P.x += dx * s; P.y += dy * s; } }
   }
-  enemies = enemies.filter(e => !(e.dead && (e.deadT || 0) >= 1.1) && !e.gone);
+  enemies = enemies.filter(e => !(e.dead && (e.deadT || 0) >= byeLen(e)) && !e.gone);
   if (boss && !boss.dead){ if (coopGhost(boss)) ghostBoss(dt); else updateBoss(dt); }
 }
 
@@ -13996,10 +14010,18 @@ function foeFalls(e){
   dropLoot(e, e.kind === 'chief' ? 9 : e.kind === 'brute' ? 5 : 1 + Math.floor(srand() * 3));
   dropArm(e); if (e.camp) campCheck(e.camp);
 }
+/* beaten is not dead: it sits down with stars round its head, waves a little white flag, and runs home to its mother */
+const BYE9 = { moblin: 2.9, brute: 3.1, chief: 3.1, octorok: 2.7, bat: 2.4 }, byeLen = e => BYE9[e.kind] || 1.1, byeSmall = e => clamp((byeLen(e) - (e.deadT || 0)) / 0.4, 0, 1);
+function foeBye(e, dt){
+  if (!BYE9[e.kind] || dt <= 0) return; const t = e.deadT, was = t - dt; if (was <= 0.02 && t > 0.02 && coNear(e.x, e.y, 15 * T)){ const q = e.kind === 'brute' ? 0.7 : e.kind === 'bat' ? 1.6 : 1; AU.tone(920 * q, 0.42, 'sine', 0.075, 300 * q); AU.tone(300 * q, 0.10, 'triangle', 0.08, 210 * q, AU.ac && AU.ac.currentTime + 0.42); }
+  if (t < 1.05) { e.mvx = e.mvy = 0; return; } if (was < 1.05){ let g = P, b = dist2(P.x, P.y, e.x, e.y); if (COOP.on) for (const m of COOP.mates.values()){ const d = dist2(m.x, m.y, e.x, e.y); if (d < b){ b = d; g = m; } } e.byeA = Math.atan2(e.y - g.y, e.x - g.x) + (Math.random() - 0.5) * 0.6; if (coNear(e.x, e.y, 15 * T)) for (let i = 0; i < 2; i++) AU.tone(1250, 0.07, 'square', 0.022, 1750, AU.ac && AU.ac.currentTime + i * 0.13); }
+  const v = e.kind === 'bat' ? 170 : e.kind === 'brute' ? 120 : 145; let k = 0; while (k++ < 5 && boxSolid(e.x + Math.cos(e.byeA) * 16, e.y + Math.sin(e.byeA) * 16, 7)) e.byeA += 0.7 * (e.side || 1); if (k < 6){ e.x += Math.cos(e.byeA) * v * dt; e.y += Math.sin(e.byeA) * v * dt; } e.dir = wrapA(e.dir + wrapA(e.byeA - e.dir) * damp(9, dt)); e.mvx = Math.cos(e.byeA) * v; e.mvy = Math.sin(e.byeA) * v; e.walk += v * dt * 0.0245; if (e.kind === 'bat') e.fly = Math.min(3.2, (e.fly || 0.2) + dt * 1.8);
+  if (Math.floor(t * 6) !== Math.floor(was * 6) && e.kind !== 'bat') puff(e.x, e.y, col(150, 140, 120), 1); if (t >= byeLen(e) - 0.06 && !e.gone8){ e.gone8 = 1; puff(e.x, e.y, col(220, 214, 200), 6); }
+}
 /* ================= SPOILS =================
    What a monster fought with is really in its hand, flies out of it when it falls, and lies there for whoever wants it. */
 const FOE_ARM = { moblin: 'cudgel', brute: 'maul', chief: 'waraxe', octorok: 'blower', bat: 'batwing' }, SPOIL = ['cudgel', 'cleaver', 'maul', 'waraxe', 'blower', 'batwing'], SPOIL_PRICE = { cudgel: 4, cleaver: 5, maul: 9, waraxe: 12, blower: 3, batwing: 3 }, SPOIL_WHO = { cudgel: 'a moblin', cleaver: 'a moblin', maul: 'a big brute', waraxe: 'the moblin chief', blower: 'an octorok', batwing: 'a bat' };
-let SPOILS = [], BOOMS = []; const RACK = { x: 57.7, y: 63.1, a: -1.05 }, wepOf = id => WEAPONS.find(w => w.id === id), wepNow = () => WEAPONS[equippedWeapon] || WEAPONS[0];
+let SPOILS = [], BOOMS = []; const RACK = { x: 61.45, y: 69.12, a: Math.PI }, wepOf = id => WEAPONS.find(w => w.id === id), wepNow = () => WEAPONS[equippedWeapon] || WEAPONS[0];
 /* half of the moblins carry a cleaver; which ones is the same on every sister's machine */
 const armOf = e => e.kind === 'moblin' && (Math.round((e.hx || 0) * 0.37 + (e.hy || 0) * 0.71) & 1) ? 'cleaver' : FOE_ARM[e.kind];
 const spareN = () => Object.values((tally && tally.spare) || {}).reduce((a, b) => a + b, 0), spoilN = () => SPOIL.filter(id => ownedWeapons.includes(id)).length;
@@ -14055,7 +14077,7 @@ function maulBlow(){ const a = P.faceA, x = P.x + Math.cos(a) * 34, y = P.y + Ma
 function spoilDraw(t){
   const U = 1 / T; for (const s of SPOILS){ if (dist2(s.x, s.y, P.x, P.y) > (34 * T) ** 2) continue; const g = groundAt(s.x, s.y), fly = !s.rest, out = clamp((260 - s.t) / 3, 0, 1); const st = SPOIL_UP[s.id], up = fly || !st ? 0 : Math.min(1, (s.up = (s.up || 0) + 0.12)); drawMesh('w_' + s.id, s.x * U, g + s.h + (fly ? 0 : st ? st * wepScale(s.id) * up : SPOIL_LIE[s.id]) - (1 - out) * 0.5, s.y * U, s.yaw, wepScale(s.id), null, { pitch: fly ? s.tip : st ? 1.12 : -0.2, roll: fly ? 0 : st ? 0.16 : 0 }); if (s.rest){ const k = 0.5 + 0.5 * Math.sin(t * 3 + s.x); fxRing(s.x * U, g + 0.06, s.y * U, 0.52 + 0.08 * k, [1.0, 0.82, 0.40], 0.42 * out); fxStreak(s.x * U, g + 1.5, s.y * U, 0, 1.5, 0, 0.10, [1.0, 0.84, 0.45], 0.16 * out); } }
   for (const b of BOOMS) if (dist2(b.x, b.y, P.x, P.y) < (34 * T) ** 2){ const y = groundAt(b.x, b.y) + b.h; drawMesh('w_batwing', b.x * U, y, b.y * U, b.ph, 1.05, null, { roll: 0.18 }); fxStreak(b.x * U, y, b.y * U, Math.cos(b.ph) * 0.34, 0, -Math.sin(b.ph) * 0.34, 0.05, [0.75, 0.70, 0.9], 0.30); }
-  if (dist2(RACK.x * T, RACK.y * T, P.x, P.y) < (30 * T) ** 2){ const g = groundAt(RACK.x * T, RACK.y * T), c = Math.cos(RACK.a), n = Math.sin(RACK.a), at = (r, f) => [RACK.x + c * r + n * f, RACK.y - n * r + c * f]; drawMesh('rack9', RACK.x, g, RACK.y, RACK.a, 1, null); SPOIL.forEach((id, i) => { if (!ownedWeapons.includes(id) || wepNow().id === id) return; const [x, z] = at((i - 2.5) * 0.36, 0.085); drawMesh('w_' + id, x, g + RACK_H[id], z, RACK.a, wepScale(id) * 0.92, null, { pitch: id === 'batwing' ? -1.45 : 1.48 }); }); if (questDone.spoils) fxGlow(RACK.x, g + 1.72, RACK.y, 0.10, [1.0, 0.86, 0.4], 0.5 + 0.2 * Math.sin(t * 2)); }
+  if (dist2(RACK.x * T, RACK.y * T, P.x, P.y) < (12 * T) ** 2 && !(HAUS9.south && hausIn(P))){ const g = floorAt(RACK.x * T, RACK.y * T), c = Math.cos(RACK.a), n = Math.sin(RACK.a), at = (r, f) => [RACK.x + c * r + n * f, RACK.y - n * r + c * f]; drawMesh('rack9', RACK.x, g, RACK.y, RACK.a, 1, null); SPOIL.forEach((id, i) => { if (!ownedWeapons.includes(id) || wepNow().id === id) return; const [x, z] = at((i - 2.5) * 0.36, 0.085); drawMesh('w_' + id, x, g + RACK_H[id], z, RACK.a, wepScale(id) * 0.92, null, { pitch: id === 'batwing' ? -1.45 : 1.48 }); }); if (questDone.spoils) fxGlow(RACK.x, g + 1.72, RACK.y, 0.10, [1.0, 0.86, 0.4], 0.5 + 0.2 * Math.sin(t * 2)); }
 }
 const SPOIL_LIE = { blower: 0.095, batwing: 0.075 }, SPOIL_UP = { cudgel: 0.60, cleaver: 0.49, maul: 0.60, waraxe: 0.60 },      // how high the grip stands when the head is in the earth
   RACK_H = { cudgel: 1.24, cleaver: 1.24, maul: 1.26, waraxe: 1.26, blower: 1.20, batwing: 1.06 }, wepScale = id => { const w = wepOf(id); return clamp(w.reach / 26, 0.9, 1.5); };
@@ -14192,37 +14214,37 @@ function drawFoes(t){
     const gy = groundAt(e.x, e.y), x = e.x * U, z = e.y * U, ry = Math.PI / 2 - e.dir;
     const spd = Math.hypot(e.mvx || 0, e.mvy || 0), run = Math.min(1, spd / 80), sw = Math.sin(e.walk * 6) * run;
     // death: topple over away from the blow, settle into the earth, then sink — no pop
-    const fall = e.dead ? Math.min(1, e.deadT / 0.42) : 0, roll = fall * fall * 1.5 * (e.rollSide || 1), sink = e.dead ? Math.max(0, e.deadT - 0.5) * 0.9 : 0;
+    const bye = e.dead && BYE9[e.kind] ? e.deadT : -1, sit = bye < 0 ? 0 : bye < 1.05 ? Math.min(1, bye / 0.16) : Math.max(0, 1 - (bye - 1.05) / 0.16), tiny = bye < 0 ? 1 : byeSmall(e), fall = e.dead && bye < 0 ? Math.min(1, e.deadT / 0.42) : 0, roll = fall * fall * 1.5 * (e.rollSide || 1), sink = e.dead && bye < 0 ? Math.max(0, e.deadT - 0.5) * 0.9 : 0;
     // a warm flash on a hit: hot orange reads as flesh taking the blow, pure white reads as a glitch
     const hurt = e.hurtT > 0 ? [1.75, 0.72, 0.55] : null, reel = e.stunT > 0 && !e.dead ? Math.sin(t * 9) * 0.10 : 0;
     const y = gy - sink;
     if (e.kind === 'octorok'){
       const aim = e.state === 'wind' ? Math.min(1, e.t / 0.55) : 0;
-      const sq = (1 + (e.h || 0) * 0.7 + aim * 0.16) * (1 - (e.landT || 0) * 0.12);
-      drawMesh('octorok', x, y + (e.h || 0), z, ry, sq * 1.18, hurt, { roll: roll + reel, pitch: -0.30 * aim });
+      const sq = (1 + (e.h || 0) * 0.7 + aim * 0.16) * (1 - (e.landT || 0) * 0.12) * tiny * (1 - 0.10 * sit), jump = bye > 1.05 ? Math.abs(Math.sin(bye * 11)) * 0.26 : 0;
+      drawMesh('octorok', x, y + (e.h || 0) + jump, z, ry, sq * 1.18, hurt, { roll: roll + reel + sit * Math.sin(t * 7) * 0.12, pitch: -0.30 * aim }); if (bye >= 0 && bye < 1.3) starsOver(x, y + 1.0, z, t, 0.22);
       if (aim) fxGlow(x + Math.cos(e.dir) * 0.62, gy + 0.70, z + Math.sin(e.dir) * 0.62, 0.10 + aim * 0.26, [1.0, 0.5, 0.2], 0.9);
     } else if (e.kind === 'moblin' || e.kind === 'brute' || e.kind === 'chief'){
-      const s = e.kind === 'brute' ? 1.42 : e.kind === 'chief' ? 1.26 : 1.06;
-      const base = e.kind === 'brute' ? [1.55, 0.72, 0.62] : e.kind === 'chief' ? [1.75, 1.35, 0.62] : null;
+      const s = (e.kind === 'brute' ? 1.42 : e.kind === 'chief' ? 1.26 : 1.06) * tiny;
+      const base = e.kind === 'brute' ? [0.70, 0.80, 1.62] : e.kind === 'chief' ? [1.10, 1.06, 0.66] : null;
       const tint = hurt || base, windT = e.kind === 'brute' ? 0.82 : e.kind === 'chief' ? (e.chain ? 0.26 : 0.46) : 0.52;
       let arm = -0.35 + sw * 0.35, bp = 0.10 * run, tw = 0;
       if (e.state === 'wind'){ const k = Math.min(1, e.t / windT); arm = lerp(-0.4, -2.75, 1 - (1 - k) * (1 - k)); bp = -0.26 * k; tw = 0.30 * k; }
       else if (e.state === 'swing'){ const k = Math.min(1, e.t / 0.13); arm = lerp(-2.75, 0.75, k); bp = lerp(-0.26, 0.42, k); tw = lerp(0.30, -0.35, k); }
       else if (e.state === 'rest'){ const k = Math.min(1, e.t / 0.4); arm = lerp(0.75, -0.35, k); bp = lerp(0.42, 0.05, k); }
-      if (e.stunT > 0){ arm = 0.5; bp = -0.18 + reel; }
-      const pre = mJoint(0, 0, 0, bp + (e.hurtT > 0 ? -0.18 : 0), roll + reel + Math.sin(e.walk * 3) * 0.05 * run), yb = y + Math.abs(Math.sin(e.walk * 3)) * 0.04 * run;
+      if (e.stunT > 0){ arm = 0.5; bp = -0.18 + reel; } if (bye >= 0){ arm = lerp(-2.75 + 0.35 * Math.sin(bye * 13), 0.35, sit); bp = sit * (-0.12 + 0.05 * Math.sin(t * 5)); tw = 0; }
+      const pre = mJoint(0, 0, 0, bp + (e.hurtT > 0 ? -0.18 : 0), roll + reel + Math.sin(e.walk * 3) * 0.05 * run), yb = y + Math.abs(Math.sin(e.walk * 3)) * 0.04 * run - sit * 0.27 * s;
       const at = (n, pv, p, r) => drawMesh(n, x, yb, z, ry - tw, s, tint, { pre, pivot: pv, pitch: p || 0, roll: r || 0 });
       at('moblin', [0, 0, 0]);
       const leg = Math.sin(e.walk * 6) * 0.55 * run;
-      at('moblin_legL', [-0.11, 0.44, 0], leg); at('moblin_legR', [0.11, 0.44, 0], -leg);
+      at('moblin_legL', [-0.11, 0.44, 0], lerp(leg, -1.35, sit)); at('moblin_legR', [0.11, 0.44, 0], lerp(-leg, -1.35, sit));
       at('moblin_armL', [-0.22, 0.84, 0.01], leg * 0.7 - 0.1); at('moblin_armR', [0.22, 0.84, 0.01], arm, e.state === 'wind' ? -0.18 : 0);
       if (!e.dead) drawMesh('h_' + armOf(e), x, yb, z, ry - tw, s, hurt, { pre, pivot: [0.22, 0.84, 0.01], pitch: arm, roll: e.state === 'wind' ? -0.18 : 0 });
-      if (e.kind === 'chief') at('crown', [0, 0, 0]);
+      if (e.kind === 'chief') drawMesh('crown', x, yb, z, ry - tw, s, hurt, { pre }); if (e.kind === 'brute') drawMesh('brutecap', x, yb, z, ry - tw, s, hurt, { pre }); if (bye > 1.05) drawMesh('byeflag', x, yb, z, ry - tw, s, null, { pre, pivot: [0.22, 0.84, 0.01], pitch: arm, roll: 0.15 * Math.sin(bye * 13) }); if (bye >= 0 && bye < 1.3) starsOver(x, yb + 1.42 * s, z, t, 0.24 * s);
     } else if (e.kind === 'bat'){
       const f = Math.sin(e.ph * (e.state === 'dive' ? 0.4 : 3.4)) * (e.state === 'dive' ? 0.10 : 0.75) + (e.state === 'dive' ? -0.55 : 0.05);
       const turn = wrapA(e.dir - (e.d0 === undefined ? e.dir : e.d0)); e.d0 = e.dir; e.bk = (e.bk || 0) + (clamp(-turn * 9, -0.6, 0.6) - (e.bk || 0)) * 0.2;
-      const h = e.dead ? Math.max(0.1, (e.fly || 1) * (1 - fall)) : e.h || 1.2, pre = mJoint(0, 0, 0, e.state === 'dive' ? 0.45 : e.state === 'wind' ? -0.5 : 0.05, e.dead ? roll : e.bk);
-      for (const [n, pv, r] of [['bat', [0, 0, 0], 0], ['bat_wingL', [-0.08, 0.03, 0], f], ['bat_wingR', [0.08, 0.03, 0], -f]]) drawMesh(n, x, y + h - Math.cos(e.ph * 3.4) * 0.05, z, ry, 1.25, hurt, { pre, pivot: pv, roll: r });
+      const h = bye >= 0 ? lerp(e.h || 1.1, 0.20, Math.min(1, bye / 0.3)) + (bye > 1.05 ? (e.fly || 0) : (e.fly = 0)) : e.h || 1.2, pre = mJoint(0, 0, 0, e.state === 'dive' ? 0.45 : e.state === 'wind' ? -0.5 : 0.05, e.dead ? roll : e.bk);
+      for (const [n, pv, r] of [['bat', [0, 0, 0], 0], ['bat_wingL', [-0.08, 0.03, 0], f], ['bat_wingR', [0.08, 0.03, 0], -f]]) drawMesh(n, x, y + h - Math.cos(e.ph * 3.4) * 0.05, z, ry, 1.25 * tiny, hurt, { pre, pivot: pv, roll: r }); if (bye >= 0){ if (bye > 1.05) e.ph += 0.10; if (bye < 1.3) starsOver(x, y + h + 0.36, z, t, 0.16); }
     } else if (e.kind === 'wolf'){
       const g = e.walk * 5, amp = 0.75 * Math.min(1, spd / 90), leap = e.state === 'leap', cr = e.state === 'wind' ? Math.min(1, e.t / 0.3) : 0;
       const fade = e.beaten || e.state === 'flee' ? 1 : 1, pre = mJoint(0, 0.5, 0, leap ? -0.28 + e.t * 1.1 : cr * 0.10 + Math.sin(g) * 0.05 * amp, roll + reel);
@@ -14234,7 +14256,7 @@ function drawFoes(t){
       at('wolf_legBL', [-0.12, 0.54, -0.30], B); at('wolf_legBR', [0.12, 0.54, -0.30], leap ? 0.85 : Math.sin(g + 3.1) * amp - cr * 0.4);
       // eyes give the pack away long before its shape does
       const c = Math.cos(e.dir), n = Math.sin(e.dir);
-      for (const s of [-1, 1]) fxGlow(x + c * 0.70 - n * 0.055 * s, yb + 0.86, z + n * 0.70 + c * 0.055 * s, 0.055, [0.95, 0.85, 0.35], 0.35 + 0.65 * ENV.night);
+      for (const s of [-1, 1]) fxGlow(x + c * 0.68 - n * 0.078 * s, yb + 0.995, z + n * 0.68 + c * 0.078 * s, 0.050, [0.62, 0.86, 1.0], 0.26 * ENV.night);
     } else if (e.kind === 'sentinel') drawSentinel(e, t, x, y, z, ry, hurt);
     if (e.stunT > 0.35 && !e.dead) starsOver(x, y + (e.kind === 'sentinel' ? 2.5 : e.kind === 'brute' ? 1.95 : 1.55), z, t, 0.26);
   }
@@ -14243,13 +14265,13 @@ function drawFoes(t){
 function starsOver(x, y, z, t, r){ for (let i = 0; i < 4; i++){ const a = t * 5 + i * 1.571; fxGlow(x + Math.cos(a) * r, y + Math.sin(t * 7 + i) * 0.03, z + Math.sin(a) * r, 0.085, [1.0, 0.86, 0.36], 0.95); } }
 function drawSentinel(e, t, x, y, z, ry, hurt){
   const S = 1.0, rise = e.state === 'sleep' ? 0 : e.state === 'rise' ? sstep(0, 1.7, e.t) : 1, fall = e.dead ? Math.min(1, e.deadT / 0.6) : 0;
-  const sunk = (1 - rise) * 1.42, g = e.walk * 5, run = Math.min(1, Math.hypot(e.mvx || 0, e.mvy || 0) / 40);
+  const sunk = ((1 - rise) + (e.dead ? sm01(e.deadT / 1.0) : 0)) * 1.42, g = e.walk * 5, run = Math.min(1, Math.hypot(e.mvx || 0, e.mvy || 0) / 40);
   let L = Math.sin(g) * 0.3 * run, R = -L, bp = 0.04, spread = 0.12;
   if (e.state === 'wind'){ const k = Math.min(1, e.t / 0.8), q = 1 - (1 - k) * (1 - k); L = R = -2.7 * q; bp = -0.20 * q; }
   else if (e.state === 'stuck'){ const k = Math.min(1, e.t / 0.10), o = clamp((e.t - 1.15) / 0.4, 0, 1); L = R = lerp(lerp(-2.7, -0.55, k), 0, o); bp = lerp(lerp(-0.2, 0.62, k), 0.04, o); }
   else if (e.state === 'spinwind' || e.state === 'spin'){ spread = 1.35 * (e.state === 'spin' ? 1 : Math.min(1, e.t / 0.5)); L = R = 0; }
   if (e.stunT > 0){ bp = 0.30; L = R = 0.2; }
-  const pre = mJoint(0, 0, 0, bp + fall * 1.3, Math.sin(g * 0.5) * 0.05 * run), jx = e.state === 'rise' ? (Math.random() - 0.5) * 0.04 : 0;
+  const pre = mJoint(0, 0, 0, bp + fall * 0.12, Math.sin(g * 0.5) * 0.05 * run), jx = e.state === 'rise' ? (Math.random() - 0.5) * 0.04 : 0;
   const at = (n, pv, p, r) => drawMesh(n, x + jx, y - sunk, z, ry, S, hurt, { pre, pivot: pv, pitch: p || 0, roll: r || 0 });
   at('golem', [0, 0, 0]); at('golem_core', [0, 0, 0]);
   at('golem_legL', [-0.24, 0.72, 0], Math.sin(g) * 0.45 * run - bp); at('golem_legR', [0.24, 0.72, 0], -Math.sin(g) * 0.45 * run - bp);
@@ -14257,7 +14279,7 @@ function drawSentinel(e, t, x, y, z, ry, hurt){
   if (rise > 0.6){
     const c = Math.cos(e.dir), n = Math.sin(e.dir), k = 0.7 + 0.3 * Math.sin(t * 4), hot = e.state === 'wind' || e.stunT > 0 ? 1.6 : 1;
     fxGlow(x - c * 0.52, y + 1.45, z - n * 0.52, 0.75 * hot, [0.35, 1.0, 0.86], 0.42 * k); ptAdd(x - c * 0.8, y + 1.4, z - n * 0.8, 5, 0.25 * hot, 0.95 * hot, 0.80 * hot);
-    fxGlow(x + c * 0.36, y + 2.02, z + n * 0.36, 0.16 * hot, [0.45, 1.0, 0.9], 0.9 * k);
+    fxGlow(x + c * 0.40, y + 1.90 - sunk, z + n * 0.40, 0.22 * hot, [0.45, 1.0, 0.9], 0.30 * k);
   }
 }
 function drawBoss(t){
@@ -14270,15 +14292,14 @@ function drawBoss(t){
   else if (b.state === 'stomp'){ const k = clamp(b.t / 0.55, 0, 1); pitch = b.t < 0.62 ? -0.42 * Math.sin(k * 1.57) : lerp(0.18, 0, clamp((b.t - 0.62) / 0.3, 0, 1)); y += b.t < 0.62 ? 0.30 * Math.sin(k * 1.57) : 0; }
   else if (b.state === 'dazed'){ roll = Math.sin(t * 2.6) * 0.10; pitch = 0.10 + Math.sin(t * 1.7) * 0.05; y -= 0.16; }
   else if (b.state === 'rage' || b.state === 'awaken') pitch = -0.22 * Math.sin(clamp(b.t / 1.2, 0, 1) * Math.PI);
-  const tint = b.hurtT > 0 ? [1.8, 0.9, 0.7] : b.phase2 ? [1.45, 0.74, 0.64] : null, pre = mJoint(0, 0.2, -0.4, pitch, roll);
+  const tint = b.hurtT > 0 ? [1.8, 0.9, 0.7] : b.phase2 ? [1.14, 0.92, 1.12] : null, pre = mJoint(0, 0.2, -0.4, pitch, roll);
   const at = (n, pv, p) => drawMesh(n, x, y, z, ry, BS, tint, { pre, pivot: pv, pitch: p || 0 });
   at('boar', [0, 0, 0]);
   const g = b.walk * 5, paw = b.state === 'telegraph' ? Math.max(0, Math.sin(t * 16)) * 0.7 : 0;
   at('boar_leg0', [-0.44, 0.62, 0.62], Math.sin(g) * amp - paw); at('boar_leg1', [-0.44, 0.62, -0.6], Math.sin(g + 2.6) * amp);
   at('boar_leg2', [0.44, 0.62, 0.62], Math.sin(g + 0.8) * amp); at('boar_leg3', [0.44, 0.62, -0.6], Math.sin(g + 3.3) * amp);
   const cs = Math.cos(b.dir), sn = Math.sin(b.dir), hot = b.phase2 || b.state === 'charge' || b.state === 'telegraph' ? 1 : 0.45, fl = 0.8 + 0.2 * Math.sin(t * 6.5);
-  if (b.state !== 'dazed') for (const sg of [-1, 1]) fxGlow(x + (sg * 0.22 * sn + 1.46 * cs) * BS, y + 0.98 * BS, z + (-sg * 0.22 * cs + 1.46 * sn) * BS, 0.20 + 0.18 * hot, [1.0, 0.42, 0.14], 0.9 * hot * fl);
-  fxGlow(x, y + 1.6, z, 2.2, [1.0, 0.30, 0.10], 0.10 * hot * fl); ptAdd(x, y + 2.2, z, 8, 1.5 * hot * fl, 0.55 * hot * fl, 0.20 * hot * fl);
+  fxGlow(x, y + 1.6, z, 2.2, [0.62, 0.44, 1.0], 0.10 * hot * fl); ptAdd(x, y + 2.2, z, 8, 0.80 * hot * fl, 0.62 * hot * fl, 1.05 * hot * fl);
   if (b.state === 'charge' || b.state === 'telegraph'){ const sx = x + cs * 3.8, sz = z + sn * 3.8; for (const s of [-1, 1]) fxSmoke(sx - sn * 0.2 * s, y + 1.25, sz + cs * 0.2 * s, 0.22 + 0.1 * Math.sin(t * 11 + s), envLit([0.75, 0.73, 0.70]), 0.35, fr1(s)); }
   if (b.state === 'dazed') starsOver(x + cs * 1.6, y + 3.1, z + sn * 1.6, t, 0.75);
   for (const m of b.embers){
@@ -14340,7 +14361,7 @@ function setCamp(id, kinds){
 function setupWorldLoop(){
   const F = (id, name, x, y, lit, room) => { const [a, b] = openSpot(x, y, room); return { id, name, x: a * T, y: b * T, lit, t: srand() * 9 }; };
   fires = [F(0, 'the spawn glade', 52.8, 65.6, true), { id: 1, name: 'the abandoned camp', x: 21.3 * T, y: 32.3 * T, lit: false, t: 0, old: true },
-           F(2, 'the castle road', 47.6, 19.5, false), F(3, 'the pond shore', 64.0, 47.5, false)];
+           F(2, 'the castle road', 47.6, 19.5, false), F(3, 'the pond shore', 64.0, 47.5, false), { id: 4, name: 'the house', x: (HAUS9.x + HEARTH.x) * T, y: (HAUS9.y + HEARTH.z) * T, lit: true, t: 0, hearth: true }];
   lastFire = 0;
   { const [x, y] = openSpot(54.6, 63.4, 1); tolla = { x: x * T, y: y * T, t: 0, face: Math.PI / 2, met: false }; }
   bag = { apple: 0, mushroom: 0, berry: 0, moonbloom: 0 }; meals = []; tally = { kill: {}, cook: {}, art: 0, wolves: 0, sneak: 0 }; questDone = {}; hinted = {}; campsDone = {};
@@ -14414,9 +14435,9 @@ const QUESTS = [
   { id: 'lamps', name: 'The lamplighter\u2019s round', get goal(){ return lampGoal; }, now: () => relit,
     desc: 'Lanterns along the trail have gone out. Wolves have noticed.', prize: 'a heart container', give(){ P.maxhp++; P.hp = P.maxhp; } },
   { id: 'wolves', name: 'Eyes in the dark', goal: 5, now: () => tally.wolves,
-    desc: 'After nightfall a pack hunts between the trees. Stand your ground, or stand by a fire.', prize: '+20 stamina', give(){ P.stamMax += 20; } },
+    desc: 'After nightfall the wolf cubs come out to romp, and they play rough. Stand your ground, or stand by a fire.', prize: '+20 stamina', give(){ P.stamMax += 20; } },
   { id: 'cook', name: 'A forager\u2019s table', goal: 3, now: () => Object.keys(tally.cook).length,
-    desc: 'Cook three different dishes over a campfire. Moonbloom opens only at night.', prize: 'a Moonlit stew', give(){ if (meals.length < MEAL_MAX) meals.push('stew'); } },
+    desc: 'Cook three different dishes over a campfire. Moonbloom opens only at night.', prize: 'a Moonlit stew', give(){ meals.push('stew'); } },
   { id: 'digs', name: 'Buried by someone', goal: 6, now: () => digs.filter(d => d.found).length,
     desc: 'Mounds of glinting earth, tucked off the beaten path.', prize: '30 rupees', give(){ rupees += 30; } },
   { id: 'pony', name: 'Somebody to ride with', goal: 1, now: () => myPony() && myPony().tame ? 1 : 0,
@@ -14469,8 +14490,10 @@ const QUESTS = [
     desc: 'Hazel the forager stands by the trail near the start of the woods. Walk up to any mushroom, look underneath, at the stem and inside, and name it. Twelve real kinds grow here, and five of them can hurt. In real life, never eat a wild mushroom.', prize: '40 rupees', give(){ rupees += 40; } },
   { id: 'song', name: 'The singing stair', goal: 1, now: () => hasBell() ? 1 : 0,
     desc: 'Elder Lark waits in the woods west of the start. Sing her the scale, do re mi fa so la ti do, one true note at a time. There are bells to tap for anyone who would rather not sing.', prize: '20 rupees', give(){ rupees += 20; } },
+  { id: 'home', name: 'A home in the woods', goal: 1, now: () => tally.slept ? 1 : 0,
+    desc: 'A log house stands beside the first fire. No monster can get in, and there is a bed for each of the three. Sleep there once.', prize: '+10 stamina, for good', give(){ P.stamMax += 10; P.hp = P.maxhp; } },
   { id: 'spoils', name: 'Spoils of the monsters', goal: 6, now: () => spoilN(),
-    desc: 'Every monster drops what it fought with. Pick up one of each kind: they all hang on the weapon rack east of the first fire.', prize: '40 rupees', give(){ rupees += 40; } },
+    desc: 'A beaten monster waves a little white flag and runs home, but it leaves its weapon behind. Pick up one of each kind: they all hang on the rack in the house by the first fire.', prize: '40 rupees', give(){ rupees += 40; } },
   { id: 'arts', name: 'Not there when it lands', goal: 6, now: () => tally.art,
     desc: 'Dodge at the last instant, or raise the shield just as the blow falls. Six times.', prize: '+0.5 weapon power', give(){ P.dmgBonus += 0.5; } }
 ];
@@ -14502,9 +14525,9 @@ function sentinelFalls(e){
 function findNear(){
   near = null; if (P.dead || dlgOpen || P.roll > 0) return;
   let bd = 1e9; const C = (x, y, r, label, act) => { const d = Math.hypot(x - P.x, y - P.y); if (d < r && d - r * 0.5 < bd){ bd = d - r * 0.5; near = { x, y, label, act }; } };
-  for (const f of fires) C(f.x, f.y, 50, f.lit ? 'Rest by the fire' : 'Light the fire', () => f.lit ? fireMenu(f) : lightFire(f));
+  for (const f of fires) if (!f.hearth || hausIn(P)) C(f.x, f.y, 50, f.lit ? 'Rest by the fire' : 'Light the fire', () => f.lit ? fireMenu(f) : lightFire(f));
   if (tolla) C(tolla.x, tolla.y, 58, 'Trade with Tolla', shopMenu);
-  if (starNear() || boatNear(C) || sisNear(C)) return; caseNear(C); sagaNear(C); funNear(C); spoilFirst(); if (GAME.s || P.ride || P.swim || P.deck || ZIP.on || HOUSE.climb || FISH.on || SCH.on || showCalm() || SUM.on || SUM.toast || SUM.stone) return;
+  if (starNear() || boatNear(C) || sisNear(C)) return; caseNear(C); sagaNear(C); funNear(C); hausNear(C); spoilFirst(); if (GAME.s || P.ride || P.swim || P.deck || ZIP.on || HOUSE.climb || FISH.on || SCH.on || showCalm() || SUM.on || SUM.toast || SUM.stone) return;
   for (const f of forage) if (!f.gone && !(f.kind === 'moonbloom' && ENV.night < 0.35)) C(f.x, f.y, 34, FOODS[f.kind].verb, () => f.kind === 'mushroom' ? mushLook(f) : pick(f));
   for (const l of LAMPS) if (l.out && !l.lit) C(l.x * T, l.z * T, 46, 'Relight the lantern', () => relight(l));
   if (COOP.on) for (const m of COOP.mates.values()) if (m.dead){ const d = Math.hypot(m.x - P.x, m.y - P.y); if (d < 58) near = { x: m.x, y: m.y, label: 'Help ' + m.name + ' up', act: () => { COOP.tell('up', { to: m.id }); m.dead = false; AU.heart(); P.gladT = 2; spawnRing(m.x, m.y, 14, col(255, 190, 200), 1.8); } }; }
@@ -14571,7 +14594,7 @@ function fireMenu(f){
   if (ENV.tod < 5.5 || ENV.tod > 8) it.push(until('morning', 7)); if (ENV.tod < 11 || ENV.tod > 14) it.push(until('noon', 12)); if (ENV.tod > 7 && ENV.tod < 18.3) it.push(until('dusk', 18.6)); if (ENV.tod < 21 && ENV.tod > 7) it.push(until('midnight', 23.5));
   it.push({ label: 'Toast a marshmallow', sub: 'golden is best', act: () => mallowOn(f) });
   it.push({ label: 'Save the journey', act: () => { saveGame(); dlgClose(); } }, LEAVE);
-  openMenu({ name: 'Campfire at ' + f.name, text: 'It is ' + clock(ENV.tod) + ' on day ' + ENV.dayN + '. The fire ticks and settles.', x: f.x, y: f.y, items: it });
+  openMenu({ name: f.hearth ? 'The fireplace' : 'Campfire at ' + f.name, text: 'It is ' + clock(ENV.tod) + ' on day ' + ENV.dayN + '. The fire ticks and settles.', x: f.x, y: f.y, items: it });
 }
 function rest(f, h, name){
   dlgClose(); fadeT = 2.0; AU.tone(330, 1.6, 'sine', 0.07, 247);
@@ -14676,7 +14699,7 @@ const FOE_HELP = {
   brute: { n: 'the big moblin', s: ['The big one is slow, but its club shakes the ground. Do not stand in front of it.', () => K('When it lifts the club, press X to dodge sideways, and jump (Space) over the ring that rolls out.', 'When it lifts the club, dodge sideways, and jump over the ring that rolls out.'), 'Strike it from the side right after the club has come down. Two strikes, then away again.'] },
   chief: { n: 'the chief', s: ['The chief strikes twice in a row. Wait for the second blow!', 'Step back after the first blow. The second one comes at once.', 'After the second blow he rests for a moment. Now strike!'] },
   bat: { n: 'the bat', s: ['The bat hangs in the air for a moment, squeaks, and then dives.', () => K('Step aside when it squeaks, or just swing (click or Z) as it comes down: one blow is enough.', 'Step aside when it squeaks, or just swing the sword as it comes down: one blow is enough.'), 'Do not run after it. Stand still, face it, and swing when it dives.'] },
-  wolf: { n: 'the wolves', s: ['Wolves are afraid of fire. Run to a burning campfire, and they do not dare to come closer.', 'A wolf crouches before it leaps. Dodge sideways at that moment, then strike.', 'In the morning they go home. You can sit by a fire until it is light.'] },
+  wolf: { n: 'the wolves', s: ['The cubs are afraid of fire. Run to a burning campfire, and they do not dare to come closer.', 'A wolf crouches before it leaps. Dodge sideways at that moment, then strike.', 'In the morning they go home. You can sit by a fire until it is light.'] },
   sentinel: { n: 'the stone sentinel', s: ['Its front is solid stone, and blades bounce off. But something glows between its shoulders!', 'When it slams both fists down, they get stuck in the ground. Jump over the ring and run round behind it.', 'Stand in front of it, step back when it lifts its arms, then run behind it and strike the glowing back. If it starts to turn, get away!'] }
 };
 function bossHelp(){
@@ -14721,7 +14744,8 @@ const QHELP = {
   zip: { s: ['There is a tree house in the great oak east of the pond.', () => K('Climb up, take the rope, and press Space to let go above the floating planks.', 'Climb up, take the rope, and jump off above the floating planks.'), 'The ladder is here.'], p: () => pt(LADDER.x, LADDER.y0) },
   fish: { s: ['Old Finn sits at the west end of the pond. He gives you bait and tasks.', () => K('Aim at a fish you can see. When the float goes right under, press E, quick!', 'Aim at a fish you can see. When the float goes right under, tap, quick!'), 'Finn is here.'], p: () => pt(FINN.x, FINN.y) },
   mush: { s: ['Hazel stands by the path near the start. She has a field guide.', 'Walk up to a mushroom and look at it closely: cap, underneath, stem, inside. Then compare with the guide.', 'Hazel is here.'], p: () => pt(HAZEL.x, HAZEL.y) },
-  spoils: { s: ['When a monster falls, it drops its weapon. Pick it up!', () => K('Walk up to the weapon on the ground and press E. The key 7 changes between the ones you have.', 'Walk up to the weapon on the ground and tap the sign. The arrows button changes weapon.'), () => { const id = SPOIL.find(q => !ownedWeapons.includes(q)); return id ? 'Still missing: the ' + wepOf(id).name + '. It belongs to ' + SPOIL_WHO[id] + '.' : 'You have them all! They hang on the rack.'; }], p: () => { const id = SPOIL.find(q => !ownedWeapons.includes(q)), lie = nearestPt(SPOILS.filter(s => s.rest && !ownedWeapons.includes(s.id))); if (lie) return pt(lie.x / T, lie.y / T); const e = nearestPt(enemies.filter(q => !q.dead && armOf(q) === id)); return e ? pt(e.x / T, e.y / T) : pt(RACK.x, RACK.y + 1.2); } },
+  home: { s: ['There is a log house right beside the first campfire.', 'The door opens by itself. No monster can follow you in.', 'Go to one of the three beds, and lie down.'], p: () => hausIn(P) ? pt(HAUS9.x + HBED[HERO_IDS.indexOf(LOOK.hero)][0], HAUS9.y - 0.35) : pt(HAUS9.x - HAUS9.w - 0.7, HAUS9.y + 0.5) },
+  spoils: { s: ['When a monster falls, it drops its weapon. Pick it up!', () => K('Walk up to the weapon on the ground and press E. The key 7 changes between the ones you have.', 'Walk up to the weapon on the ground and tap the sign. The arrows button changes weapon.'), () => { const id = SPOIL.find(q => !ownedWeapons.includes(q)); return id ? 'Still missing: the ' + wepOf(id).name + '. It belongs to ' + SPOIL_WHO[id] + '.' : 'You have them all! They hang on the rack.'; }], p: () => { const id = SPOIL.find(q => !ownedWeapons.includes(q)), lie = nearestPt(SPOILS.filter(s => s.rest && !ownedWeapons.includes(s.id))); if (lie) return pt(lie.x / T, lie.y / T); const e = nearestPt(enemies.filter(q => !q.dead && armOf(q) === id)); return e ? pt(e.x / T, e.y / T) : pt(RACK.x - 0.4, RACK.y - 1.0); } },
   song: { s: ['Elder Lark waits in the woods west of the start.', 'Sing slowly: do, re, mi, fa, so, la, ti, do. Hold every note for a moment. Or tap the bells instead.', 'She is here.'], p: () => pt(LARK.x, LARK.y) },
   arts: { s: ['Dodge at the very last moment, or raise the shield just as the blow lands.', 'A star of light flashes on the weapon just before the blow. That is the moment!', 'Practise with a single moblin. Its blow comes half a second after it lifts its arm.'], p: () => null }
 };
@@ -14729,7 +14753,7 @@ const says = v => typeof v === 'function' ? v() : v;
 /* ---- other things she may be busy with ---- */
 function busyHelp(){
   const m = (id, ...s) => ({ id, kind: 'busy', s, p: null });
-  if (GLASS.on) return m('glass', K('A and D turn her, W and S go closer and back.', 'Slide sideways to turn her, up and down to go closer.'), 'Breathe on the glass, and then draw in the mist.', 'When your sisters look into it too, you all stand side by side.');
+  if (GLASS.on) return m('glass', K('A and D turn her, W and S go closer and back. Right back, and she walks away.', 'Slide sideways to turn her, up and down to go closer.'), 'Breathe on the glass, and then draw in the mist.', 'When your sisters look into it too, you all stand side by side.');
   if (GAME.s) return GAME.k === 'race' ? { id: 'race', kind: 'busy', s: ['Run through the shining rings, one after another.', K('Hold Shift the whole way. The golden pointer shows the next ring.', 'Push the stick far out the whole way. The golden pointer shows the next ring.'), 'Look for the next ring already while you run through this one.'], p: null } : GAME.k === 'hide' ? m('hide', 'Hide and seek! Look behind trees, bushes and big stones.', 'Walk all the way round the big trees. Listen: whoever hides sometimes giggles.', 'Start near the maypole and walk in bigger and bigger circles.') : GAME.k === 'fly' ? m('fly', 'Catch as many as you can before the time is up.', 'Go for the ones that are close together.', 'Just run into them. Jump for the ones that fly high.') : m('game', 'Look at the line at the top: it says what to do.', 'Keep moving, and turn round often.', 'Try again as often as you like. Nothing can go wrong.');
   if (SING.on) return SING.mode === 'sing' ? m('sing', 'Sing along with the ladder: do, re, mi, fa, so, la, ti, do.', 'Hold every note for a second. The dot shows how high you are singing.', 'Too hard? Stop singing, and tap the bells instead.') : m('bells', 'Tap the bells from the lowest to the highest.', 'Start with the biggest bell on the left.', 'One after another, without leaving any out.');
   if (BELL.on) return m('choir', 'Ring your bell when its light reaches the ring.', K('E or the space bar rings.', 'The button rings.') + ' Hum the tune while you play.', 'Too fast? Listen to the first notes, then join in.');
@@ -14824,7 +14848,7 @@ function helpTick(dt){
   if (P.dead || dlgOpen || invOpen || taleOpen || shotMode || SNAP.on || capNow) return; HLP.sceneT -= dt; if (HLP.sceneT <= 0){ HLP.sceneT = 0.4; const h = helpNow(); if (h && h.id !== HLP.id) helpTurn(h); HLP.now = h; if (HLP.way && h && h.p && h.kind !== 'fight' && h.id === HLP.id) HLP.way.p = h.p; if (HLP.quest && questDone[HLP.quest]){ HLP.quest = ''; HLP.way = null; } }
   const h = HLP.now; if (!h || helpMode === 'ask') return; const slow = helpMode === 'some' ? 2.6 : 1, food = meals.length + (bag.apple || 0) + (bag.berry || 0), said = n => HLP.said[h.id + n] || 0; HLP.still += dt; HLP.lowT -= dt; HLP.lostT -= dt;
   // hearts first
-  if (P.hp <= Math.max(1, P.maxhp * 0.34) && HLP.lowT <= 0 && !GAME.s && !HLP.card){ HLP.lowT = 55 * slow; tellCard(food ? 'Your hearts are low! ' + K('Press G to eat something.', 'Tap the food button to eat something.') : 'Your hearts are low! Sit down by a burning campfire, or pat Poochkin: he makes you one heart better.', 'low'); return; }
+  if (P.hp <= Math.max(1, P.maxhp * 0.34) && HLP.lowT <= 0 && !GAME.s && !HLP.card){ HLP.lowT = 55 * slow; tellCard(food ? 'Your hearts are low! ' + K('Press G to eat something.', 'Tap the food button to eat something.') : 'Your hearts are low! Sit down by a burning campfire, or go into the house by the first fire: nobody can hurt you there.', 'low'); return; }
   if (HLP.card || HLP.gap < 3 || hintNow) return;
   if (h.kind === 'fight'){
     const k = h.id.startsWith('foe:') ? h.id.slice(4) : 'boss', got = (HLP.hits[k] || 0) - ((HLP.hit0 && HLP.hit0[k]) || 0); if (h.id === 'boss:now'){ if (HLP.still < 0.6){ helpSay(h, 1); HLP.card.life = 3; } return; }
@@ -14889,7 +14913,7 @@ function runHints(dt){
   if (e && !e.alert && e.aware < 0.5) hint('sneak', K('It has not noticed her. Press V to creep:', 'It has not noticed her. The eye button on the left creeps:') + ' a strike from hiding hits far harder.');
   if (tally.art === 0 && P.hp < P.maxhp - 1.5) hint('art', 'Dodge at the very last instant and time itself slows. Raise the shield just as a blow lands to parry it.');
   if (P.hp < P.maxhp * 0.6 && (bag.apple || bag.berry || meals.length)) hint('eat', K('Press G to eat something from the satchel.', 'The bowl button eats something from the satchel.'));
-  if (ENV.night > 0.25) hint('night', 'Night is coming on. Wolves hunt in the dark, but they will not cross into firelight.');
+  if (ENV.night > 0.25) hint('night', 'Night is coming on. The wolf cubs romp in the dark, and they play rough, but they will not cross into firelight.');
   if (near) hint('near', K('Press E to use what is in front of her.', 'Tap the sign at the bottom to use what is in front of her.'));
   if (P.hasBow) hint('bow', K('Hold R to draw the bow, let go to loose.', 'Hold the bow button to draw, drag to aim, let go to loose.') + ' Arrows that miss can be picked up again.');
   if (fires.some(f => dist2(f.x, f.y, P.x, P.y) < (4 * T) ** 2)) hint('fire', 'Campfires are safe places: rest, cook, and pass the hours until day or night.');
@@ -14906,7 +14930,7 @@ function howlPack(){
     if (x < 2 * T || y < 2 * T || x > (MW - 2) * T || y > (MH - 2) * T || solidCode(gridAt(x, y)) || gridAt(x, y) === FLOOR || fireNear(x, y, 7)) continue;
     const w = makeFoe('wolf', x, y); w.aware = 1; w.alert = true; w.cd = 1.5 + got * 0.8; enemies.push(w); got++;
   }
-  if (got){ howl(1); hint('wolf', 'A pack has her scent! Watch for the crouch before the leap, or get to a fire.'); }
+  if (got){ howl(1); hint('wolf', 'The wolf cubs have found her, and they want to romp! Watch for the crouch before the leap, or get to a fire.'); }
   return got;
 }
 function updateWorldLoop(dt){
@@ -14919,7 +14943,7 @@ function updateWorldLoop(dt){
     const inYard = P.x > (ARENA.x0 - 1) * T && P.x < (ARENA.x1 + 2) * T && P.y > (ARENA.y0 - 1) * T && P.y < (ARENA.y1 + 2) * T;
     if (!enemies.some(e => e.kind === 'wolf') && !fires.some(f => f.lit && dist2(f.x, f.y, P.x, P.y) < (9 * T) ** 2) && !inCombat() && !inYard){ wolfNext -= dt; if (wolfNext <= 0) wolfNext = howlPack() ? 85 + srand() * 50 : 6; }
   }
-  for (const f of fires){ f.t += dt; if (f.lit && srand() < dt * 5 && dist2(f.x, f.y, P.x, P.y) < (18 * T) ** 2) particles.push({ x: f.x + (srand() - 0.5) * 9, y: f.y + (srand() - 0.5) * 9, vx: (srand() - 0.5) * 9 + ENV.wind * 6, vy: (srand() - 0.5) * 9, vz: 0.8 + srand() * 0.7, life: 0.9 + srand() * 0.7, maxLife: 1.6, color: col(255, 150, 60), size: 0.018 + srand() * 0.012, h: 0.35 }); }
+  for (const f of fires){ f.t += dt; if (f.lit && !f.hearth && srand() < dt * 5 && dist2(f.x, f.y, P.x, P.y) < (18 * T) ** 2) particles.push({ x: f.x + (srand() - 0.5) * 9, y: f.y + (srand() - 0.5) * 9, vx: (srand() - 0.5) * 9 + ENV.wind * 6, vy: (srand() - 0.5) * 9, vz: 0.8 + srand() * 0.7, life: 0.9 + srand() * 0.7, maxLife: 1.6, color: col(255, 150, 60), size: 0.018 + srand() * 0.012, h: 0.35 }); }
   if (tolla){ const d = Math.hypot(P.x - tolla.x, P.y - tolla.y); tolla.t += dt; const want = d < 6 * T ? Math.atan2(P.y - tolla.y, P.x - tolla.x) : Math.PI / 2 + Math.sin(tolla.t * 0.2) * 0.5; tolla.face = wrapA(tolla.face + wrapA(want - tolla.face) * damp(3, dt)); }
   // warmth: a quiet fire slowly mends what the day has broken
   const f = fires.find(q => q.lit && dist2(q.x, q.y, P.x, P.y) < (2.6 * T) ** 2);
@@ -14992,7 +15016,7 @@ function continueGame(){
 function riseAgain(){
   if (P.ride) dismount(true); P.z = P.vz = 0; P.floor = undefined; const f = fires[lastFire] && fires[lastFire].lit ? fires[lastFire] : fires[0], lost = Math.min(rupees, Math.ceil(rupees * 0.2));
   rupees -= lost; P.dead = false; P.hp = P.maxhp; P.inv = 2; P.vx = P.vy = P.kx = P.ky = 0; P.roll = P.atkT = P.spin = 0; P.stam = P.stamMax; P.lock = null; flashT = 0;
-  const [x, y] = openSpot(f.x / T, f.y / T + 1.4, 0); P.x = x * T; P.y = y * T; P.faceA = -Math.PI / 2; cam.yaw = P.faceA; camS.ready = false;
+  const [x, y] = f.hearth ? [HAUS9.x + 0.9, HAUS9.y + 0.6] : openSpot(f.x / T, f.y / T + 1.4, 0); P.x = x * T; P.y = y * T; P.faceA = -Math.PI / 2; cam.yaw = P.faceA; camS.ready = false;
   if (!COOP.on){
   if (bossActive){ bossActive = false; boss = null; grid[ARENA.doorY * MW + ARENA.doorX] = FLOOR; }
   bolts = []; waves = []; arrows = []; enemies = enemies.filter(e => !e.dead && e.kind !== 'wolf' && !(Math.floor(e.x / T) >= ARENA.x0 && e.x / T <= ARENA.x1 && e.y / T <= ARENA.y1));
@@ -15005,7 +15029,7 @@ function riseAgain(){
 function drawWorldLoop(t){
   const U = 1 / T, nearBy = (x, y, r) => dist2(x, y, P.x, P.y) < (r * T) ** 2;
   for (const f of fires){
-    if (!nearBy(f.x, f.y, 44)) continue; const x = f.x * U, z = f.y * U, gy = groundAt(f.x, f.y);
+    if (f.hearth || !nearBy(f.x, f.y, 44)) continue; const x = f.x * U, z = f.y * U, gy = groundAt(f.x, f.y);
     if (!f.old) drawMesh('campfire', x, gy, z, f.id * 1.7, 1.15, null);
     if (f.lit){ fire(x, gy + 0.10, z, 0.34, t, f.id + 3); fxGlow(x, gy + 0.45, z, 1.5, [1.0, 0.50, 0.17], 0.30 + 0.05 * Math.sin(t * 9)); ptAdd(x, gy + 0.85, z, 9.5, 2.5 + 0.3 * Math.sin(t * 7.7 + f.id), 1.25 + 0.15 * Math.sin(t * 9.1), 0.44); }
     else if (near && near.x === f.x) fxGlow(x, gy + 0.2, z, 0.25, [1.0, 0.7, 0.3], 0.4);
@@ -15052,7 +15076,7 @@ const Amb = {
     if (!AU.ac) return; this.start(); if (!this.on || AU.muted) return;
     const t = AU.ac.currentTime, live = gameState === 'play' ? 1 : 0.35, set = (l, v, f) => { l.g.gain.setTargetAtTime(v, t, 0.5); if (f) l.fl.frequency.setTargetAtTime(f, t, 0.7); };
     const gust = 0.6 + 0.4 * Math.sin(gameTime * 0.31) * Math.sin(gameTime * 0.127 + 1);
-    set(this.wind, (0.05 + 0.24 * ENV.wind * gust) * live, 260 + 340 * ENV.wind * gust); set(this.rain, 0.55 * ENV.rain * live); set(this.drum, 0.30 * ENV.rain * live);
+    const ind9 = hausIn(P) ? 0.32 : 1; set(this.wind, (0.05 + 0.24 * ENV.wind * gust) * live * ind9, 260 + 340 * ENV.wind * gust); set(this.rain, 0.55 * ENV.rain * live * ind9 * ind9); set(this.drum, 0.30 * ENV.rain * live);
     let near = 99; for (const f of fires) if (f.lit) near = Math.min(near, Math.hypot(f.x - P.x, f.y - P.y) / T);
     set(this.fire, near < 9 ? 0.16 * (1 - near / 9) * live : 0);
     this.wq = (this.wq || 0) - dt; if (this.wq <= 0){ this.wq = 0.4; let d = 99; const px = P.x / T, py = P.y / T, cx = Math.floor(px), cy = Math.floor(py); for (let y = Math.max(0, cy - 8); y <= Math.min(MH - 1, cy + 8); y++) for (let x = Math.max(0, cx - 8); x <= Math.min(MW - 1, cx + 8); x++) if (grid[y * MW + x] === WATER) d = Math.min(d, Math.hypot(x + 0.5 - px, y + 0.5 - py)); this.wd = d; }
@@ -15069,7 +15093,7 @@ const Amb = {
   }
 };
 function footstep(g, v){
-  if (!AU.ac || AU.muted) return; const r = Math.random(); if (SEAS.snow > 0.5 && g !== WATER){ crunch(v); return; }
+  if (!AU.ac || AU.muted) return; if (hausIn(P)){ AU.tone(96 + Math.random() * 26, 0.055, 'square', 0.035 * (v || 1), 70); AU.noise(0.03, 0.05 * (v || 1), 620); return; } const r = Math.random(); if (SEAS.snow > 0.5 && g !== WATER){ crunch(v); return; }
   if (ENV.wet > 0.5 && g !== BRIDGE) AU.noise(0.09, 0.055 * v, 900 + r * 500);
   if (g === BRIDGE){ AU.tone(120 + r * 30, 0.07, 'triangle', 0.10 * v, 80); AU.noise(0.04, 0.05 * v, 420); }
   else if (g === FLOOR) AU.noise(0.045, 0.085 * v, 1700 + r * 600);
@@ -17118,12 +17142,13 @@ const onIce = (x, y) => SEAS.ice && gridAt(x, y) === WATER && !inHole(x / T, y /
 const inPond = (x, y) => gridAt(x, y) === WATER && !(SEAS.ice && !inHole(x / T, y / T));
 /* she may walk into the water; everything else that stops her still does */
 const heroSolid = (x, y, r) => P.deck ? !inOak(x, y) : inPond(x, y) ? false : boxSolid(x, y, r) || railStops(x, y, P.x, P.y, P.z) || ballStops(x, y) || runStops(x, y) || SEAS.ice && !(P.z > 0.30) && gridAt(x, y) === BRIDGE && onIce(P.x, P.y);
-const floorAt = (x, y) => inPond(x, y) ? WATERLINE - 0.04 : groundAt(x, y);
+const floorAt = (x, y) => inPond(x, y) ? WATERLINE - 0.04 : groundAt(x, y) + hausFloor(x, y);
 const handsBusy = () => SNAP.on || P.ride || P.swim || GAME.s === 'ready' || GAME.blind > 0;
 
 /* ---------------- jumping ---------------- */
 function hop(){
   if (SHOW.on && atShow(P)){ if (SHOW.st === 'jump') jumpCall(); return; } if (SUM.on){ swingOff(true); return; } if (ZIP.on){ zipOff(true); return; } if (SUM.fly || P.deck || HOUSE.climb || FISH.on || SLD.on || BT.on) return; if (STAR.on){ starsOff(); return; } if (BELL.on){ bellPress(); return; } if (F9.up){ lookDown(); return; } if (MYLOG.i >= 0 || P.arm9 === 'mir') return;
+  if ((P.z || 0) > 0.03) P.bedAsk = gameTime;
   if (P.dead || dlgOpen || P.roll > 0 || P.spin > 0 || (P.z || 0) > 0.03 || P.vz || P.swim || GAME.s === 'ready' || GAME.blind > 0) return;
   if (P.ride){ const p = myPony(); P.vz = p.sp > 120 ? 4.5 : 3.4; AU.noise(0.12, 0.14, 420); hoof(gridAt(P.x, P.y), 1); return; }
   P.vz = P.vz0 = questDone && questDone.boing ? 4.7 : 3.75; P.emo = ''; P.sneak = false; AU.noise(0.09, 0.07, 900); AU.tone(330, 0.12, 'sine', 0.045, 520);
@@ -17138,7 +17163,7 @@ function airTick(dt){
   void up;
 }
 function land(v){
-  if (P.boing) boingOver();
+  if (P.boing) boingOver(); if (bedBounce(v)) return;
   if (inPond(P.x, P.y)){ bigSplash(P.x, P.y, clamp(v / 4, 0.4, 1.3)); return; } const g = gridAt(P.x, P.y); if (v < 1.2) return;
   if (P.ride){ hoof(g, 1.4); hoof(g, 1.2); AU.noise(0.12, 0.20, 260); puff(P.x, P.y, col(140, 130, 100), 5); cam.shake = Math.max(cam.shake || 0, 0.14); } else { footstep(g, 1.2); makeNoise(120, 0.25); if (ENV.wet > 0.45 && SEAS.snow < 0.3 && (g === GRASS || g === PATH)){ const k = clamp(v / 4, 0.4, 1); splash(P.x, P.y, 16); splash(P.x + 5, P.y - 4, 10); AU.noise(0.20, 0.22 * k, 1500); AU.noise(0.32, 0.10 * k, 3800, AU.ac && AU.ac.currentTime + 0.03); P.gladT = Math.max(P.gladT || 0, 1.2); if (tally) tally.puddle = (tally.puddle || 0) + 1; if (tally.puddle === 1) toast('Splash! Puddles are for jumping in.'); if (COOP.on) for (const m of COOP.mates.values()) if (Math.hypot(m.x - P.x, m.y - P.y) < 1.8 * T && Math.random() < 0.5) coSay(m.name + ' is soaked!'); } else puff(P.x, P.y, col(140, 132, 104), 2); }
 }
@@ -17232,7 +17257,7 @@ glassEl.addEventListener('pointermove', e => { const D = GLASS.down; if (!D || D
 for (const n of ['pointerup', 'pointercancel']) glassEl.addEventListener(n, e => { const D = GLASS.down; if (!D || D.id !== e.pointerId) return; if (D.ink && D.s && GLASS.runs.length < 7 && Math.random() < 0.75) GLASS.runs.push({ x: D.s[0] + (Math.random() - 0.5) * 5, y: D.s[1], v: 5 + Math.random() * 9, t: 0, w: 3 + Math.random() * 2.2 }); GLASS.down = null; });
 glassEl.addEventListener('wheel', e => { if (GLASS.on) GLASS.d = clamp(GLASS.d + Math.sign(e.deltaY) * 0.07, 0.72, 1.70); }, { passive: true });
 /* the keys or the stick, while she stands there */
-function glassStick(ix, iy, dt){ if (ix){ GLASS.turn = GLASS.want = wrapA(GLASS.turn - ix * 2.4 * dt); } if (iy) GLASS.d = clamp(GLASS.d + iy * 0.75 * dt, 0.72, 1.70); }
+function glassStick(ix, iy, dt){ if (ix){ GLASS.turn = GLASS.want = wrapA(GLASS.turn - ix * 2.4 * dt); } GLASS.leave = iy > 0.5 && GLASS.d >= 1.69 ? (GLASS.leave || 0) + dt : 0; if (iy) GLASS.d = clamp(GLASS.d + iy * 0.75 * dt, 0.72, 1.70); if (GLASS.leave > 0.35){ GLASS.leave = 0; glassOff(); } }   // all the way back, and still further: she walks away
 function glassTick(dt){
   if (GLASS.mist > 0 || GLASS.puff){
     if (GLASS.puff){ if (GLASS.down && GLASS.down.ink && GLASS.puff.t > 0.45) GLASS.puff.t = 9; const q = GLASS.puff, g = glassCanvas(), was = q.t; q.t += dt; const k = Math.min(1, q.t / 0.8), r = q.r * (0.35 + 0.65 * k), al = 0.30 * Math.min(1, (q.t - was) / 0.05); if (al > 0.01){ g.globalCompositeOperation = 'lighter'; const G = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); G.addColorStop(0, 'rgba(255,255,255,' + al.toFixed(3) + ')'); G.addColorStop(0.6, 'rgba(255,255,255,' + (al * 0.7).toFixed(3) + ')'); G.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = G; g.save(); g.translate(q.x, q.y); g.scale(1, 0.98); g.translate(-q.x, -q.y); g.fillRect(0, 0, GCW, GCH); g.restore(); g.globalCompositeOperation = 'source-over'; GLASS.dirty = true; } GLASS.mist = Math.max(GLASS.mist, k); if (k >= 1) GLASS.puff = null; }
@@ -17258,6 +17283,80 @@ function glassDog(dt){
   if (palGo(x, y, 120, dt, 9)){ PAL.sp *= 0.7; PAL.a += wrapA(Math.atan2(MIRR.y * T - PAL.y, MIRR.x * T - PAL.x) - PAL.a) * damp(6, dt); PAL.toSit = 1; GLASS.dogT = (GLASS.dogT || 0) + dt; PAL.tilt = Math.sin(GLASS.dogT * 0.9) > 0.35 ? 0.40 : Math.sin(GLASS.dogT * 0.9) < -0.35 ? -0.40 : 0; PAL.sig = 1; if (GLASS.dogT > 3 && !GLASS.dogB){ GLASS.dogB = 1; palBark('woof', 0.8); PAL.wagT = 4; } if (GLASS.dogT > 14){ GLASS.dogT = 0; GLASS.dogB = 0; } } return true;
 }
 function tongueMesh(id){ const F = HEROES[id].face.mouth, B = F.beam || F, y = 1.226 + B.y - (B.open || 0) * 0.30, z = (F.z || 0.112) - 0.004; bakeMesh(id + '_tongue', a => { const M0 = CUR_MAT; CUR_MAT = 0.395; for (const [dy, dz, r, k] of [[0.0005, -0.004, 0.0150, [0.92, 0.34, 1.0]], [-0.0025, 0.009, 0.0135, [1.02, 0.34, 0.95]], [-0.0100, 0.0185, 0.0125, [1.06, 0.72, 0.42]], [-0.0215, 0.0205, 0.0120, [1.04, 0.95, 0.30]]]) sphere(a, 0, y + dy, z + dz, r, dz < 0 ? col(186, 70, 78) : col(224, 106, 110), 16, 12, 0, k, { clean: true }); CUR_MAT = M0; const h = HEROES[id].head || 1; if (h !== 1) for (let i = 0; i < a.length; i += 11){ a[i] *= h; a[i + 1] = 1.082 + (a[i + 1] - 1.082) * h; a[i + 2] *= h; } }); }
+/* how much higher than the land one stands in there: on the boards, or on a bed */
+function hausFloor(x, y){ const u = x / T - HAUS9.x, v = y / T - HAUS9.y; if (!hausRect(u, v, 0.02)) return 0; return hausBedAt(u, v) >= 0 ? HBED_H : HAUS9.up; }
+/* walls, the hearth, the table and the rack; the doorway is open, but not for a pony */
+function hausSolid(px, py, r){
+  const u = px / T - HAUS9.x, v = py / T - HAUS9.y; if (!hausRect(u, v, 0.6)) return false; const R = (r || 0) / T * 0.8, W = 0.13 + R, w = HAUS9.w, d = HAUS9.d;
+  if (Math.abs(u + w) < W && Math.abs(v) < d + W && (P.ride || !(v > HDOOR[0] + R && v < HDOOR[1] - R))) return true; if (Math.abs(u - w) < W && Math.abs(v) < d + W || Math.abs(Math.abs(v) - d) < W && Math.abs(u) < w + W) return true;
+  if (u > 2.0 - R && u < w && v > -0.28 - R && v < 1.38 + R) return true; if (Math.hypot(u + 1.55, v - 1.62) < 0.44 + R) return true; return v > 1.86 - R && u > -0.22 - R && u < 2.12 + R;
+}
+/* the place is made ready when the map is made: no trunks, no rocks, a level floor */
+function hausClear(){ for (let y = 62; y <= 72; y++) for (let x = 56; x <= 66; x++){ const i = y * MW + x, c = grid[i], u = x + 0.5 - HAUS9.x, v = y + 0.5 - HAUS9.y; if ((c === TREE || c === ROCK || c === GROVE) && hausRect(u, v, 1.9)) grid[i] = GRASS; } }
+function hausLand(){ const H = (x, y) => y * (MW + 1) + x; let s = 0, n = 0; for (let y = 65; y <= 69; y++) for (let x = 58; x <= 63; x++){ s += heights[H(x, y)]; n++; } const L = Math.max(s / n, -0.12); for (let y = 61; y <= 73; y++) for (let x = 54; x <= 68; x++){ const o = Math.max(Math.abs(x - HAUS9.x) - 3.7, Math.abs(y - HAUS9.y) - 3.2, 0), k = clamp(1 - o / (x < HAUS9.x ? 1.9 : 2.9), 0, 1); if (k > 0) heights[H(x, y)] = lerp(heights[H(x, y)], L, k * k * (3 - 2 * k)); } }
+/* nothing with claws, clubs or stones comes in, and nobody out there remembers what she smelled */
+function hausKeep(){
+  for (const e of enemies){ if (e.dead) continue; const [u, v] = hausUV(e); if (!hausRect(u, v, 0.62)) continue; const a = HAUS9.w + 0.64 - Math.abs(u), b = HAUS9.d + 0.64 - Math.abs(v); if (a < b) e.x = (HAUS9.x + Math.sign(u || 1) * (HAUS9.w + 0.64)) * T; else e.y = (HAUS9.y + Math.sign(v || 1) * (HAUS9.d + 0.64)) * T; e.kx = e.ky = 0; if (/leap|dive|charge/.test(e.state)){ e.state = 'rest'; e.t = 0; } }
+  for (const b of bolts){ const [u, v] = hausUV(b); if (hausRect(u, v, 0.15)){ b.life = 0; if (coNear(b.x, b.y, 12 * T)) AU.tone(150, 0.08, 'square', 0.06, 90); } }
+}
+function hausTick(dt){
+  if (dt <= 0) return; hausKeep(); const all = [P, ...(COOP.on ? COOP.mates.values() : [])], dx = (HAUS9.x - HAUS9.w) * T, dy = (HAUS9.y + 0.5) * T, near9 = all.some(m => !m.dead && dist2(m.x, m.y, dx, dy) < (1.75 * T) ** 2) || palMine() && dist2(PAL.x, PAL.y, dx, dy) < (1.2 * T) ** 2, was = HAUS9.door; HAUS9.door += ((near9 ? 1 : 0) - HAUS9.door) * damp(near9 ? 7 : 3, dt);
+  if ((was < 0.1) !== (HAUS9.door < 0.1) && dist2(P.x, P.y, dx, dy) < (9 * T) ** 2){ if (near9){ AU.tone(190, 0.28, 'sawtooth', 0.018, 260); AU.tone(240, 0.22, 'sawtooth', 0.012, 330, AU.ac && AU.ac.currentTime + 0.12); } else { AU.noise(0.07, 0.16, 420); AU.tone(110, 0.10, 'square', 0.05, 70); } }
+  const inn = hausIn(P) && !P.dead; if (inn !== HAUS9.was){ HAUS9.was = inn; if (inn){ P.gladT = 2.2; if (P.lock) P.lock = null; if (!(HAUS9.told > gameTime - 240)){ HAUS9.told = gameTime; toast(ENV.night > 0.5 ? 'Home. The door is shut, and the woods stay outside.' : 'Home! No monster comes in here.'); } if (tally) tally.home = (tally.home || 0) + 1; } }
+  if (!inn){ HAUS9.bed = -1; if (!hinted.home9 && dist2(P.x, P.y, dx, dy) < (5 * T) ** 2 && !inCombat()) hint('home9', 'A house! There is a bed for each of you, and no monster can get in.'); return; }
+  if (P.ride) dismount(true); if (P.hp < P.maxhp && (HAUS9.heal += dt) > 4){ HAUS9.heal = 0; P.hp = Math.min(P.maxhp, P.hp + 1); AU.heart(); floaters.push({ x: P.x, y: P.y, t: 0, txt: '+1 \u2665', col: '#ff9aa6' }); }
+  if (HAUS9.bed >= 0 && P.emo !== 'lie'){ HAUS9.bed = -1; } if (HAUS9.bed >= 0){ const n = all.filter(m => m === P || m.emo === 'lie' && hausIn(m)).length; if (n > 1 && n === all.length && !HAUS9.night){ HAUS9.night = true; coSay(n === 3 ? 'All three tucked in. Good night, E, V and A!' : 'Both of you are tucked in. Good night!'); lullaby(); } } else HAUS9.night = false;
+  if (HAUS9.dream && (HAUS9.dream.t -= dt) <= 0){ toast(HAUS9.dream.s); HAUS9.dream = null; }
+}
+/* four quiet bars, made for this house */
+function lullaby(){ if (!AU.ac || AU.muted) return; const t = AU.ac.currentTime + 0.2; [[0, 659], [0.5, 784], [1, 659], [1.5, 587], [2, 523], [3, 440], [3.5, 523], [4, 587], [5, 659], [5.5, 587], [6, 523]].forEach(([o, f]) => { AU.tone(f, 1.1, 'triangle', 0.045, null, t + o * 0.62); AU.tone(f / 2, 1.3, 'sine', 0.03, null, t + o * 0.62); }); }
+/* ---- the beds ---- */
+const DREAMS = ['She dreamed that Poochkin could fly, and that he carried everybody home.', 'She dreamed of a cake as big as the pond.', 'She dreamed that the moon came down and asked for a cup of tea.', 'She dreamed that all the moblins were in her class, and none of them had done the homework.', 'She dreamed that her pony spoke French.', 'She dreamed of a staircase made of music.', 'She dreamed that it rained strawberries.', 'She dreamed that Balo was afraid of a hedgehog.', 'She dreamed that her sisters had wings, and shared them.', 'She dreamed that the trees told each other jokes all night.', 'She dreamed of a door in the big oak, and behind it was the sea.', 'She dreamed that Tolla sold clouds by the pound.'];
+function hausBed(i){
+  const [bx, who] = HBED[i], mine = who === LOOK.hero, taken = COOP.on && [...COOP.mates.values()].some(m => m.emo === 'lie' && hausIn(m) && hausBedAt(...hausUV(m)) === i); if (taken){ toast('Somebody is already lying in this one.'); return; }
+  P.x = (HAUS9.x + bx) * T; P.y = (HAUS9.y - 0.60) * T; P.vx = P.vy = 0; P.z = P.vz = 0; P.floor = undefined; P.faceA = Math.PI / 2; cam.yaw = -Math.PI / 2 + 0.18; camS.ready = false; HAUS9.bed = i; HAUS9.night = false; emote('lie'); if (P.emo !== 'lie'){ P.emo = 'lie'; P.emoT = 0; } P.faceA = Math.PI / 2; AU.noise(0.25, 0.10, 700); bedMenu(i, mine);
+}
+function bedMenu(i, mine){
+  const who = HBED[i][1], it = [], sl = (name, h, sub) => it.push({ label: 'Sleep until ' + name, sub, act: () => hausSleep(i, h, name) }), n = ENV.tod; if (n < 5.5 || n > 8) sl('morning', 7, 'all hearts mended, and a good dream'); if (n > 8 && n < 18.3) sl('dusk', 18.6, 'a long nap'); if (n > 7 && n < 21) sl('midnight', 23.5, 'for owls and firefly hunters'); if (n < 11 || n > 14) sl('noon', 12, 'the lazy way');
+  it.push({ label: 'Just lie here', sub: 'and listen to the fire', act: () => dlgClose() }, { label: 'Save the journey', act: () => { saveGame(); dlgClose(); } }, { label: 'Get up', act: () => { dlgClose(); hausUp(); } });
+  openMenu({ name: mine ? heroName() + '\u2019s own bed' : HEROES[who].name + '\u2019s bed', x: P.x, y: P.y, items: it, text: 'It is ' + clock(ENV.tod) + ' on day ' + ENV.dayN + '. ' + (mine ? 'The pillow smells of home.' : HEROES[who].name + ' will not mind.') + ' Nothing can come in here.' });
+}
+function hausUp(){ if (HAUS9.bed < 0) return; HAUS9.bed = -1; stopEmote(); P.y = (HAUS9.y - 0.18) * T; P.floor = undefined; P.z = 0; }
+function hausSleep(i, h, name){
+  const hearth = fires.find(f => f.hearth); if (hearth) lastFire = hearth.id; rest({ name: 'the house' }, h, name); lullaby(); const mid = fadeMid; fadeMid = () => { mid(); P.swift = Math.max(P.swift || 0, 120); P.warm = Math.max(P.warm || 0, 60); if (tally) tally.slept = (tally.slept || 0) + 1; const l = DREAMS.filter(q => q !== HAUS9.last), q = l[Math.floor(Math.random() * l.length)]; HAUS9.last = q; HAUS9.dream = { s: q, t: 3.6 }; hausUp(); P.gladT = 4; };
+}
+/* jumping on the bed: everybody has to try it once */
+function bedBounce(v){
+  const i = hausBedAt(...hausUV(P)); if (i < 0 || P.ride || v < 1.9 || P.emo === 'lie') return false; const ask = P.bedAsk > gameTime - 0.55, up = clamp(v * (ask ? 1.10 : 0.66), 0, 6.0); P.bedAsk = 0; HAUS9.jumps = gameTime - (HAUS9.jumpT || -9) < 2.5 ? HAUS9.jumps + 1 : 1; HAUS9.jumpT = gameTime; AU.tone(170 + v * 22, 0.16, 'triangle', 0.10, 340 + v * 40); AU.noise(0.05, 0.06, 900); if (up > 1.6) P.vz = up; P.gladT = 1.6;
+  if (v > 3.3) for (let k = 0; k < (HAUS9.jumps > 4 ? 9 : 3); k++) particles.push({ x: P.x + (Math.random() - 0.5) * 26, y: P.y + (Math.random() - 0.5) * 26, vx: (Math.random() - 0.5) * 46, vy: (Math.random() - 0.5) * 46, vz: 1.0 + Math.random() * 1.2, g: 1.4, h: 0.7, life: 1.9, maxLife: 1.9, color: [0.96, 0.96, 0.93], size: 0.026 });
+  if (HAUS9.jumps === 5){ Beast.at('giggle', undefined, undefined, { v: 0.9, gap: 1 }); toast('Feathers everywhere!'); if (tally) tally.feathers = (tally.feathers || 0) + 1; } return true;
+}
+/* ---- signs ---- */
+function hausNear(C){
+  if (P.ride || P.swim) return; if (!hausIn(P)) return; if (HAUS9.bed >= 0){ near = { x: P.x, y: P.y - 30, label: 'Sleep, or get up', act: () => bedMenu(HAUS9.bed, HBED[HAUS9.bed][1] === LOOK.hero) }; return; }
+  HBED.forEach(([bx, who], i) => C((HAUS9.x + bx) * T, (HAUS9.y - 0.62) * T, 33, who === LOOK.hero ? 'Lie down in your own bed' : 'Lie down in ' + HEROES[who].name + '\u2019s bed', () => hausBed(i)));
+}
+/* he has a basket by the fire, and he knows it */
+function hausDog(dt){
+  if (palWho() !== P || !hausIn(P) || STK.on || !PAL.stick || P.moving || (P.still || 0) < 2.2 && P.emo !== 'lie' && P.emo !== 'sit') return false; const x = (HAUS9.x + 1.42) * T, y = (HAUS9.y + 1.42) * T; PAL.toLie = PAL.toSit = PAL.toDig = 0; PAL.t = 0; PAL.still = 0; if (palGo(x, y, 90, dt, 8)){ PAL.sp *= 0.6; PAL.x += (x - PAL.x) * damp(4, dt); PAL.y += (y - PAL.y) * damp(4, dt); PAL.a += wrapA(-2.7 - PAL.a) * damp(3, dt); PAL.toLie = 1; } return true;
+}
+/* ---- drawing it ---- */
+function hausDraw(t){
+  if (dist2(HAUS9.x * T, HAUS9.y * T, P.x, P.y) > (62 * T) ** 2) return; const i0 = dynCmds.length, cx = HAUS9.x, cz = HAUS9.y, L = hausLevel(), e = [camEye[0] - cx, camEye[2] - cz], inn = hausIn(P) && (gameState === 'play' || gameState === 'pause' || gameState === 'over'), cut = inn && !firstPerson && !(SNAP.on && !SNAP.us), out = [e[1] < -HAUS9.d + 0.25, e[0] > HAUS9.w - 0.25, e[1] > HAUS9.d - 0.25, e[0] < -HAUS9.w + 0.25], far = Math.hypot(e[0], e[1]) > 34;
+  HAUS9.south = cut && out[2]; drawMesh('home_base', cx, L, cz, 0, 1, null); ['n', 'e', 's', 'w'].forEach((k, i) => { if (!(cut && out[i])) drawMesh('home_' + k, cx, L, cz, 0, 1, null); }); if (!cut){ drawMesh('home_roof', cx, L, cz, 0, 1, null); if (SEAS.snow > 0.5) drawMesh('home_snow', cx, L, cz, 0, 1, null); }
+  if (!(cut && out[3])) drawMesh('home_door', cx - HAUS9.w, L, cz + HDOOR[0] + 0.03, HAUS9.door * 1.75, 1, null);
+  if (far) return; if (inn || dist2(cx * T, cz * T, P.x, P.y) < (11 * T) ** 2){ drawMesh('home_beds', cx, L, cz, 0, 1, null); drawMesh('home_things', cx, L, cz, 0, 1, null); }
+  const lit = clamp(ENV.night + ENV.gold * 0.4 + ENV.cloud * 0.25, 0, 1), hx = cx + HEARTH.x, hz = cz + HEARTH.z, fl = 1 + 0.10 * Math.sin(t * 8.3) + 0.06 * Math.sin(t * 13.1);
+  if (inn || dist2(cx * T, cz * T, P.x, P.y) < (16 * T) ** 2){ fire(hx, L + 0.34, hz, 0.21, t, 41); fxGlow(hx - 0.1, L + 0.55, hz, 1.0, [1.0, 0.52, 0.18], 0.26 * fl); ptAdd(hx - 0.42, L + 0.75, hz, inn ? 6.6 : 4.5, 1.9 * fl, 0.98 * fl, 0.36); if (inn){ const lx = cx - 1.55, lz = cz + 1.62; fxFlame(lx, L + 0.98, lz, 0.030, 0.075, 1, 0.3); fxGlow(lx, L + 1.02, lz, 0.32, [1.0, 0.70, 0.32], 0.34); ptAdd(lx, L + 1.25, lz, 4.6, 0.62 + 0.5 * lit, 0.42 + 0.32 * lit, 0.18 + 0.12 * lit); } }
+  // from outside at night the windows glow, and smoke climbs from the chimney
+  if (!inn){ const w = 0.25 + 0.75 * lit; if (lit > 0.15) for (const [x, z, nx, nz] of [[-0.35, -HAUS9.d - 0.12, 0, -1], [-HAUS9.w - 0.12, -1.45, -1, 0], [-1.85, HAUS9.d + 0.12, 0, 1], [HAUS9.w + 0.12, -1.35, 1, 0]]) if (nx * e[0] + nz * e[1] > 2.5) fxGlow(cx + x, L + 1.42, cz + z, 0.62, [1.0, 0.66, 0.28], 0.42 * w * lit); drawMesh('home_panes', cx, L, cz, 0, 1, [lerp(0.30, 1.35, lit), lerp(0.36, 0.86, lit), lerp(0.42, 0.40, lit)]); }
+  { const lx = cx - HAUS9.w - 0.34, lz = cz + 1.42; fxFlame(lx, L + 1.60, lz, 0.026, 0.060, 1, 0.7); fxGlow(lx, L + 1.64, lz, 0.22 + 0.4 * lit, [1.0, 0.62, 0.26], 0.20 + 0.30 * lit); if (!inn && lit > 0.2) ptAdd(lx - 0.1, L + 1.6, lz, 5.5, 1.0 * lit, 0.60 * lit, 0.26 * lit); }
+  if (!cut) for (let k = 0; k < 5; k++){ const p = (t * 0.10 + k / 5) % 1; fxSmoke(hx + 0.42 + p * ENV.wind * 1.4 + Math.sin(p * 5 + k) * 0.10, L + 4.42 + p * 2.6, hz, 0.16 + p * 0.55, envLit([0.55, 0.54, 0.53]), 0.26 * Math.sin(p * Math.PI), fr1(k * 3.3)); }
+  // whoever sleeps is covered up
+  const who = [P, ...(COOP.on ? COOP.mates.values() : [])]; for (const m of who) if (m.emo === 'lie' && (m.emoT || 0) > 0.35 && hausIn(m)){ const i = hausBedAt(...hausUV(m)); if (i >= 0) drawMesh('home_cover' + i, cx + HBED[i][0], L, cz, 0, 1, null, { pre: mScale(1, 1 + 0.02 * Math.sin(t * 1.6 + i), 1) }); }
+  // under a roof there is no snow on anything
+  for (let i = i0; i < dynCmds.length; i++) if (inn || /things|beds|cover/.test(dynCmds[i].name)) dynCmds[i].dry = 1;
+}
 /* ================= THE SONGBOOK =================
    What is playing stands on top, always; below it are the pages. It opens over anything: the title, the woods, the pause screen. */
 Object.assign(CO_NEWS, CO_SONG);
@@ -17481,7 +17580,7 @@ function drawFun(t){
     PEARLS.forEach(([x, y], i) => { if (pearlsGot >> i & 1 || SEAS.ice) return; const q = 0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.9); fxGlow(x, WATERLINE + 0.05, y, 0.34 + 0.12 * q, [0.86, 0.94, 1.0], 0.34 + 0.30 * q); fxGlow(x, WATERLINE + 0.06, y, 0.10, [1, 1, 1], 0.7); if (srand() < 0.02) particles.push({ x: x * T + (srand() - 0.5) * 14, y: y * T + (srand() - 0.5) * 14, vx: 0, vy: 0, vz: 0.2, h: 0.32, life: 0.8, maxLife: 0.8, color: [0.8, 0.9, 1], size: 0.03 }); });
   }
   for (const r of ripples){ if (r.t < 0) continue; const k = r.t / 1.9, R = (0.25 + 1.5 * k) * r.s, a = 0.34 * (1 - k) * (1 - k); for (let i = 0; i < 18; i++){ const th = i / 18 * 6.283, l = R * 0.19; fxStreak(r.x * U + Math.cos(th) * R, WATERLINE + 0.03, r.y * U + Math.sin(th) * R, -Math.sin(th) * l, 0, Math.cos(th) * l, 0.022, [0.80, 0.90, 0.96], a); } }
-  spoilDraw(t); drawPlay2(t); drawPlay3(t); drawPlay4(t); drawPlay5(t); drawAngle(t); drawHazel(t); drawLark(t); winterDraw(t); pondThings(t); starDraw(t); sisDraw(t); casesDraw(t);
+  hausDraw(t); spoilDraw(t); drawPlay2(t); drawPlay3(t); drawPlay4(t); drawPlay5(t); drawAngle(t); drawHazel(t); drawLark(t); winterDraw(t); pondThings(t); starDraw(t); sisDraw(t); casesDraw(t);
   // butterflies over the flowers on a fine day, whether anybody is playing or not
   if (ENV.night < 0.4 && ENV.rain < 0.2 && !GAME.s && SEAS.snow < 0.3) for (let i = 0; i < 7; i++){ const cx = POLE.x + 5 * Math.sin(i * 2.1), cy = POLE.y + 4 * Math.cos(i * 1.7), x = cx + Math.sin(t * 0.31 + i) * 2.2 + Math.sin(t * 1.3 + i * 2) * 0.3, z = cy + Math.cos(t * 0.27 + i * 1.4) * 2.0; if (near(x, z, 22)) flyDraw(x, groundAt(x * T, z * T) + 0.75 + 0.35 * Math.sin(t * 0.9 + i * 1.1), z, t * 0.4 + i, t * 11 + i, FLY_C[i % 4], 1); }
   if (!GAME.s) return;
@@ -17533,7 +17632,7 @@ Object.assign(CO_NEWS, {
   score(m){ if (GAME.k === m.g && typeof m.v === 'number'){ GAME.sc.set(m.from, m.v); coSay(nameOfId(m.from) + ': ' + (m.g === 'race' ? secs(m.v) : m.v)); } }
 });
 /* ---------------- who makes which noise, and when ---------------- */
-const CRY = { moblin: ['boar', 1.12], archer: ['boar', 1.25], chief: ['boar', 0.92], brute: ['boar', 0.70], octorok: ['frog', 0.55], bat: ['bat', 1.0], wolf: ['growl', 1.0], boss: ['growl', 0.5] };
+const CRY = { moblin: ['boar', 1.72], archer: ['boar', 1.85], chief: ['boar', 1.46], brute: ['boar', 1.22], octorok: ['frog', 1.05], bat: ['bat', 1.15], wolf: ['bark', 1.28], boss: ['boar', 0.64] };
 function cry(e, how){
   const c = CRY[e.kind]; if (!c || !Vox.has(c[0])) return false; const hurt = how === 'hurt';
   return Beast.of(e, e.kind === 'wolf' && hurt ? 'yelp' : c[0], { v: hurt ? 0.75 : how === 'wind' ? 0.6 : 0.95, rate: c[1] * (hurt ? 1.22 : how === 'wind' ? 1.08 : 1), gap: hurt ? 0.12 : 0.25, len: hurt ? 0.45 : how === 'wind' ? 0.6 : 0 });
@@ -17980,7 +18079,7 @@ function palThink(dt){
 function palTick(dt){
   if (!hinted.pooch && gameTime > 25 && palWho() === P && Math.hypot(PAL.x - P.x, PAL.y - P.y) < 3 * T && !inCombat()) hint('pooch', K('Poochkin came along! Stand still and look at his curls: E is for patting him, and for throwing the stick. B whistles for him.', 'Poochkin came along! Stand still and look at his curls, then tap the sign to pat him or to throw the stick.'));
   if (dt <= 0) return; if (!PAL.x){ PAL.x = P.x + 34; PAL.y = P.y + 26; if (boxSolid(PAL.x, PAL.y, 9)) palBy(P, 1.4); }
-  if (palMine()){ PAL.net = null; if (!caseDog(dt) && !glassDog(dt) && !leadDog(dt)) palThink(dt); } else if (PAL.net){ const N = PAL.net; N.t += dt; const lead = Math.min(N.t, 0.2) * N.sp, k = damp(9, dt); PAL.x += (N.x + Math.cos(N.a) * lead - PAL.x) * k; PAL.y += (N.y + Math.sin(N.a) * lead - PAL.y) * k; PAL.a += wrapA(N.a - PAL.a) * k; PAL.sp += (N.sp - PAL.sp) * k; PAL.toSit = N.b & 2 ? 1 : 0; PAL.toLie = N.b & 4 ? 1 : 0; PAL.toDig = N.b & 8 ? 1 : 0; if (N.b & 16) PAL.wagT = Math.max(PAL.wagT, 0.4); PAL.tired = N.b & 32 ? 1 : 0; if (PAL.toDig && Math.random() < dt * 14) puff(PAL.x + Math.cos(PAL.a) * 10, PAL.y + Math.sin(PAL.a) * 10, col(108, 82, 56), 1); }
+  if (palMine()){ PAL.net = null; if (!caseDog(dt) && !glassDog(dt) && !hausDog(dt) && !leadDog(dt)) palThink(dt); } else if (PAL.net){ const N = PAL.net; N.t += dt; const lead = Math.min(N.t, 0.2) * N.sp, k = damp(9, dt); PAL.x += (N.x + Math.cos(N.a) * lead - PAL.x) * k; PAL.y += (N.y + Math.sin(N.a) * lead - PAL.y) * k; PAL.a += wrapA(N.a - PAL.a) * k; PAL.sp += (N.sp - PAL.sp) * k; PAL.toSit = N.b & 2 ? 1 : 0; PAL.toLie = N.b & 4 ? 1 : 0; PAL.toDig = N.b & 8 ? 1 : 0; if (N.b & 16) PAL.wagT = Math.max(PAL.wagT, 0.4); PAL.tired = N.b & 32 ? 1 : 0; if (PAL.toDig && Math.random() < dt * 14) puff(PAL.x + Math.cos(PAL.a) * 10, PAL.y + Math.sin(PAL.a) * 10, col(108, 82, 56), 1); }
   trickTick(dt);
   // a stick on its way
   if (STK.on && !STK.down){ STK.t += dt; const u = Math.min(1, STK.t / STK.T); STK.x = lerp(STK.x0, STK.x1, u); STK.y = lerp(STK.y0, STK.y1, u); STK.z = lerp(1.1, 0.03, u) + 4 * 1.3 * u * (1 - u); if (u >= 1){ STK.down = true; if (inPond(STK.x, STK.y)){ ripple(STK.x, STK.y, 0.8); splash(STK.x, STK.y, 7); AU.noise(0.2, 0.12, 1100); } else { AU.noise(0.06, 0.10, 800); puff(STK.x, STK.y, col(150, 134, 104), 2); } } }
@@ -17991,7 +18090,7 @@ function palTick(dt){
   const see = STK.on ? STK : palWho(), dx = see.x - PAL.x, dy = see.y - PAL.y, dd = Math.hypot(dx, dy) / T, r = wrapA(Math.atan2(dy, dx) - PAL.a), can = Math.abs(r) < 2.1 && dd < 7; PAL.sig -= dt; if (PAL.sig <= 0){ PAL.sig = 2.5 + Math.random() * 5; PAL.tilt = Math.random() < 0.45 ? (Math.random() < 0.5 ? -1 : 1) * 0.34 : 0; } const rest = 1 - clamp(PAL.sp / 60, 0, 1), to = [can ? clamp(-r, -0.85, 0.85) * (0.4 + 0.6 * rest) : 0, can && dd < 3 && see !== STK ? -0.42 * rest * clamp(1.6 - dd * 0.35, 0, 1) : 0, (PAL.pat > 0 ? 0.20 : PAL.tilt) * rest]; for (let i = 0; i < 3; i++) PAL.look[i] += (to[i] - PAL.look[i]) * damp(6, dt);
 }
 function drawPooch(t){
-  if (!PAL.x || dist2(PAL.x, PAL.y, P.x, P.y) > (34 * T) ** 2) return; const U = 1 / T, wet = PAL.swim, y = wet ? WATERLINE - 0.44 + 0.02 * Math.sin(t * 3) : groundAt(PAL.x, PAL.y);
+  if (!PAL.x || dist2(PAL.x, PAL.y, P.x, P.y) > (34 * T) ** 2) return; const U = 1 / T, wet = PAL.swim, y = wet ? WATERLINE - 0.44 + 0.02 * Math.sin(t * 3) : floorAt(PAL.x, PAL.y);
   drawPoochAt(PAL.x * U, y, PAL.y * U, Math.PI / 2 - PAL.a, { go: wet ? 0 : PAL.sp, f: PAL.f, sit: PAL.sit, lie: PAL.lie, dig: PAL.dig, swim: wet, wag: PAL.wagT > 0 ? 1 : PAL.sp < 30 ? 0.35 : 0.15, look: PAL.look, stick: PAL.stick && PAL.dig < 0.3, pant: PAL.tired > 0 || PAL.lie > 0.5 && !PAL.stick, shake: PAL.shake, paw: PAL.paw, bow: PAL.bow, beg: PAL.beg, roll: PAL.roll, turn: PAL.turn, z: PAL.hopz, arc: PAL.arc, say: PAL.say, champ: PAL.champ || tally && tally.cup, tint: PAL.wet > 0.2 ? [0.72, 0.72, 0.74] : null }, t);
 }
 
@@ -19064,7 +19163,7 @@ function buildReal(){
    THE FOUR SEASONS: a globe that shakes them awake, and a winter with ice to skate on, snow to throw and to build with, and a sled run
    ================================================================================ */
 const WIN = { on: false, scr: 0, cut: null, roll: null, breath: 0, sw: 0, swT: 0, last: '', men: [], tick: 0 }, GLOBE = { x: 48.3, y: 66.2 }, MIRR = { x: 53.7, y: 68.0, a: -1.25 }, GRAM = { x: 55.2, y: 65.4, a: -1.1 };
-const snowy = (x, y) => SEAS.snow > 0.6 && !inPond(x, y) && !onIce(x, y) && gridAt(x, y) !== BRIDGE && !inCastle(x, y);
+const snowy = (x, y) => SEAS.snow > 0.6 && !inPond(x, y) && !onIce(x, y) && gridAt(x, y) !== BRIDGE && !inCastle(x, y) && !hausCover(x / T, y / T);
 const iceFoot = p => SEAS.ice && !(p || P).ride && !aloft(p || P) && onIce((p || P).x, (p || P).y);
 const midi = m => 440 * Math.pow(2, (m - 69) / 12);
 /* one note of a music box */
@@ -19256,16 +19355,16 @@ function heapTick(dt){
 function leapHeap(h, mine){ const v = clamp(1 - Math.hypot(h.x - P.x, h.y - P.y) / (14 * T), 0, 1); for (let i = 0; i < 5; i++) AU.noise(0.12 + 0.1 * Math.random(), 0.16 * v, 1800 + Math.random() * 2600, AU.ac && AU.ac.currentTime + i * 0.05); for (let i = 0; i < 54; i++){ const a = Math.random() * 6.283, s = 20 + Math.random() * 90, c = [[0.80, 0.42, 0.06], [0.72, 0.24, 0.05], [0.52, 0.10, 0.05], [0.66, 0.54, 0.10], [0.42, 0.22, 0.08]][i % 5]; particles.push({ x: h.x + Math.cos(a) * 10, y: h.y + Math.sin(a) * 10, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 1.6 + Math.random() * 2.6, g: 3.2, h: 0.25, life: 1.5 + Math.random(), maxLife: 2.5, color: c, leaf: true, size: 0.05 + Math.random() * 0.03 }); } if (mine){ P.gladT = 4; if (tally) tally.heaps = (tally.heaps || 0) + 1; Beast.at('giggle', undefined, undefined, { v: 0.8, gap: 2 }); hint('heap', 'A heap of leaves! Run into it, or jump. The wind sweeps it together again.'); } }
 
 /* ---------------- tick, signs, together ---------------- */
-function winterTick(dt){ seasonTick(dt); if (dt <= 0) return; tracksTick(); skateTick(dt); waltzTick(dt); sledTick(dt); rollTick(dt); menTick(dt); angelTick(dt); heapTick(dt); handTick(dt); boatTick(dt); starTick(dt); sisTick(dt); caseTick(dt); glassTick(dt); spoilTick(dt); boomFly(dt); }
+function winterTick(dt){ seasonTick(dt); if (dt <= 0) return; tracksTick(); skateTick(dt); waltzTick(dt); sledTick(dt); rollTick(dt); menTick(dt); angelTick(dt); heapTick(dt); handTick(dt); boatTick(dt); starTick(dt); sisTick(dt); caseTick(dt); glassTick(dt); spoilTick(dt); boomFly(dt); hausTick(dt); }
 /* true when nothing else is within reach */
 function winterNear(C){
   const at = (x, y, label, act) => { near = { x, y, label, act }; return true; };
   if (SLD.on){ near = null; return true; } if (WIN.roll){ const w = WIN.roll, m = manNear(w.x, w.y, 1.35); return at(w.x, w.y, m && m.r.length < 3 ? 'Lift it on top' : 'Put it down', () => rollDown()); }
-  C(GLOBE.x * T, GLOBE.y * T, 44, 'Shake the season globe', globeMenu); C(MIRR.x * T, MIRR.y * T, 46, GLASS.on ? 'Change clothes' : 'Look in the mirror', () => GLASS.on ? glassKey('KeyE') : glassOn()); C(GRAM.x * T, GRAM.y * T, 46, 'Choose the music', () => openSongs()); if (!P.ride && !P.swim){ for (const s of SPOILS) if (s.rest) C(s.x, s.y, 46, 'Pick up: ' + wepOf(s.id).name, () => takeSpoil(s)); C(RACK.x * T, RACK.y * T, 50, 'Look at the weapon rack', rackMenu); } if (SLD.again > 0 && !P.ride && iceFoot()) return at(P.x + Math.cos(P.faceA) * 40, P.y + Math.sin(P.faceA) * 40, 'Once more from the top!', sledAgain);
+  C(GLOBE.x * T, GLOBE.y * T, 44, 'Shake the season globe', globeMenu); C(MIRR.x * T, MIRR.y * T, 46, GLASS.on ? 'Change clothes' : 'Look in the mirror', () => GLASS.on ? glassKey('KeyE') : glassOn()); C(GRAM.x * T, GRAM.y * T, 46, 'Choose the music', () => openSongs()); if (!P.ride && !P.swim){ for (const s of SPOILS) if (s.rest) C(s.x, s.y, 46, 'Pick up: ' + wepOf(s.id).name, () => takeSpoil(s)); if (hausIn(P)) C(RACK.x * T, RACK.y * T, 46, 'Look at the weapon rack', rackMenu); } if (SLD.again > 0 && !P.ride && iceFoot()) return at(P.x + Math.cos(P.faceA) * 40, P.y + Math.sin(P.faceA) * 40, 'Once more from the top!', sledAgain);
   if (SEAS.ice && !WLZ.on && !P.ride) C(BOX.x * T, BOX.y * T, 46, 'Wind up the music box', waltzOn); if (!P.ride) for (const m of WIN.men) if (m.r.length === 3) C(m.x, m.y, 52, 'Another hat?', () => manHat(m)); return false;
 }
 function winterLast(){ if (near || P.ride || P.swim || P.deck || P.moving || inCombat() || SCH.on || showCalm() || GAME.s || SUM.stone || P.emo || P.still < 0.7 || !snowy(P.x, P.y)) return; const x = P.x + Math.cos(P.faceA) * 36, y = P.y + Math.sin(P.faceA) * 36; near = P.puff > 0 ? { x, y, label: 'Roll a big snowball', act: rollOn } : { x, y, label: 'Make a snowball', act: snowTake }; }
-function winterReset(){ glassOff(true); GLASS.mist = 0; GLASS.puff = GLASS.draw = null; SPOILS = []; BOOMS = []; P.spoilT = 0; sisReset(); caseReset(); if (STAR.on) starsOff(); BT.on = ''; BT.far = null; LAMPION.length = 0; if (boat) boatHome(); WIN.roll = null; WIN.men = []; WLZ.on = false; Object.assign(SLD, { on: false, glide: null, again: 0, drop: null, path: null, low: null }); if (MESHGL.icerun) delete MESHGL.icerun; if (typeof MESH !== 'undefined') delete MESH.icerun; heaps = []; if (!COOP.on) SEAS.theirs = ''; seasonJump(COOP.guest() && SEAS.theirs || ''); if (TRK) TRK.list.length = 0; iceTurned(); }
+function winterReset(){ glassOff(true); GLASS.mist = 0; GLASS.puff = GLASS.draw = null; SPOILS = []; BOOMS = []; P.spoilT = 0; Object.assign(HAUS9, { was: false, bed: -1, dream: null, told: undefined, jumps: 0, jumpT: -9 }); sisReset(); caseReset(); if (STAR.on) starsOff(); BT.on = ''; BT.far = null; LAMPION.length = 0; if (boat) boatHome(); WIN.roll = null; WIN.men = []; WLZ.on = false; Object.assign(SLD, { on: false, glide: null, again: 0, drop: null, path: null, low: null }); if (MESHGL.icerun) delete MESHGL.icerun; if (typeof MESH !== 'undefined') delete MESH.icerun; heaps = []; if (!COOP.on) SEAS.theirs = ''; seasonJump(COOP.guest() && SEAS.theirs || ''); if (TRK) TRK.list.length = 0; iceTurned(); }
 Object.assign(CO_NEWS, {
   season(m, who){ if (!SEASON_IDS.includes(m.s)) return; if (COOP.guest()){ SEAS.theirs = m.s; if (m.s !== SEAS.now) coSay('Somebody has shaken the season globe.'); return; } if (m.s !== SEAS.now) coSay(who + ' has shaken the season globe.'); SEAS.pick = m.s; COOP.tell('season', { s: m.s }); },
   waltz(m, who){ if (m.a === 'on'){ if (WLZ.on) return; const t = COOP.tell; COOP.tell = () => {}; waltzOn(); COOP.tell = t; if (coNear(BOX.x * T, BOX.y * T, 22 * T)) coSay(who + ' has wound up the music box.'); } else if (m.a === 'n') waltzTake(m.i | 0, who); },
@@ -19279,9 +19378,146 @@ Object.assign(CO_NEWS, {
 /* ---------------- how she sits on a sled, and how she lies in the snow ---------------- */
 function winterPose(t, vs){
   const S = Math.sin, sm = sm01; if (P.emo === 'sled') return { y: -0.40 * vs + 0.06, py: 0.40, pitch: -0.22, roll: (P.lean || 0) * 0.8, yaw: 0, nod: 0.12, tilt: 0.04 * S(t * 3), leg: s => [1.42, 0.42 + 0.05 * S(t * 7 + s), 0.10], arm: s => [s * 0.15, 0.80, 0.24] };
-  const e = P.emoT || 0, a = sm(e / 0.7), w = a > 0.98 ? 0.5 + 0.5 * S((e - 0.7) * 4.2) : 0.2, cold = SEAS.snow > 0.6; return { y: 0.075 * a, py: 0, pitch: -1.50 * a, nod: 0.10 * a, tilt: 0.06 * S(t * 0.6), leg: s => [0.02, 0.05, a * (cold ? 0.10 + 0.24 * w : 0.10)], arm: s => cold ? [s * lerp(0.24, 0.32, w), lerp(0.78, 1.20, w), -0.03] : [s * 0.13, 1.16, -0.10] };
+  const e = P.emoT || 0, a = sm(e / 0.7), w = a > 0.98 ? 0.5 + 0.5 * S((e - 0.7) * 4.2) : 0.2, cold = SEAS.snow > 0.6 && !hausIn(P); return { y: 0.075 * a, py: 0, pitch: -1.50 * a, nod: 0.10 * a, tilt: 0.06 * S(t * 0.6), leg: s => [0.02, 0.05, a * (cold ? 0.10 + 0.24 * w : 0.10)], arm: s => cold ? [s * lerp(0.24, 0.32, w), lerp(0.78, 1.20, w), -0.03] : [s * 0.13, 1.16, -0.10] };
 }
 /* ---------------- the seasons, drawn ---------------- */
+/* the house itself, in its own measure: x to the east, z to the south, the boards at 0.10 */
+/* ================= THE MONSTERS, KINDLY =================
+   Nobody in these woods is meant to give anybody bad dreams. They are round and soft, with big eyes and pink noses, and they fight like
+   puppies: with much noise. */
+function buildCute(){
+  CUTE9.go = true;
+  const M0 = CUR_MAT, { ball, eye, strip, mixc, loft } = FOLK, { ell, smin, sph, cone, mesh } = CLAY, sc = (c, k) => [c[0] * k, c[1] * k, c[2] * k], sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, ns = (x, y, z) => 0.5 + 0.25 * Math.sin(x * 41 + z * 27 + 1.3) * Math.sin(y * 37 - x * 19) + 0.25 * Math.sin(z * 47 + y * 29);
+  const PINK = col(240, 152, 154), BLUSH = col(246, 156, 146), WHITE = col(250, 246, 238), DARK = col(58, 42, 36), CREAM = col(250, 228, 190);
+  // a big dark eye with two sparks in it, so that it always looks a little moved
+  const eyes = (a, x, y, z, r, iris, out) => { for (const s of [-1, 1]){ CUR_MAT = 0.28; eye(a, s * x, y, z, r, iris || col(74, 46, 30), { pupil: 0.66, out: out === undefined ? 0.16 : out }); CUR_MAT = 9; const f = z + r * 0.90; ball(a, s * x + r * 0.34, y + r * 0.42, f - r * 0.08, r * 0.24, [0.95, 0.95, 0.95], null, 7); ball(a, s * x - r * 0.30, y - r * 0.34, f - r * 0.02, r * 0.12, [0.7, 0.7, 0.7], null, 6); } };
+  const cheeks = (a, x, y, z, r, tilt) => { CUR_MAT = 0.14; for (const s of [-1, 1]) ball(a, s * x, y, z, r, BLUSH, [1.05, 0.72, tilt || 0.42], 10); };
+  const smile = (a, y, z, w, r, dz) => { CUR_MAT = 0.28; strip(a, [-1, -0.5, 0, 0.5, 1].map(u => [u * w, y + 0.32 * w * u * u, z - (dz || 0.2) * w * u * u]), [r * 0.6, r, r, r, r * 0.6], DARK); };
+  const paint = (c, f) => (p, n) => sc(f ? f(p, n, c) : c, 0.90 + 0.18 * ns(p[0] * 0.7, p[1] * 0.7, p[2] * 0.7));
+  // ---- moblins ----
+  const FU = col(214, 164, 110), FU2 = col(178, 128, 82);
+  bakeMesh('moblin', a => { CUR_MAT = 0.22;
+    mesh(a, (x, y, z) => smin(ell(x, y - 0.53, z, 0.238, 0.265, 0.212), sph(x, y - 0.76, z, 0.150), 0.10), [0, 0.56, 0], 40, 34, paint(FU, (p, n, c) => mixc(c, CREAM, sm((p[2] - 0.055) / 0.06) * sm((0.165 - Math.abs(p[0])) / 0.045) * sm((0.80 - p[1]) / 0.06))), 0.2);
+    mesh(a, (x, y, z) => { const q = Math.abs(x); let d = ell(x, y - 1.065, z, 0.232, 0.200, 0.196); d = smin(d, sph(q - 0.105, y - 1.000, z - 0.080, 0.105), 0.07); return smin(d, ell(x, y - 0.985, z - 0.170, 0.092, 0.064, 0.074), 0.05); }, [0, 1.04, 0.02], 46, 38, paint(FU, (p, n, c) => mixc(c, CREAM, sm((p[2] - 0.135) / 0.05) * sm((1.075 - p[1]) / 0.05) * sm((0.150 - Math.abs(p[0])) / 0.05))), 0.3);
+    for (const s of [-1, 1]) mesh(a, (x, y, z) => cone(x, y, z * 1.75, [s * 0.180, 1.185, -0.02], [s * 0.305, 1.010, 0.03], 0.050, 0.074), [s * 0.250, 1.09, 0.0], 18, 18, (p, n) => sc(n[2] > 0.35 ? mixc(PINK, FU, 0.25) : FU2, 0.95), 0);
+    CUR_MAT = 0.28; ball(a, 0, 1.012, 0.246, 0.048, PINK, [1.28, 0.92, 0.62], 16); for (const s of [-1, 1]) ball(a, s * 0.021, 1.014, 0.273, 0.0105, col(150, 74, 78), [0.8, 1.15, 0.5], 8);
+    eyes(a, 0.098, 1.092, 0.142, 0.054); cheeks(a, 0.168, 1.008, 0.128, 0.034); smile(a, 0.926, 0.232, 0.046, 0.0065, 0.5); CUR_MAT = 0.14; ball(a, 0.020, 0.938, 0.234, 0.0105, WHITE, [0.9, 1.3, 0.6], 8);
+    CUR_MAT = 0.28; for (const s of [-1, 1]) strip(a, [[s * 0.060, 1.168, 0.176], [s * 0.098, 1.182, 0.166], [s * 0.134, 1.166, 0.146]], [0.005, 0.0085, 0.004], sc(FU2, 0.62)); CUR_MAT = 0.14; for (const s of [-1, 1]) ball(a, s * 0.088, 1.258, 0.012, 0.027, CREAM, [0.95, 1.45, 0.95], 10);
+    CUR_MAT = 0.28; for (const [x, z, l, lx] of [[0, 0.03, 0.085, 0.018], [-0.028, 0.012, 0.062, -0.036], [0.030, 0.012, 0.060, 0.046]]) tube(a, [[x, 1.255, z], [x + lx * 0.4, 1.255 + l * 0.7, z + 0.004], [x + lx, 1.255 + l, z + 0.022]], [0.013, 0.009, 0.002], sc(FU2, 0.72), null, { radial: 6, per: 3 });
+    // a spotted kerchief, short trousers with a patch, and a tail like a question mark
+    CUR_MAT = 0.14; const KE = col(204, 72, 74); loft(a, [[0, 0.815, 0.0, 0.10, 0.10], [0, 0.835, 0.0, 0.172, 0.158], [0, 0.868, 0.0, 0.176, 0.160], [0, 0.885, 0.0, 0.10, 0.10]], () => KE, 24, 12, 'L'); pushTriVNC(a, [-0.115, 0.842, 0.140], [0, 0.690, 0.205], [0.115, 0.842, 0.140], [-0.2, 0.2, 1], [0, 0.3, 1], [0.2, 0.2, 1], KE, sc(KE, 0.8), KE, 1); for (const [x, y] of [[-0.045, 0.810], [0.045, 0.810], [0, 0.765]]) ball(a, x, y, 0.178, 0.0095, WHITE, [1, 1, 0.4], 7);
+    const TR = col(104, 140, 170); loft(a, [[0, 0.300, 0, 0.12, 0.12], [0, 0.318, 0, 0.196, 0.178], [0, 0.400, 0, 0.240, 0.216], [0, 0.468, 0, 0.246, 0.222], [0, 0.478, 0, 0.232, 0.208]], (u, v) => v > 0.86 ? sc(TR, 0.78) : TR, 30, 16, 'L'); box(a, 0.085, 0.410, 0.206, 0.072, 0.066, 0.014, col(230, 190, 96), 0.32); CUR_MAT = 0.28; tube(a, [[0, 0.44, -0.205], [0.02, 0.50, -0.265], [0.03, 0.575, -0.262], [0.0, 0.590, -0.225], [-0.012, 0.560, -0.216]], [0.018, 0.015, 0.012, 0.010, 0.006], PINK, null, { radial: 7, per: 4 }); CUR_MAT = M0; });
+  for (const [n, s] of [['L', -1], ['R', 1]]){
+    bakeMesh('moblin_arm' + n, a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => smin(cone(x, y, z, [s * 0.200, 0.800, 0.0], [s * 0.285, 0.620, 0.045], 0.062, 0.054), ell(x - s * 0.300, y - 0.482, z - 0.095, 0.056, 0.058, 0.060), 0.07), [s * 0.268, 0.64, 0.045], 26, 30, paint(FU, (p, n9, c) => mixc(c, CREAM, sm((0.545 - p[1]) / 0.05))), 0); CUR_MAT = 0.28; for (let k = 0; k < 3; k++) ball(a, s * (0.268 + k * 0.034), 0.478 - Math.abs(k - 1) * 0.004, 0.148, 0.0185, CREAM, [0.9, 1, 0.9], 9); CUR_MAT = M0; });
+    bakeMesh('moblin_leg' + n, a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => smin(cone(x, y, z, [s * 0.105, 0.365, 0], [s * 0.118, 0.130, 0.012], 0.092, 0.074), ell(x - s * 0.120, y - 0.060, z - 0.040, 0.078, 0.058, 0.105), 0.05), [s * 0.114, 0.20, 0.015], 26, 28, paint(FU, (p, n9, c) => mixc(c, CREAM, sm((0.105 - p[1]) / 0.04))), 0); CUR_MAT = 0.28; for (let k = 0; k < 3; k++) ball(a, s * 0.120 + (k - 1) * 0.036, 0.034, 0.138, 0.0185, sc(CREAM, 0.96), [1, 0.9, 0.8], 8); CUR_MAT = M0; }); }
+  FUR.moblin = [0.024, 165, (x, y, z) => z > 0.12 && Math.hypot(Math.abs(x) - 0.098, y - 1.092) < 0.062 || z > 0.222 && y > 0.90 ? 0 : z > 0.13 && y > 0.92 && y < 1.14 ? 0.12 : z > 0.10 && y > 1.12 ? 0.35 : 0.95]; for (const k of ['moblin_armL', 'moblin_armR']) FUR[k] = [0.020, 165, (x, y) => y < 0.52 ? 0.45 : 0.95]; for (const k of ['moblin_legL', 'moblin_legR']) FUR[k] = [0.020, 165, (x, y) => y < 0.07 ? 0.15 : 0.9];
+  // the big one wears a bobble hat that somebody knitted for him, the chief a crown that is a little too large
+  bakeMesh('brutecap', a => { CUR_MAT = 0.14; const A = col(226, 92, 96), B = col(250, 238, 214); loft(a, [[0, 1.165, -0.010, 0.215, 0.186], [0, 1.180, -0.010, 0.240, 0.208], [0, 1.215, -0.010, 0.240, 0.208], [0, 1.228, -0.012, 0.222, 0.192], [0, 1.290, -0.018, 0.186, 0.164], [0, 1.350, -0.026, 0.110, 0.100], [0, 1.375, -0.030, 0.030, 0.030]], (u, v) => v < 0.36 ? B : Math.floor(v * 9) % 2 ? A : B, 30, 26, 'L'); CUR_MAT = 0.18; ball(a, 0, 1.405, -0.030, 0.062, A, null, 14); CUR_MAT = M0; });
+  bakeMesh('crown', a => { CUR_MAT = 0.48; const G = col(246, 200, 84), N = 40, R = 0.150, yy = u => 1.262 + 0.070 + 0.052 * Math.abs(Math.cos(u * 2.5)), at = (i, up, r) => { const w = i / N * 6.28319, x = Math.sin(w) * r, z = Math.cos(w) * r * 0.94, y = up ? yy(w) : 1.236; return [x + (y - 1.236) * 0.16, y - x * 0.16, z - 0.02]; }; for (let i = 0; i < N; i++) for (const o of [1, -1]){ const r = R + (o > 0 ? 0.006 : 0), p = [at(i, 0, r), at(i, 1, r), at(i + 1, 1, r), at(i + 1, 0, r)], w = (i + 0.5) / N * 6.28319, n = [Math.sin(w) * o, 0.1, Math.cos(w) * o]; if (o > 0){ pushTriVNC(a, p[0], p[3], p[2], n, n, n, G, G, G, 1); pushTriVNC(a, p[0], p[2], p[1], n, n, n, G, G, G, 1); } else { pushTriVNC(a, p[0], p[2], p[3], n, n, n, sc(G, 0.8), sc(G, 0.8), sc(G, 0.8), 1); pushTriVNC(a, p[0], p[1], p[2], n, n, n, sc(G, 0.8), sc(G, 0.8), sc(G, 0.8), 1); } } for (let k = 0; k < 5; k++){ const w = k * 1.2566, p = at(w / 6.28319 * N, 1, R + 0.003); ball(a, p[0], p[1] + 0.008, p[2], 0.015, [col(224, 74, 90), col(96, 190, 200), col(180, 140, 220)][k % 3], null, 9); } CUR_MAT = 0.28; const q = at(0, 0, R + 0.014); for (const s of [-1, 1]) ball(a, q[0] + s * 0.013, q[1] + 0.052, q[2], 0.019, col(224, 58, 78), [1, 1, 0.6], 10); ball(a, q[0], q[1] + 0.036, q[2], 0.019, col(224, 58, 78), [1.05, 1.1, 0.6], 10); CUR_MAT = M0; });
+  // the little white flag for the way home
+  bakeMesh('byeflag', a => { CUR_MAT = 3.44; tube(a, [[0, -0.10, 0], [0, 0.50, 0]], [0.012, 0.010], col(150, 112, 76), null, { radial: 7, per: 2 }); CUR_MAT = 0.14; const at = (u, v) => [0.012 + u * 0.30, 0.48 - v * 0.20 - 0.02 * Math.sin(u * 5), 0.030 * Math.sin(u * 6.5 + v)]; for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++){ const p = [at(i / 8, j / 4), at(i / 8, (j + 1) / 4), at((i + 1) / 8, (j + 1) / 4), at((i + 1) / 8, j / 4)]; for (const f of [1, -1]){ const n = [0, 0, f], T3 = f > 0 ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]]; for (const t of T3) pushTriVNC(a, p[t[0]], p[t[1]], p[t[2]], n, n, n, WHITE, WHITE, WHITE, 1); } } for (let i = 0; i < a.length; i += 11){ a[i] += 0.303; a[i + 1] = 0.482 - a[i + 1]; a[i + 2] += 0.095; a[i + 4] *= -1; } CUR_MAT = M0; });
+  // ---- the octorok: a grumpy little pot of a thing, with a sprout on top ----
+  const CO = col(244, 134, 112), CO2 = col(255, 214, 180); delete FUR.octorok;
+  bakeMesh('octorok', a => { CUR_MAT = 0.28; mesh(a, (x, y, z) => { let d = ell(x, y - 0.345, z, 0.300, 0.265, 0.285); d = smin(d, sph(Math.abs(x) - 0.120, y - 0.500, z - 0.150, 0.092), 0.06); for (let k = 0; k < 6; k++){ const w = k * 1.0472 + 0.5236; d = smin(d, cone(x, y, z, [Math.sin(w) * 0.18, 0.16, Math.cos(w) * 0.17], [Math.sin(w) * 0.345, 0.052, Math.cos(w) * 0.335], 0.088, 0.052), 0.07); } return d; }, [0, 0.33, 0], 64, 44, (p, n) => sc(mixc(CO, CO2, Math.max(sm((0.17 - p[1]) / 0.08), sm((p[2] - 0.20) / 0.05) * sm((0.40 - p[1]) / 0.05) * 0.8)), 0.94 + 0.10 * ns(p[0], p[1], p[2])), 0.15);
+    // his mouth is a little trumpet
+    loft(a, [[0, 0.315, 0.225, 0.070, 0.070], [0, 0.315, 0.300, 0.066, 0.066], [0, 0.315, 0.350, 0.080, 0.080], [0, 0.315, 0.372, 0.092, 0.092], [0, 0.315, 0.385, 0.084, 0.084], [0, 0.315, 0.372, 0.058, 0.058], [0, 0.315, 0.320, 0.030, 0.030], [0, 0.315, 0.318, 0.002, 0.002]], (u, v) => v > 0.80 ? col(120, 48, 52) : v > 0.42 ? CO2 : CO, 26, 28); eyes(a, 0.122, 0.520, 0.182, 0.066, col(64, 88, 60)); cheeks(a, 0.205, 0.385, 0.222, 0.036, 0.6);
+    CUR_MAT = 0.28; for (const [x, y, z, r] of [[-0.10, 0.592, -0.05, 0.030], [0.06, 0.606, -0.09, 0.022], [0.15, 0.545, -0.12, 0.028], [-0.19, 0.500, -0.10, 0.024], [0.0, 0.560, -0.17, 0.026]]) ball(a, x, y, z, r, CO2, [1, 0.5, 1], 9); CUR_MAT = 0.18; const LE = col(118, 178, 76); tube(a, [[0, 0.590, 0.0], [0.006, 0.660, 0.004], [0.0, 0.705, 0.0]], [0.012, 0.009, 0.007], sc(LE, 0.8), null, { radial: 6, per: 3 }); for (const s of [-1, 1]) for (let k = 0; k < 5; k++) ball(a, s * (0.018 + k * 0.019), 0.712 + 0.020 * Math.sin(k * 0.7), 0.0, 0.021 - Math.abs(k - 1.6) * 0.0032, LE, [1.15, 0.32, 1.25], 8); CUR_MAT = M0; });
+  // ---- the bat: more ears than bat ----
+  const LI = col(176, 144, 214), LI2 = col(236, 222, 246);
+  bakeMesh('bat', a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => smin(ell(x, y - 0.005, z, 0.128, 0.122, 0.118), ell(x, y + 0.040, z - 0.070, 0.050, 0.036, 0.050), 0.03), [0, 0, 0], 30, 26, paint(LI, (p, n, c) => mixc(c, LI2, sm((p[2] - 0.020) / 0.04) * sm((0.020 - p[1]) / 0.05))), 0.2); for (const s of [-1, 1]) mesh(a, (x, y, z) => cone(x, y, z * 1.9, [s * 0.062, 0.095, 0.0], [s * 0.112, 0.232, 0.0], 0.046, 0.016), [s * 0.085, 0.155, 0.0], 16, 16, (p, n) => n[2] > 0.35 ? mixc(PINK, LI, 0.2) : sc(LI, 0.9), 0);
+    eyes(a, 0.053, 0.030, 0.083, 0.036, col(70, 50, 86)); CUR_MAT = 0.28; ball(a, 0, -0.014, 0.124, 0.0125, PINK, [1.25, 0.85, 0.7], 8); cheeks(a, 0.088, -0.020, 0.082, 0.018); smile(a, -0.046, 0.116, 0.024, 0.0038, 0.5); CUR_MAT = 0.14; ball(a, -0.013, -0.051, 0.115, 0.0062, WHITE, [0.8, 1.5, 0.6], 6); ball(a, 0.013, -0.051, 0.115, 0.0062, WHITE, [0.8, 1.5, 0.6], 6); CUR_MAT = 0.28; for (const s of [-1, 1]) ball(a, s * 0.040, -0.118, 0.018, 0.017, PINK, [1, 0.8, 1.5], 8); CUR_MAT = M0; }); FUR.bat = [0.018, 160, (x, y, z) => z > 0.062 && Math.hypot(Math.abs(x) - 0.053, y - 0.030) < 0.042 ? 0 : z > 0.075 ? 0.35 : 1];
+  // ---- wolves are half-grown cubs ----
+  const SI = col(164, 176, 198), SI2 = col(122, 134, 158), SW = col(246, 244, 238);
+  bakeMesh('wolf', a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => smin(smin(ell(x, y - 0.590, z - 0.140, 0.182, 0.190, 0.215), ell(x, y - 0.575, z + 0.195, 0.166, 0.164, 0.225), 0.13), smin(cone(x, y, z, [0, 0.660, 0.230], [0, 0.800, 0.360], 0.138, 0.112), ell(x, y - 0.655, z - 0.320, 0.108, 0.112, 0.082), 0.07), 0.09), [0, 0.58, -0.02], 44, 36, paint(SI, (p, n, c) => mixc(mixc(c, SI2, sm((p[1] - 0.68) / 0.08) * 0.7), SW, Math.max(sm((0.50 - p[1]) / 0.06), sm((p[2] - 0.255) / 0.07) * sm((0.79 - p[1] + (p[2] - 0.3) * 0.5) / 0.07)))), 0); CUR_MAT = M0; });
+  bakeMesh('wolf_head', a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => { const q = Math.abs(x); let d = ell(x, y - 0.865, z - 0.440, 0.168, 0.150, 0.152); d = smin(d, sph(q - 0.078, y - 0.818, z - 0.500, 0.074), 0.05); return smin(d, ell(x, y - 0.812, z - 0.590, 0.058, 0.048, 0.074), 0.045); }, [0, 0.855, 0.46], 40, 34, paint(SI, (p, n, c) => mixc(mixc(c, SI2, sm((p[1] - 0.945) / 0.05) * 0.8), SW, Math.max(sm((0.845 - p[1]) / 0.04) * sm((p[2] - 0.44) / 0.05), sm((p[2] - 0.585) / 0.04)))), 0.3); for (const s of [-1, 1]) mesh(a, (x, y, z) => smin(cone(x, y, z * 1.6 - 0.27, [s * 0.090, 0.965, 0.420], [s * 0.128, 1.075, 0.415], 0.052, 0.036), cone(x, y, z * 1.6 - 0.27, [s * 0.128, 1.075, 0.415], [s * 0.162, 1.045, 0.470], 0.034, 0.014), 0.02), [s * 0.118, 1.025, 0.428], 16, 18, (p, n) => mixc(SI2, mixc(PINK, SI, 0.38), sm((n[2] - 0.30) / 0.45) * sm((1.075 - p[1]) / 0.05) * sm((p[1] - 0.965) / 0.035)), 0);
+    eyes(a, 0.070, 0.888, 0.556, 0.036, col(96, 140, 176)); CUR_MAT = 0.28; ball(a, 0, 0.836, 0.662, 0.0235, col(44, 38, 42), [1.2, 0.85, 0.8], 10); smile(a, 0.788, 0.650, 0.030, 0.0045, 0.9); CUR_MAT = 0.14; ball(a, 0.010, 0.770, 0.640, 0.0165, PINK, [0.85, 1.25, 0.45], 9); cheeks(a, 0.122, 0.822, 0.540, 0.020); CUR_MAT = 0.22; for (const s of [-1, 1]) ball(a, s * 0.064, 0.938, 0.562, 0.015, SW, [1.2, 0.7, 0.5], 8); CUR_MAT = M0; });
+  bakeMesh('wolf_tail', a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => smin(cone(x, y, z, [0, 0.640, -0.385], [0, 0.720, -0.545], 0.048, 0.078), cone(x, y, z, [0, 0.720, -0.545], [0, 0.865, -0.595], 0.078, 0.034), 0.03), [0, 0.725, -0.535], 18, 20, p => sc(mixc(SI, SW, sm((p[1] - 0.80) / 0.04)), 0.96), 0); CUR_MAT = M0; });
+  for (const [n, s, z] of [['FL', -1, 0.25], ['FR', 1, 0.25], ['BL', -1, -0.29], ['BR', 1, -0.29]]) bakeMesh('wolf_leg' + n, a => { CUR_MAT = 0.22; mesh(a, (x, y, q) => smin(cone(x, y, q, [s * 0.098, 0.500, z], [s * 0.104, 0.120, z + 0.008], 0.076, 0.058), ell(x - s * 0.104, y - 0.050, q - z - 0.040, 0.070, 0.050, 0.090), 0.045), [s * 0.101, 0.28, z + 0.01], 20, 24, p => sc(mixc(SI, SW, sm((0.20 - p[1]) / 0.06)), 0.96), 0); CUR_MAT = M0; });
+  FUR.wolf_head = [0.026, 150, (x, y, z) => z > 0.51 && Math.hypot(Math.abs(x) - 0.070, y - 0.888) < 0.043 || z > 0.645 ? 0 : z > 0.54 ? 0.16 : 0.9]; FUR.wolf = [0.040, 135, () => 1];
+  // ---- the stone sentinel: a heap of friendly boulders with a garden on its head ----
+  const RO = col(238, 228, 206), RO2 = col(212, 202, 182), MO = col(140, 184, 88), rock = (a, x, y, z, r, k, c, j) => { CUR_MAT = 4; sphere(a, x, y, z, r, c || RO, 16, 12, x * 3 + y, k, { geoJit: j === undefined ? 0.10 : j }); }, moss = (a, x, y, z, r, k) => { CUR_MAT = 0.18; ball(a, x, y, z, r, MO, k, 14); }, daisy = (a, x, y, z, r, c) => { CUR_MAT = 0.14; for (let k = 0; k < 6; k++){ const w = k * 1.0472; ball(a, x + Math.cos(w) * r, y, z + Math.sin(w) * r, r * 0.52, c || WHITE, [1, 0.4, 1], 7); } ball(a, x, y + r * 0.2, z, r * 0.55, col(246, 200, 80), [1, 0.6, 1], 8); };
+  bakeMesh('golem', a => { rock(a, 0, 1.10, 0, 0.50, [1.06, 0.98, 0.84]); rock(a, 0, 0.78, 0.02, 0.36, [1.10, 0.72, 0.92], RO2); rock(a, 0, 1.86, 0.05, 0.36, [1.12, 0.90, 0.96]); rock(a, 0, 1.70, 0.24, 0.20, [1.25, 0.62, 0.75], RO); moss(a, 0, 2.03, 0.00, 0.335, [1.14, 0.52, 0.98]); moss(a, 0.30, 1.97, 0.10, 0.12, [1, 0.8, 1]); moss(a, -0.33, 1.95, 0.04, 0.13, [1, 0.9, 1]); moss(a, 0.30, 1.44, -0.05, 0.20, [1.2, 0.5, 1]); moss(a, -0.18, 0.90, 0.36, 0.09, [1.2, 0.9, 0.4]); daisy(a, 0.10, 2.215, 0.10, 0.030); daisy(a, -0.15, 2.190, 0.06, 0.026, col(246, 170, 190)); daisy(a, 0.02, 2.205, -0.12, 0.027, col(190, 170, 240));
+    for (const s of [-1, 1]){ CUR_MAT = 0.28; ball(a, s * 0.145, 1.895, 0.345, 0.092, col(70, 74, 72), [1, 1.08, 0.40], 14); CUR_MAT = 9; ball(a, s * 0.145, 1.895, 0.374, 0.064, col(140, 244, 228), [1, 1.12, 0.40], 14); ball(a, s * 0.145 + 0.020, 1.925, 0.396, 0.018, [1, 1, 1], [1, 1, 0.5], 7); CUR_MAT = 0.28; strip(a, [[s * 0.075, 2.015, 0.330], [s * 0.145, 2.035, 0.320], [s * 0.215, 2.010, 0.290]], [0.010, 0.017, 0.008], sc(MO, 0.7)); } cheeks(a, 0.245, 1.785, 0.322, 0.045); smile(a, 1.700, 0.392, 0.080, 0.012, 0.35);
+    // a robin has moved in on one shoulder
+    CUR_MAT = 0.18; for (let k = 0; k < 3; k++) tube(a, [...Array(17)].map((_, i) => { const w = i / 16 * 6.28319; return [-0.44 + Math.sin(w) * 0.105, 1.545 + k * 0.026, -0.02 + Math.cos(w) * 0.105]; }), Array(17).fill(0.022), col(150, 118, 74), null, { radial: 5, per: 1 }); ball(a, -0.44, 1.640, -0.02, 0.062, col(130, 108, 90), [0.95, 1, 1.15], 11); ball(a, -0.44, 1.630, 0.016, 0.048, col(236, 122, 72), [0.9, 1, 0.8], 10); ball(a, -0.44, 1.712, 0.022, 0.040, col(138, 114, 94), null, 10); CUR_MAT = 0; for (const s of [-1, 1]) ball(a, -0.44 + s * 0.022, 1.722, 0.052, 0.0072, [0.03, 0.03, 0.03], null, 6); CUR_MAT = 0.14; ball(a, -0.44, 1.706, 0.066, 0.0085, col(236, 180, 80), [0.7, 0.6, 1.6], 6); CUR_MAT = M0; });
+  for (const [n, s] of [['L', -1], ['R', 1]]){ bakeMesh('golem_arm' + n, a => { rock(a, s * 0.575, 1.500, 0, 0.190, null); rock(a, s * 0.665, 1.200, 0.03, 0.155, [1, 1.15, 1], RO2); rock(a, s * 0.705, 0.870, 0.07, 0.215, [1, 0.95, 1.05]); moss(a, s * 0.600, 1.640, -0.01, 0.13, [1.2, 0.5, 1.1]); CUR_MAT = 4; for (let k = 0; k < 3; k++) rock(a, s * (0.625 + k * 0.075), 0.800, 0.245, 0.055, null, RO2, 0.08); CUR_MAT = M0; }); bakeMesh('golem_leg' + n, a => { rock(a, s * 0.250, 0.560, 0, 0.215, [1, 1.05, 1], RO2); rock(a, s * 0.270, 0.170, 0.075, 0.245, [1, 0.72, 1.18]); moss(a, s * 0.300, 0.330, 0.150, 0.075, [1.2, 0.5, 1]); CUR_MAT = M0; }); }
+  // ---- Balo: as big as a haystack, and about as dangerous ----
+  const CH = col(150, 110, 82), CH2 = col(204, 162, 122), CM = col(244, 222, 190);
+  bakeMesh('boar', a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => ell(x, y - 0.985, z + 0.200, 0.690, 0.640, 0.860), [0, 0.985, -0.20], 56, 42, paint(CH, (p, n, c) => mixc(c, CM, sm((0.72 - p[1]) / 0.14) * 0.9)), 0); mesh(a, (x, y, z) => { const q = Math.abs(x); let d = ell(x, y - 1.170, z - 0.880, 0.530, 0.480, 0.450); d = smin(d, sph(q - 0.260, y - 0.985, z - 1.080, 0.250), 0.16); return smin(d, ell(x, y - 0.965, z - 1.280, 0.240, 0.175, 0.190), 0.11); }, [0, 1.12, 0.95], 60, 48, paint(CH, (p, n, c) => mixc(mixc(c, CH2, sm((p[2] - 1.02) / 0.14)), CM, sm((p[2] - 1.18) / 0.08) * sm((1.10 - p[1]) / 0.08))), 0.25);
+    for (const s of [-1, 1]) mesh(a, (x, y, z) => cone(x, y, (z - 0.80) * 1.8 + 0.80, [s * 0.400, 1.520, 0.80], [s * 0.700, 1.140, 0.86], 0.110, 0.160), [s * 0.560, 1.32, 0.83], 20, 22, (p, n) => sc(n[2] > 0.35 ? mixc(PINK, CH2, 0.35) : sc(CH, 0.86), 0.96), 0);
+    CUR_MAT = 0.28; ball(a, 0, 1.020, 1.455, 0.142, PINK, [1.30, 0.90, 0.55], 20); for (const s of [-1, 1]) ball(a, s * 0.062, 1.025, 1.528, 0.030, col(150, 74, 78), [0.8, 1.15, 0.4], 9); eyes(a, 0.230, 1.265, 1.205, 0.112, col(104, 66, 40), 0.02); cheeks(a, 0.385, 1.040, 1.190, 0.085); smile(a, 0.820, 1.425, 0.115, 0.014, 0.6); CUR_MAT = 0.14; for (const s of [-1, 1]) tube(a, [[s * 0.150, 0.835, 1.385], [s * 0.180, 0.900, 1.425], [s * 0.188, 0.965, 1.420]], [0.032, 0.026, 0.010], WHITE, null, { radial: 9, per: 4 }); CUR_MAT = 0.28; for (const s of [-1, 1]) strip(a, [[s * 0.150, 1.475, 1.225], [s * 0.230, 1.505, 1.195], [s * 0.310, 1.480, 1.145]], [0.008, 0.014, 0.007], sc(CH, 0.80));
+    // a wreath of leaves and acorns, worn over one ear; and a tail like a corkscrew
+    CUR_MAT = 0.18; for (let i = 0; i < 18; i++){ const w = i / 18 * 6.28319, x = Math.sin(w) * 0.265, z = 0.80 + Math.cos(w) * 0.235; ball(a, x + 0.03, 1.640 - x * 0.18 + 0.02 * Math.sin(i * 2), z, 0.062, [col(120, 164, 74), col(146, 182, 86), col(200, 160, 70)][i % 3], [1.2, 0.5, 0.8], 8); } for (const [x, z] of [[-0.10, 1.045], [0.12, 1.040], [0.24, 0.93]]){ ball(a, x + 0.03, 1.665 - x * 0.18, z, 0.032, col(186, 128, 70), [1, 1.2, 1], 9); ball(a, x + 0.03, 1.690 - x * 0.18, z, 0.034, col(116, 84, 52), [1, 0.5, 1], 9); }
+    CUR_MAT = 0.28; tube(a, [...Array(15)].map((_, i) => { const w = i * 0.75; return [Math.sin(w) * 0.060, 1.18 + i * 0.012, -1.02 - i * 0.022 + Math.cos(w) * 0.05]; }), Array(15).fill(0).map((_, i) => 0.032 - i * 0.0015), PINK, null, { radial: 7, per: 2 }); CUR_MAT = M0; }); FUR.boar = [0.055, 82, (x, y, z) => z > 1.08 && Math.hypot(Math.abs(x) - 0.230, y - 1.265) < 0.130 || z > 1.40 && y > 0.86 ? 0 : z > 1.12 ? 0.18 : 1, 0.90];
+  for (let i = 0; i < 4; i++) FUR['boar_leg' + i] = [0.040, 88, (x, y) => y < 0.20 ? 0 : 1, 0.90];
+  [[-1, 1], [-1, -1], [1, 1], [1, -1]].forEach(([s, f], i) => bakeMesh('boar_leg' + i, a => { CUR_MAT = 0.22; mesh(a, (x, y, z) => cone(x, y, z, [s * 0.400, 0.600, f * 0.600], [s * 0.410, 0.190, f * 0.600 + 0.02], 0.205, 0.165), [s * 0.405, 0.42, f * 0.600], 22, 20, p => sc(CH, 0.95), 0); CUR_MAT = 0.28; loft(a, [[s * 0.410, 0.0, f * 0.600 + 0.03, 0.150, 0.165], [s * 0.410, 0.03, f * 0.600 + 0.03, 0.172, 0.190], [s * 0.410, 0.12, f * 0.600 + 0.03, 0.160, 0.172], [s * 0.410, 0.16, f * 0.600 + 0.02, 0.10, 0.10]], () => col(96, 72, 58), 18, 10, 'L'); CUR_MAT = M0; }));
+}
+function buildHaus(){
+  const M0 = CUR_MAT, { loft } = FOLK, ball = (a, x, y, z, r, c, s, n) => FOLK.ball(a, x, y, z, r, c, s, Math.max(5, Math.round((n || 12) * (LITE ? 0.58 : 0.80)))), sc = (c, k) => [c[0] * k, c[1] * k, c[2] * k], mx = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), W = HAUS9.w, D = HAUS9.d, TIM = 3.44, LOG = col(212, 170, 122), LOG2 = col(190, 146, 100), CHK = col(206, 190, 160), PLK = col(206, 164, 116), DK = col(138, 98, 64), ST = col(150, 144, 134), ST2 = col(122, 117, 110), WHITE = col(236, 230, 216), GR = [col(136, 170, 112), col(84, 182, 184), col(172, 140, 212)], GD = col(216, 176, 92), H9 = (i, j) => h2(i * 7 + 3, j * 13 + 5);
+  const quad = (a, p, q, r, s, n, c, c2) => { pushTriVNC(a, p, q, r, n, n, n, c, c, c2 || c, 1); pushTriVNC(a, p, r, s, n, n, n, c, c2 || c, c2 || c, 1); };
+  // one wall of logs from one corner to the other, with its openings left free. part 0: what stays when the wall is left out; 1: the rest
+  const SP = 0.222, RAD = 0.122, holes = { n: [[-0.95, 0.25, 0.98, 1.82]], s: [[-2.40, -1.30, 0.98, 1.82]], e: [[-1.90, -0.95, 0.98, 1.82]], w: [[-1.95, -1.00, 0.98, 1.82], [HDOOR[0], HDOOR[1], -1, 1.96]] };
+  const wall = (a, k, part) => { const ns = k === 'n' || k === 's', at = k === 'n' ? -D : k === 's' ? D : k === 'e' ? W : -W, len = ns ? W : D, off = ns ? 0 : SP / 2; for (let i = 0; i < 10; i++){ const y = 0.02 + off + i * SP, low = y < 0.42; if (low !== (part === 0)) continue; let seg = [[-len - 0.26, len + 0.26]]; for (const [a0, a1, y0, y1] of holes[k]) if (y > y0 - 0.06 && y < y1 + 0.06) seg = seg.flatMap(([p, q]) => a1 <= p || a0 >= q ? [[p, q]] : [[p, a0], [a1, q]].filter(s => s[1] - s[0] > 0.05));
+      for (const [p, q] of seg){ const pt = u => ns ? [u, y, at] : [at, y, u], n = Math.max(2, Math.round((q - p) / 0.9)), c = mx(LOG, LOG2, H9(i, at * 3 + 9)), r = RAD * (0.95 + 0.10 * H9(i + 20, at + 5)); CUR_MAT = TIM; tube(a, [...Array(n + 1)].map((_, j) => { const u = lerp(p, q, j / n), w = 0.010 * Math.sin(u * 2.3 + i * 1.7); const z = pt(u); z[1] += w; return z; }), Array(n + 1).fill(r), c, sc(c, 0.92), { radial: LITE ? 7 : 10, per: n }); for (const e of [p, q]) if (Math.abs(Math.abs(e) - len - 0.26) < 0.01){ const z = pt(e + Math.sign(e) * 0.004); ball(a, z[0], z[1], z[2], r * 0.985, sc(col(214, 178, 130), 0.9 + 0.15 * H9(i, 3)), ns ? [0.10, 1, 1] : [1, 1, 0.10], LITE ? 8 : 12); }
+        const m = (Math.max(p, -len) + Math.min(q, len)) / 2, l = Math.min(q, len) - Math.max(p, -len); if (l > 0.02){ const z = pt(m); box(a, z[0], y + SP / 2, z[2], ns ? l : 0.10, SP, ns ? 0.10 : l, CHK, 0); } } } };
+  const frame = (a, k) => { const ns = k === 'n' || k === 's', at = k === 'n' ? -D : k === 's' ? D : k === 'e' ? W : -W, sg = Math.sign(at); for (const [a0, a1, y0, y1] of holes[k]){ if (y0 < 0) continue; const m = (a0 + a1) / 2, w = a1 - a0, h = y1 - y0, ym = (y0 + y1) / 2, B = (u, y, su, sy, th, c, o) => box(a, ns ? u : at + (o || 0) * sg, y, ns ? at + (o || 0) * sg : u, ns ? su : th, sy, ns ? th : su, c, 0); CUR_MAT = TIM; for (const s of [-1, 1]){ B(m + s * w / 2, ym, 0.075, h + 0.12, 0.30, PLK); B(m, ym + s * h / 2, w + 0.10, 0.075, 0.30, PLK); } B(m, ym, 0.030, h, 0.05, PLK); B(m, ym, w, 0.030, 0.05, PLK); B(m, y0 - 0.05, w + 0.26, 0.05, 0.38, sc(PLK, 1.05), 0.05); const SH = GR[{ n: 1, s: 2, e: 0, w: 0 }[k]]; CUR_MAT = 0.28; for (const s of [-1, 1]){ B(m + s * (w / 2 + 0.24), ym, 0.36, h + 0.06, 0.035, sc(SH, 0.86), 0.150); for (const y of [-0.28, 0.28]) B(m + s * (w / 2 + 0.24), ym + y, 0.34, 0.05, 0.02, sc(SH, 0.68), 0.175); }
+      if (k === 'w' || k === 's'){ CUR_MAT = TIM; B(m, y0 - 0.17, w * 0.92, 0.17, 0.20, DK, 0.27); CUR_MAT = 0.18; for (let i = 0; i < 9; i++){ const u = m + (i / 8 - 0.5) * w * 0.84, y = y0 - 0.05 + 0.05 * H9(i, 1), o = at + sg * (0.25 + 0.05 * H9(i, 2)), p = ns ? [u, y, o] : [o, y, u]; ball(a, p[0], p[1] - 0.02, p[2], 0.048, col(74, 116, 58), [1, 0.8, 1], 8); ball(a, p[0] + 0.01, p[1] + 0.045, p[2], 0.032, [col(222, 72, 78), col(244, 196, 84), col(236, 232, 220)][i % 3], [1, 0.7, 1], 8); } } } };
+  for (const k of ['n', 'e', 's', 'w']) bakeMesh('home_' + k, a => { wall(a, k, 1); frame(a, k);
+    if (k === 'w'){ CUR_MAT = TIM; for (const z of HDOOR) box(a, -W, 1.03, z, 0.32, 1.96, 0.09, PLK, 0); box(a, -W, 2.02, (HDOOR[0] + HDOOR[1]) / 2, 0.34, 0.10, HDOOR[1] - HDOOR[0] + 0.22, PLK, 0); box(a, -W - 0.17, 2.17, 0.5, 0.035, 0.30, 1.16, col(236, 208, 160), 0.02); CUR_MAT = 0.28; const L9 = (pts, c) => tube(a, pts.map(p => [-W - 0.20, 2.17 + p[1] * 0.098, 0.5 + p[0] * 1.15]), pts.map(() => 0.0185), c, null, { radial: 5, per: 2 }); L9([[-0.26, 1], [-0.38, 1], [-0.38, -1], [-0.26, -1]], sc(GR[0], [0.62, 0.70, 0.66][0])); L9([[-0.38, 0], [-0.28, 0]], sc(GR[0], [0.62, 0.70, 0.66][0])); L9([[-0.06, 1], [0, -1], [0.06, 1]], sc(GR[1], [0.62, 0.70, 0.66][1])); L9([[0.26, -1], [0.32, 1], [0.38, -1]], sc(GR[2], [0.62, 0.70, 0.66][2])); L9([[0.285, -0.2], [0.355, -0.2]], sc(GR[2], [0.62, 0.70, 0.66][2]));
+      CUR_MAT = 0.48; tube(a, [[-W - 0.10, 1.86, 1.42], [-W - 0.34, 1.86, 1.42], [-W - 0.34, 1.76, 1.42]], [0.012, 0.012, 0.010], col(70, 66, 62), null, { radial: 6, per: 2 }); for (const y of [1.50, 1.75]) loft(a, [[-W - 0.34, y - 0.012, 1.42, 0.070, 0.070], [-W - 0.34, y + 0.012, 1.42, 0.070, 0.070]], () => col(70, 66, 62), 10, 3, 'L'); for (let i = 0; i < 4; i++){ const q = i * 1.5708 + 0.785; tube(a, [[-W - 0.34 + Math.cos(q) * 0.062, 1.50, 1.42 + Math.sin(q) * 0.062], [-W - 0.34 + Math.cos(q) * 0.062, 1.75, 1.42 + Math.sin(q) * 0.062]], [0.007, 0.007], col(70, 66, 62), null, { radial: 5, per: 1 }); } }
+    if (k === 'e') chimney(a, 0.42, 2.36); CUR_MAT = M0; });
+  // the chimney: field stones, one course on top of the other
+  function chimney(a, y0, y1){ CUR_MAT = 4; for (let y = y0, r = 0; y < y1; y += 0.20, r++){ const k = y > 2.3 ? 0.80 : 1, hw = 0.56 * k, n = 5; for (let i = 0; i < n; i++){ const z = HEARTH.z + (i / (n - 1) - 0.5) * 2 * hw * 0.86 + (r % 2 ? 0.07 : -0.05); for (const x of y > 2.3 ? [W - 0.20, W + 0.22] : [W + 0.22]) box(a, x, y + 0.10, z, 0.40, 0.205, 0.27 * k * (0.9 + 0.25 * H9(i, r)), mx(ST, ST2, H9(r * 3 + i, 7)), (H9(i, r + 9) - 0.5) * 0.10, 0.12); } } }
+  bakeMesh('home_base', a => { for (const k of ['n', 'e', 's', 'w']) wall(a, k, 0);
+    // the boards
+    CUR_MAT = TIM; const N = 14; for (let i = 0; i < N; i++){ const z = (i + 0.5) / N * 2 * D - D; for (let j = 0; j < 3; j++){ const cut = [-W, -W + 1.1 + 2.2 * H9(i, 1), W - 0.9 - 1.0 * H9(i, 4), W], x0 = cut[j], x1 = cut[j + 1]; box(a, (x0 + x1) / 2, 0.015, z, x1 - x0 - 0.012, 0.17, 2 * D / N - 0.012, mx(col(168, 124, 82), col(196, 150, 104), H9(i, j + 11)), 0); } }
+    CUR_MAT = 4; for (let i = 0; i < 34; i++){ const u = i / 34 * 4, s = Math.floor(u), f = (u - s) * 2 - 1, p = s === 0 ? [f * W, -D - 0.10] : s === 1 ? [W + 0.10, f * D] : s === 2 ? [f * W, D + 0.10] : [-W - 0.10, f * D]; if (s === 3 && p[1] > HDOOR[0] - 0.2 && p[1] < HDOOR[1] + 0.2) continue; sphere(a, p[0], -0.03, p[1], 0.17 + 0.07 * H9(i, 2), mx(ST, ST2, H9(i, 5)), 7, 5, i, [1.35, 0.8, 1.2], { geoJit: 0.22 }); }
+    box(a, -W - 0.46, -0.02, 0.5, 0.72, 0.16, 1.36, ST, 0.03, 0.05); chimney(a, -0.12, 0.42);
+    // the hearth: a stone apron, two piers, a beam with things on it, and the breast above
+    for (let i = 0; i < 6; i++) box(a, 2.24, 0.155, HEARTH.z + (i - 2.5) * 0.285, 0.72, 0.15, 0.275, mx(ST, ST2, H9(i, 21)), 0, 0.06); for (const s of [-1, 1]) for (let r = 0; r < 5; r++) box(a, 2.52, 0.32 + r * 0.185, HEARTH.z + s * 0.62, 0.62, 0.18, 0.30, mx(ST, ST2, H9(r, s + 30)), (H9(r, 2) - 0.5) * 0.08, 0.10); for (let r = 0; r < 4; r++) for (let i = 0; i < 4; i++) box(a, 2.86, 0.32 + r * 0.22, HEARTH.z + (i - 1.5) * 0.27, 0.12, 0.215, 0.262, sc(mx(ST, ST2, H9(r, i + 40)), 0.42), 0, 0.10);
+    CUR_MAT = 0.48; const IR = col(66, 62, 60); for (let i = 0; i < 5; i++) tube(a, [[2.18, 0.30, HEARTH.z + (i - 2) * 0.13], [2.66, 0.30, HEARTH.z + (i - 2) * 0.13]], [0.012, 0.012], IR, null, { radial: 5, per: 1 }); for (const s of [-1, 1]) tube(a, [[2.16, 0.22, HEARTH.z + s * 0.32], [2.16, 0.30, HEARTH.z + s * 0.32], [2.15, 0.46, HEARTH.z + s * 0.32]], [0.016, 0.016, 0.020], IR, null, { radial: 6, per: 2 }); CUR_MAT = GL2 ? 3.2 : 3; for (const [y, z, r] of [[0.36, -0.11, 0.055], [0.36, 0.09, 0.060], [0.455, 0.0, 0.052]]) tube(a, [[2.42 - 0.02, y, HEARTH.z + z - 0.24], [2.43, y + 0.01, HEARTH.z + z + 0.02], [2.41, y, HEARTH.z + z + 0.26]], [r, r * 1.05, r], col(74, 56, 44), col(58, 42, 34), { radial: 9, per: 4 }); CUR_MAT = M0; });
+  // what stands higher in the room than the low walls: with the east wall it would vanish, so it belongs to the things
+  bakeMesh('home_things', a => {
+    CUR_MAT = TIM; box(a, 2.50, 1.27, HEARTH.z, 0.74, 0.16, 1.80, DK, 0, 0.03); CUR_MAT = 4; for (let r = 0; r < 5; r++) for (let i = 0; i < 4; i++) box(a, 2.70 + r * 0.012, 1.45 + r * 0.20, HEARTH.z + (i - 1.5) * (0.34 - r * 0.018), 0.36, 0.195, 0.33 - r * 0.018, mx(ST, ST2, H9(r + 50, i)), 0, 0.10);
+    // on the beam: two candles, a clock, a heart
+    CUR_MAT = 0.14; for (const s of [-1, 1]){ loft(a, [[2.36, 1.35, HEARTH.z + s * 0.66, 0.045, 0.045], [2.36, 1.365, HEARTH.z + s * 0.66, 0.050, 0.050], [2.36, 1.372, HEARTH.z + s * 0.66, 0.024, 0.024], [2.36, 1.50, HEARTH.z + s * 0.66, 0.022, 0.022], [2.36, 1.505, HEARTH.z + s * 0.66, 0.004, 0.004]], (u, v) => v < 0.45 ? GD : WHITE, 12, 14, 'L'); } CUR_MAT = TIM; box(a, 2.38, 1.44, HEARTH.z + 0.02, 0.11, 0.18, 0.18, col(150, 92, 58), 0); CUR_MAT = 0.14; ball(a, 2.322, 1.455, HEARTH.z + 0.02, 0.066, WHITE, [0.12, 1, 1], 14); CUR_MAT = 0.48; tube(a, [[2.312, 1.455, HEARTH.z + 0.02], [2.312, 1.500, HEARTH.z + 0.02]], [0.004, 0.003], col(40, 36, 34), null, { radial: 4, per: 1 }); tube(a, [[2.312, 1.455, HEARTH.z + 0.02], [2.312, 1.468, HEARTH.z + 0.052]], [0.004, 0.003], col(40, 36, 34), null, { radial: 4, per: 1 });
+    // logs beside it
+    CUR_MAT = GL2 ? 3.2 : 3; for (let r = 0; r < 4; r++) for (let i = 0; i < 5 - r; i++){ const z = 1.62 + r * 0.062 + i * 0.125, y = 0.165 + r * 0.108; if (z > 2.32) continue; tube(a, [[2.30, y, z], [2.82, y + 0.004, z]], [0.058, 0.060], col(118, 88, 62), col(104, 78, 56), { radial: 8, per: 2 }); CUR_MAT = TIM; ball(a, 2.297, y, z, 0.056, col(218, 182, 132), [0.10, 1, 1], 9); CUR_MAT = GL2 ? 3.2 : 3; }
+    // a braided rug in their three colours
+    CUR_MAT = 0.14; for (let k = 0; k < 11; k++){ const r = 0.06 + k * 0.078, n = 20 + k * 3; tube(a, [...Array(n + 1)].map((_, i) => { const w = i / n * 6.28319; return [1.02 + Math.sin(w) * r * 1.05, 0.108, 0.62 + Math.cos(w) * r]; }), Array(n + 1).fill(0.041), sc(k % 4 === 3 ? WHITE : GR[k % 4], 0.92 + 0.08 * (k % 2)), null, { radial: 4, per: 1 }); }
+    // the table, three stools, supper
+    CUR_MAT = TIM; const TX = -1.55, TZ = 1.62; loft(a, [[TX, 0.765, TZ, 0.05, 0.05], [TX, 0.768, TZ, 0.44, 0.44], [TX, 0.790, TZ, 0.455, 0.455], [TX, 0.812, TZ, 0.445, 0.445], [TX, 0.815, TZ, 0.01, 0.01]], (u, v, p) => mx(PLK, LOG2, H9(Math.floor(p[0] * 9), 2) * 0.6), 30, 14, 'L'); tube(a, [[TX, 0.10, TZ], [TX, 0.45, TZ], [TX, 0.78, TZ]], [0.085, 0.050, 0.075], DK, null, { radial: 10, per: 5 }); for (let i = 0; i < 3; i++){ const q = i * 2.0944 + 0.5; tube(a, [[TX, 0.22, TZ], [TX + Math.cos(q) * 0.27, 0.12, TZ + Math.sin(q) * 0.27]], [0.040, 0.034], DK, null, { radial: 7, per: 2 }); }
+    [[0.62, -0.30], [-0.62, -0.38], [-0.08, 0.60]].forEach(([dx, dz], i) => { const x = TX + dx, z = TZ + dz; CUR_MAT = 0.14; loft(a, [[x, 0.42, z, 0.165, 0.165], [x, 0.45, z, 0.180, 0.180], [x, 0.485, z, 0.160, 0.160], [x, 0.495, z, 0.02, 0.02]], () => GR[i], 18, 10, 'L'); CUR_MAT = TIM; for (let k = 0; k < 3; k++){ const q = k * 2.0944 + i; tube(a, [[x + Math.cos(q) * 0.10, 0.43, z + Math.sin(q) * 0.10], [x + Math.cos(q) * 0.155, 0.10, z + Math.sin(q) * 0.155]], [0.020, 0.017], DK, null, { radial: 6, per: 2 }); } });
+    CUR_MAT = 0.14; loft(a, [[TX + 0.20, 0.815, TZ - 0.12, 0.05, 0.05], [TX + 0.20, 0.825, TZ - 0.12, 0.075, 0.075], [TX + 0.20, 0.885, TZ - 0.12, 0.120, 0.120], [TX + 0.20, 0.880, TZ - 0.12, 0.108, 0.108], [TX + 0.20, 0.845, TZ - 0.12, 0.01, 0.01]], () => col(92, 132, 170), 18, 12, 'L'); for (const [x, z, c] of [[0.17, -0.15, col(204, 52, 48)], [0.24, -0.11, col(226, 176, 60)], [0.19, -0.07, col(196, 60, 52)]]) ball(a, TX + x, 0.895, TZ + z, 0.042, c, [1, 0.92, 1], 10); loft(a, [[TX - 0.19, 0.815, TZ + 0.15, 0.045, 0.045], [TX - 0.19, 0.86, TZ + 0.15, 0.062, 0.062], [TX - 0.19, 0.93, TZ + 0.15, 0.040, 0.040], [TX - 0.19, 0.97, TZ + 0.15, 0.050, 0.050]], () => WHITE, 14, 10, 'L'); CUR_MAT = 0.18; for (let i = 0; i < 6; i++){ const q = i * 1.05, r = 0.07, x = TX - 0.19 + Math.cos(q) * r, z = TZ + 0.15 + Math.sin(q) * r, y = 1.10 + 0.04 * (i % 2); tube(a, [[TX - 0.19, 0.95, TZ + 0.15], [x, y, z]], [0.004, 0.003], col(84, 130, 66), null, { radial: 4, per: 2 }); ball(a, x, y + 0.012, z, 0.026, [col(244, 214, 90), col(232, 120, 150), WHITE][i % 3], [1, 0.6, 1], 8); } CUR_MAT = 0.48; for (const y of [0.822, 0.945]) loft(a, [[TX, y, TZ, 0.040, 0.040], [TX, y + 0.012, TZ, 0.040, 0.040]], () => GD, 10, 3, 'L'); for (let i = 0; i < 4; i++){ const q = i * 1.5708; tube(a, [[TX + Math.cos(q) * 0.036, 0.825, TZ + Math.sin(q) * 0.036], [TX + Math.cos(q) * 0.036, 0.95, TZ + Math.sin(q) * 0.036]], [0.004, 0.004], GD, null, { radial: 4, per: 1 }); }
+    // his basket, with a cushion and a bone
+    CUR_MAT = 3.44; const BX = 1.42, BZ = 1.42; for (let k = 0; k < 4; k++) tube(a, [...Array(29)].map((_, i) => { const w = i / 28 * 6.28319; return [BX + Math.sin(w) * (0.36 + k * 0.012), 0.125 + k * 0.045 - (Math.cos(w - 0.9) > 0.86 && k > 1 ? 0.05 : 0), BZ + Math.cos(w) * (0.30 + k * 0.012)]; }), Array(29).fill(0.026), k % 2 ? col(178, 132, 82) : col(156, 112, 68), null, { radial: 6, per: 1 }); CUR_MAT = 0.14; ball(a, BX, 0.150, BZ, 0.335, col(188, 74, 74), [1, 0.16, 0.84], 20);
+    // bunting under the roof beam
+    CUR_MAT = 0.14; for (let i = 0; i < 13; i++){ const x = -2.35 + i * 0.36, y = u => 2.02 - 0.10 * Math.sin((u + 2.35) / 4.4 * Math.PI) * 1.0, c = GR[i % 3], z = -D + 0.16; pushTriVNC(a, [x, y(x), z], [x + 0.15, y(x) - 0.24, z + 0.01], [x + 0.30, y(x + 0.3), z], [0, 0, 1], [0, 0, 1], [0, 0, 1], c, sc(c, 0.85), c, 1); pushTriVNC(a, [x, y(x), z], [x + 0.30, y(x + 0.3), z], [x + 0.15, y(x) - 0.24, z + 0.01], [0, 0, -1], [0, 0, -1], [0, 0, -1], c, c, c, 1); } CUR_MAT = M0; });
+  bakeMesh('home_beds', a => { HBED.forEach(([bx, who], i) => { const C = GR[i], z0 = HBED_Z[0], z1 = HBED_Z[1], hw = HBED_W - 0.045; CUR_MAT = TIM; for (const s of [-1, 1]){ tube(a, [[bx + s * hw, 0.08, z0 + 0.05], [bx + s * hw, 0.6, z0 + 0.05], [bx + s * hw, 1.02, z0 + 0.05]], [0.036, 0.032, 0.034], DK, null, { radial: 9, per: 4 }); ball(a, bx + s * hw, 1.06, z0 + 0.05, 0.048, DK, null, 11); tube(a, [[bx + s * hw, 0.08, z1 - 0.04], [bx + s * hw, 0.62, z1 - 0.04]], [0.034, 0.032], DK, null, { radial: 9, per: 3 }); ball(a, bx + s * hw, 0.655, z1 - 0.04, 0.042, DK, null, 10); box(a, bx + s * hw, 0.30, (z0 + z1) / 2, 0.040, 0.15, z1 - z0 - 0.08, PLK, 0); }
+      loft(a, [[bx, 0.42, z0 + 0.05, hw, 0.020], [bx, 0.86, z0 + 0.05, hw, 0.020], [bx, 0.98, z0 + 0.05, hw * 0.80, 0.020], [bx, 1.05, z0 + 0.05, hw * 0.42, 0.020], [bx, 1.07, z0 + 0.05, 0.02, 0.018]], () => PLK, 24, 16, 'L'); loft(a, [[bx, 0.24, z1 - 0.04, hw, 0.018], [bx, 0.50, z1 - 0.04, hw, 0.018], [bx, 0.56, z1 - 0.04, hw * 0.6, 0.018], [bx, 0.57, z1 - 0.04, 0.02, 0.016]], () => PLK, 20, 10, 'L');
+      // her letter on the headboard, a heart at the foot
+      CUR_MAT = 0.28; const L9 = pts => tube(a, pts.map(p => [bx + p[0] * 0.075, 0.90 + p[1] * 0.085, z0 + 0.082]), pts.map(() => 0.0125), sc(C, 0.95), null, { radial: 6, per: 2 }); if (who === 'emy'){ L9([[0.7, 1], [-0.6, 1], [-0.6, -1], [0.7, -1]]); L9([[-0.6, 0], [0.45, 0]]); } else if (who === 'vilda') L9([[-0.8, 1], [0, -1], [0.8, 1]]); else { L9([[-0.8, -1], [0, 1], [0.8, -1]]); L9([[-0.45, -0.2], [0.45, -0.2]]); }
+      // mattress, sheet, pillow, and a quilt of patches
+      CUR_MAT = 0.14; box(a, bx, 0.385, (z0 + z1) / 2, 2 * hw - 0.05, 0.17, z1 - z0 - 0.12, WHITE, 0); ball(a, bx, 0.515, z0 + 0.30, 0.235, WHITE, [1.32, 0.30, 0.72], 20); const NX = 6, NZ = 7, qz0 = z0 + 0.60, qz1 = z1 - 0.09, qy = 0.492, qw = hw + 0.012; for (let j = 0; j < NZ; j++) for (let k = 0; k < NX; k++){ const x0 = bx - qw + k / NX * 2 * qw, x1 = x0 + 2 * qw / NX, y0 = lerp(qz0, qz1, j / NZ), y1 = lerp(qz0, qz1, (j + 1) / NZ), h = H9(k + i * 9, j), c = h < 0.42 ? C : h < 0.62 ? sc(C, 0.72) : h < 0.82 ? WHITE : [col(232, 170, 120), col(240, 206, 110), col(236, 150, 160)][i], m = [(x0 + x1) / 2, qy + 0.020, (y0 + y1) / 2], P4 = [[x0, qy, y0], [x0, qy, y1], [x1, qy, y1], [x1, qy, y0]]; for (let q = 0; q < 4; q++){ const A = P4[q], B = P4[(q + 1) % 4], n = [(A[0] + B[0]) / 2 - m[0], 0.09, (A[2] + B[2]) / 2 - m[2]], l = Math.hypot(...n), N = n.map(v => v / l); pushTriVNC(a, A, B, m, N, N, [0, 1, 0], sc(c, 0.86), sc(c, 0.86), c, 1); } }
+      for (const s of [-1, 1]) for (let j = 0; j < NZ; j++){ const y0 = lerp(qz0, qz1, j / NZ), y1 = lerp(qz0, qz1, (j + 1) / NZ), c = [C, WHITE, sc(C, 0.72)][(j + i) % 3], x = bx + s * qw, n = [s, 0, 0], p = [[x, qy, y0], [x, qy, y1], [x + s * 0.012, 0.27, y1], [x + s * 0.012, 0.27, y0]]; if (s > 0) quad(a, p[0], p[1], p[2], p[3], n, c, sc(c, 0.8)); else quad(a, p[1], p[0], p[3], p[2], n, c, sc(c, 0.8)); } { const c = sc(C, 0.72), p = [[bx - qw, qy, qz1], [bx + qw, qy, qz1], [bx + qw, 0.27, qz1 + 0.01], [bx - qw, 0.27, qz1 + 0.01]]; quad(a, p[1], p[0], p[3], p[2], [0, 0, 1], c, sc(c, 0.8)); }
+      // somebody soft sits on every pillow: a rabbit, a bear, a fox
+      CUR_MAT = 0.18; const TC = [col(214, 200, 184), col(176, 126, 82), col(222, 130, 70)][i], tx = bx + 0.24, tz = z0 + 0.27, ty = 0.60; ball(a, tx, ty + 0.055, tz, 0.062, TC, [1, 1.1, 0.9], 12); ball(a, tx, ty + 0.150, tz + 0.008, 0.052, TC, [1.05, 0.95, 0.95], 12); for (const s of [-1, 1]){ ball(a, tx + s * 0.050, ty + 0.070, tz + 0.030, 0.022, TC, [0.8, 1.5, 0.9], 8); ball(a, tx + s * 0.036, ty + 0.010, tz + 0.066, 0.026, TC, [0.9, 0.8, 1.6], 8); if (i === 0) ball(a, tx + s * 0.022, ty + 0.235, tz, 0.017, TC, [0.8, 3.0, 0.5], 8); else if (i === 1) ball(a, tx + s * 0.040, ty + 0.196, tz, 0.019, TC, [1, 1, 0.5], 8); else ball(a, tx + s * 0.034, ty + 0.200, tz, 0.019, TC, [0.8, 1.5, 0.5], 8); CUR_MAT = 0; ball(a, tx + s * 0.019, ty + 0.160, tz + 0.053, 0.0065, col(24, 20, 20), null, 7); CUR_MAT = 0.18; } ball(a, tx, ty + 0.138, tz + 0.052, 0.018, i === 2 ? WHITE : sc(TC, 1.12), [1.1, 0.8, 0.8], 8); CUR_MAT = 0; ball(a, tx, ty + 0.146, tz + 0.068, 0.006, col(40, 26, 24), null, 6); CUR_MAT = 0.14; ball(a, tx, ty + 0.108, tz + 0.052, 0.014, C, [1.9, 0.9, 0.6], 8); }); CUR_MAT = M0; });
+  HBED.forEach(([, who], i) => bakeMesh('home_cover' + i, a => { CUR_MAT = 0.14; const C = GR[i], z0 = HBED_Z[0], z1 = HBED_Z[1], qw = HBED_W - 0.03, NZ = 12, NX = 10, at = (u, v) => { const x = (u * 2 - 1) * qw, b = Math.pow(Math.max(0, Math.cos((u * 2 - 1) * 1.35)), 0.8), h = (0.10 + 0.125 * Math.sin(Math.min(1, v * 1.25 + 0.25) * 2.6)) * b; return [x, 0.50 + h + (v < 0.06 ? 0.015 : 0), lerp(z0 + 0.62, z1 - 0.10, v)]; }; for (let j = 0; j < NZ; j++) for (let k = 0; k < NX; k++){ const p = [[k, j], [k, j + 1], [k + 1, j + 1], [k + 1, j]].map(([q, r]) => at(q / NX, r / NZ)), u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, N = n.map(q => q / l), h = H9(k + i * 9, j), c = j === 0 ? WHITE : h < 0.46 ? C : h < 0.66 ? sc(C, 0.72) : h < 0.84 ? WHITE : [col(232, 170, 120), col(240, 206, 110), col(236, 150, 160)][i]; quad(a, p[0], p[1], p[2], p[3], N, c); } void who; CUR_MAT = M0; }));
+  bakeMesh('home_door', a => { CUR_MAT = TIM; const w = HDOOR[1] - HDOOR[0] - 0.09; for (let i = 0; i < 6; i++) box(a, 0, 1.02, (i + 0.5) / 6 * w + 0.02, 0.055, 1.84, w / 6 - 0.008, mx(col(150, 100, 62), col(176, 122, 78), H9(i, 3)), 0); for (const y of [0.45, 1.55]) box(a, 0.035, y, w / 2 + 0.02, 0.03, 0.12, w - 0.04, DK, 0); CUR_MAT = 0.48; for (const y of [0.45, 1.55]) box(a, -0.036, y, w * 0.36, 0.012, 0.05, w * 0.66, col(74, 70, 66), 0); ball(a, -0.060, 1.0, w - 0.08, 0.030, GD, null, 10); ball(a, 0.060, 1.0, w - 0.08, 0.030, GD, null, 10); CUR_MAT = 0.28; { const p = [...Array(25)].map((_, i) => { const q = i / 24 * 6.28319; return [-0.040, 1.45 + (13 * Math.cos(q) - 5 * Math.cos(2 * q) - 2 * Math.cos(3 * q) - Math.cos(4 * q)) * 0.0085, w / 2 + 0.02 + 0.125 * Math.pow(Math.sin(q), 3)]; }); tube(a, p, p.map(() => 0.016), col(206, 74, 78), null, { radial: 6, per: 1 }); } CUR_MAT = M0; });
+  bakeMesh('home_panes', a => { CUR_MAT = 9; const P9 = (k, c) => { const ns = k === 'n' || k === 's', at = (k === 'n' ? -D : k === 's' ? D : k === 'e' ? W : -W), sg = Math.sign(at); for (const [a0, a1, y0, y1] of holes[k]){ if (y0 < 0) continue; const o = at + sg * 0.02, p = ns ? [[a0, y0, o], [a1, y0, o], [a1, y1, o], [a0, y1, o]] : [[o, y0, a0], [o, y0, a1], [o, y1, a1], [o, y1, a0]], n = ns ? [0, 0, sg] : [sg, 0, 0]; quad(a, p[0], p[1], p[2], p[3], n, c, sc(c, 1.15)); } }; for (const k of ['n', 'e', 's', 'w']) P9(k, [0.62, 0.62, 0.62]); CUR_MAT = M0; });
+  // the roof: shingles in rows, moss on the shady side, boards beneath
+  const EV = 0.50, RY = 3.78, EY = 2.16, half = D + EV, slope = (RY - EY) / half, LX = W + 0.46;
+  const roofAt = (x, k, s, up) => [x, RY - k * half * slope + (up || 0), s * k * half];
+  bakeMesh('home_roof', a => { const nl = Math.hypot(1, slope); for (const s of [-1, 1]){ const n = [0, 1 / nl, s * slope / nl], R = LITE ? 8 : 11, N = LITE ? 16 : 24; CUR_MAT = TIM; quad(a, ...(s > 0 ? [roofAt(-LX, 0, s, -0.06), roofAt(LX, 0, s, -0.06), roofAt(LX, 1, s, -0.06), roofAt(-LX, 1, s, -0.06)] : [roofAt(LX, 0, s, -0.06), roofAt(-LX, 0, s, -0.06), roofAt(-LX, 1, s, -0.06), roofAt(LX, 1, s, -0.06)]), n.map(v => -v), sc(PLK, 0.85));
+      for (let r = 0; r < R; r++) for (let i = 0; i < N; i++){ const off = (r % 2) * 0.5, x0 = -LX + (i + off - 0.25) / N * 2 * LX, x1 = Math.min(LX, x0 + 2 * LX / N - 0.012), xa = Math.max(-LX, x0); if (x1 <= xa) continue; const k0 = r / R - 0.02, k1 = (r + 1.12) / R + 0.018 * H9(i, r) - 0.02, moss = Math.max(0, H9(i * 3 + 1, r * 5 + s) - (s < 0 ? 0.52 : 0.76)) * 2.1, c = sc(mx(mx(col(134, 98, 70), col(108, 80, 60), H9(i, r + s * 7)), col(104, 126, 62), Math.min(0.8, moss)), 0.9 + 0.25 * H9(i + 5, r)), p0 = roofAt(xa, k0, s, 0.03), p1 = roofAt(x1, k0, s, 0.03), p2 = roofAt(x1, k1, s, 0.075), p3 = roofAt(xa, k1, s, 0.075), d2 = [p2[0], p2[1] - 0.05, p2[2]], d3 = [p3[0], p3[1] - 0.05, p3[2]]; if (s > 0){ quad(a, p0, p3, p2, p1, n, c, sc(c, 0.92)); quad(a, p3, d3, d2, p2, [0, 0, 1], sc(c, 0.6)); } else { quad(a, p1, p2, p3, p0, n, c, sc(c, 0.92)); quad(a, p2, d2, d3, p3, [0, 0, -1], sc(c, 0.6)); } }
+      for (const e of [-1, 1]) tube(a, [roofAt(e * LX, -0.01, s, 0.01), roofAt(e * LX, 0.5, s, 0.01), roofAt(e * LX, 1.02, s, 0.01)], [0.055, 0.055, 0.050], PLK, null, { radial: 6, per: 2 }); }
+    tube(a, [[-LX - 0.02, RY + 0.03, 0], [0, RY + 0.045, 0], [LX + 0.02, RY + 0.03, 0]], [0.075, 0.075, 0.075], DK, null, { radial: 8, per: 5 });
+    // the gables: upright boards, with a little round window each
+    for (const e of [-1, 1]) for (let i = 0; i < 20; i++){ const z0 = -D - 0.1 + i / 20 * (2 * D + 0.2), z1 = z0 + (2 * D + 0.2) / 20 - 0.008, top = z => RY - 0.08 - Math.abs(z) * slope, x = e * W, c = mx(PLK, LOG2, H9(i, e + 6)), y0 = 2.14; for (const f of [1, -1]){ const X = x + f * 0.03, n = [f, 0, 0], p = [[X, y0, z0], [X, y0, z1], [X, Math.max(y0, top(z1)), z1], [X, Math.max(y0, top(z0)), z0]]; if (f > 0) quad(a, p[1], p[0], p[3], p[2], n, c); else quad(a, p[0], p[1], p[2], p[3], n, c); } }
+    CUR_MAT = 0.28; for (const f of [1]) tube(a, [...Array(21)].map((_, i) => { const q = i / 20 * 6.28319; return [-W - 0.045 * f, 2.88 + Math.cos(q) * 0.20, Math.sin(q) * 0.20]; }), Array(21).fill(0.032), sc(GR[1], 0.8), null, { radial: 6, per: 1 }); CUR_MAT = 0; ball(a, -W - 0.035, 2.88, 0, 0.19, col(60, 74, 84), [0.06, 1, 1], 16);
+    chimney(a, 2.36, 4.30); CUR_MAT = 4; box(a, W, 4.36, HEARTH.z, 1.02, 0.10, 1.10, ST2, 0, 0.06); CUR_MAT = 0.28; for (const s of [-1, 1]) loft(a, [[W + 0.0, 4.40, HEARTH.z + s * 0.2, 0.10, 0.10], [W, 4.56, HEARTH.z + s * 0.2, 0.085, 0.085], [W, 4.57, HEARTH.z + s * 0.2, 0.05, 0.05]], () => col(176, 96, 66), 14, 6, 'L'); CUR_MAT = M0; });
+  bakeMesh('home_snow', a => { CUR_MAT = 0.42; const SN = [0.90, 0.93, 0.98], NX = 26, NK = 12; for (const s of [-1, 1]){ const at = (i, j) => { const k = j / NK * 1.03, x = -LX - 0.03 + i / NX * (2 * LX + 0.06), edge = Math.min(1, Math.min(i, NX - i) / 2.5, (NK - j) / 1.6 + 0.18); return roofAt(x, k + (j === NK ? 0.02 * Math.sin(i * 1.9) : 0), s, 0.075 + (0.11 + 0.035 * Math.sin(i * 0.8 + j)) * edge); }; for (let i = 0; i < NX; i++) for (let j = 0; j < NK; j++){ const p = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)], u = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]], v = [p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, f = n[1] < 0 ? -1 : 1, N = n.map(q => q / l * f); if (f > 0) quad(a, p[0], p[1], p[2], p[3], N, SN); else quad(a, p[3], p[2], p[1], p[0], N, SN); if (j === NK - 1){ const g = [p[1][0], p[1][1] - 0.11, p[1][2]], h = [p[2][0], p[2][1] - 0.11, p[2][2]]; quad(a, p[1], g, h, p[2], [0, 0, s], sc(SN, 0.92)); quad(a, p[2], h, g, p[1], [0, 0, s], sc(SN, 0.92)); } } } CUR_MAT = M0; });
+}
 function buildWinter(){
   const M0 = CUR_MAT, { loft, ball } = FOLK, sc = (c, k) => [c[0] * k, c[1] * k, c[2] * k], WHITE = [0.93, 0.95, 0.99], WD = col(150, 112, 74), WD2 = col(112, 82, 54), BR = col(206, 164, 84), COAL = col(26, 24, 26), TWIG = col(84, 64, 46);
   const cone = (a, x, y, z, r, h, c, n) => { for (let i = 0; i < n; i++){ const p = k => { const th = k / n * 6.28319; return [x + Math.sin(th) * r, y, z + Math.cos(th) * r]; }, q = k => { const th = k / n * 6.28319; return [Math.sin(th) * 0.9, 0.42, Math.cos(th) * 0.9]; }; pushTriVNC(a, p(i), p(i + 1), [x, y + h, z], q(i), q(i + 1), q(i + 0.5), c, c, sc(c, 1.15), 1); } };
@@ -19388,7 +19624,7 @@ function winterHUD(){
 /* ================= friends of the wild =================
    Deer graze, listen and bound away; rabbits hop. Hold out something good, keep still, and they come to her hand. */
 const HANDF = { on: false }, WILDS = { seen: 0, sh: null, table: [] };
-const BIRDT = { x: 56.0, y: 68.0 };
+const BIRDT = { x: 55.7, y: 70.2 };
 const fedOf = k => (tally && tally.fed && tally.fed[k]) || 0;
 const WILD_KIN = ['bird', 'hare', 'duck', 'deer'], WILD_FOOD = { deer: ['apple', 'berry'], hare: ['berry', 'apple', 'seed'], duck: ['seed'], bird: ['seed', 'berry'] }, WILD_NAME = { deer: 'the deer', hare: 'the rabbit', duck: 'the duck', bird: 'the birds' }, FOOD_SAY = { apple: 'an apple', berry: 'some berries', seed: 'some seeds' };
 const BIRD_IDS = ['robin', 'tit', 'finch'];
@@ -19720,7 +19956,7 @@ function skyTonight(lst){
 }
 const skyClear = () => ENV.night > 0.55 && ENV.cloud < 0.62 && ENV.rain < 0.1;
 /* a clearing: no crowns overhead */
-function openSky(){ let n = 0; const x = Math.floor(P.x / T), y = Math.floor(P.y / T); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (gridAt((x + i + 0.5) * T, (y + j + 0.5) * T) === TREE) n++; return n < 4; }
+function openSky(){ if (hausIn(P)) return false; let n = 0; const x = Math.floor(P.x / T), y = Math.floor(P.y / T); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (gridAt((x + i + 0.5) * T, (y + j + 0.5) * T) === TREE) n++; return n < 4; }
 function starsOn(){
   if (STAR.on || !skyClear()) return; STAR.boat = !!BT.on; if (!STAR.boat){ if (P.emo !== 'lie') emote('lie'); if (P.emo !== 'lie') return; } STAR.was = firstPerson; firstPerson = true; spyOn(false); const d = SEAS.now === 'winter' && SEAS.ice ? 'winter' : SEAS.now; Object.assign(STAR, { on: true, el: 0.95, yaw: cam.yaw, c: -1, n: 0, t: 0, lst: LST9[d] === undefined ? 19.5 : LST9[d], sh: null, next: 4 + Math.random() * 5, wish: 0, name: 0, got: null, lx: cam.yaw, lp: 0 }); cam.pitchOff = 0; STAR.dirs = skyTonight(STAR.lst); P.lock = null;
   let b = -1, best = 9; STAR.dirs.forEach((D, i) => { if (!D || starGot() >> i & 1) return; const a = Math.abs(wrapA(Math.atan2(D.mid[2], D.mid[0]) - cam.yaw)); if (a < best){ best = a; b = i; } }); if (b >= 0){ const m = STAR.dirs[b].mid; STAR.yaw = Math.atan2(m[2], m[0]) + 0.35; STAR.el = Math.asin(m[1]) - 0.12; }
@@ -20480,7 +20716,7 @@ function bookNear(C){ for (const st of [...npcs, babaSt, cairnSt, gcSt, marshSt]
 CO_NEWS.riddle = m => { bookMark(String(m.b), m.i | 0, true); };
 
 
-buildPonies(); buildFun(); buildPlay2(); buildPlay3(); buildPlay4(); buildPlay5(); buildAngle(); buildMush(); buildReal(); buildWinter(); buildFeed(); buildBoat(); buildSisters(); buildCases();
+buildPonies(); buildFun(); buildPlay2(); buildPlay3(); buildPlay4(); buildPlay5(); buildAngle(); buildMush(); buildReal(); buildWinter(); buildHaus(); buildCute(); buildFeed(); buildBoat(); buildSisters(); buildCases();
 
 
 $id('btnUpright').addEventListener('click', () => { document.body.classList.add('upright'); wakeAudio(); });
