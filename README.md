@@ -109,6 +109,7 @@ Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an
 | Small ring / eye / bowl / star / arrows | Lock on / creep / eat / starlight / change weapon |
 | Tap the map | Make it large |
 | Question mark | A hint; tap again to hear more |
+| Little house | Home, and back again |
 | Bag / pause | Inventory and journal / pause, sound, challenge, hints, photo mode |
 
 On-screen controls appear with the first touch and step aside when a keyboard or mouse is used.
@@ -185,6 +186,54 @@ and so do a cow with her calf, sheep and a lamb, a goat, a pig with piglets, hen
 - At night the hens sleep in their house, and the others lie down in the grass.
 
 The code is in the section `THE LITTLE FARM`.
+
+## The home button
+
+One press, from anywhere, and she stands in front of her own fireplace: the **little house** on the phone, the tablet and the
+phone controller, or the **delete** key (Backspace). Press it again at home, and it brings her **back to exactly where she was**, or straight to the
+market, the practice ground or the farm. She lets go of whatever she was doing, even in the middle of a fight.
+
+## The digital clock
+
+A real one, with seven glowing strokes for every digit: beside the map, on the market, and on the mantelpiece in the house. It
+shows the time in the woods or the **real time**, in 24 hours or with am and pm, and in six colours. Set it at the market clock, at
+the fireplace, or in the pause menu.
+
+## The market
+
+North of the house, around the big clock. People stroll from stall to stall, and like to be said hello to.
+
+- **Mina's sweets:** toffee apples, pretzels, candy floss, ice cream (in winter: roasted almonds), and a bag for everybody.
+- **Old Jorgen's toys:** a balloon, a pinwheel that turns faster the faster she runs, soap bubbles and a kite. The key **8**, or
+  *Toys* in the bar with the dances, takes them out. Sisters see them, too.
+- **Selma's wool:** wool, a spinning wheel, and somebody who buys eggs, milk and vegetables from the farm.
+- **Bruna the smith:** sharpens weapons, sells arrows, and builds the giant shield.
+- **Pip's stall for pets.**
+
+**The lemonade stand** beside it is how she earns the money. Customers come and say what they would like: how many lemons, how much
+honey, and later ice, strawberries and mint. Their wish hangs over their heads as a picture. The better and quicker it is mixed,
+the bigger the tip; eight glasses a day are about 40 rupees. In winter it is hot lemonade. A sister can **help at the stand**: then
+both earn the same.
+
+## The giant shield
+
+Made by Bruna, 60 rupees, in six colours. It unfolds like a fan, and there is **room for at least three behind it**: whoever stands
+there is safe, sisters and dog included, and nothing gets through from the front or the sides. Hold the shield button as always. The
+key **9** changes between the giant shield and the small, quick one.
+
+## Clothes from the farm
+
+Shear the **sheep** (the wool grows again in three minutes) or comb the **goat**, and bring the wool to Selma's spinning wheel. Choose
+what it shall be, choose the colours, and knit what she calls, *knit one* or *purl one*: a very long scarf, leg warmers, woolly
+slippers, a lamb hat with ears, a poncho with fringes, or a waistcoat like a cloud. What is finished hangs in the wardrobe for all
+three, for good.
+
+## The practice ground
+
+Behind the farm, with straw men, targets, a machine that throws soft balls, and **Juno** with her foam sword. Nobody can lose a heart
+here. **Coach Runa** teaches seven lessons: the strike, three in a row, the whirl, the shield, the roll, the bow (she lends one), and
+a friendly match. For each of them there is a **belt**, from yellow to black. Also: a race against the clock, and matches between
+sisters, first to five.
 
 ## The monsters
 
@@ -379,6 +428,9 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | 1 – 6 | Change weapon |
 | 7 | The monsters' weapons, one after another |
 | I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
+| Delete / Backspace | Home, and back again |
+| 8 | The toy bag |
+| 9 | The giant shield or the small one |
 | 0 | The dressing room (at the water it skips a stone) |
 | C | First person, *through her eyes* |
 | / | The songbook: choose the music |
