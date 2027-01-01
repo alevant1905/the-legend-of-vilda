@@ -38,6 +38,21 @@ her and does her part. So one or two girls can finish the story too, but never b
 is told on storybook pages that are read aloud. Older saved journeys keep working. The code is in the section
 `THE LIGHT WITH THREE HEARTS`.
 
+## Level 2: The Night Train
+
+When the light of the woods is whole again, a whistle blows in the far meadow. **Odile**, the conductor of train number 27, needs
+help: all along her railway the lights have gone out. Only small, dark footprints were left behind.
+
+| Where | What it takes |
+|---|---|
+| **Pelican Bay** | The lens of the lighthouse is broken. Find its six pieces on the beach, the pier and the rocks, blow a new one with Lino in the order he says, and take it to Captain Marla |
+| **Starlight City** | The great star needs four fuses. Four people have them, and Pola from the post office has four parcels for these people. In which order the fuses go into the box is written very big, over the station |
+| **Snowbell** | Three children want to hang three bells on the northern lantern, but the Snoffs throw snowballs at everything that moves. All three fit behind the giant shield; Grandma Signe lends one to whoever has none |
+| **The station on no map** | Somebody very small is hiding here, with a very big shadow. Three lamps have to burn at the same time: each sister lights one, or one girl is quick |
+
+What one sister has done, all of them have done. The tales in between are read aloud, and have pictures of their own. At the end there is a new
+friend, a golden ticket for free journeys, two heart containers and 50 rupees.
+
 ## When it gets tricky: hints
 
 Press **H**, or tap the **?**, at any time. Poochkin has an idea for whatever is going on right now: the story, a puzzle, a fight,
@@ -191,7 +206,7 @@ The code is in the section `THE LITTLE FARM`.
 
 One press, from anywhere, and she stands in front of her own fireplace: the **little house** on the phone, the tablet and the
 phone controller, or the **delete** key (Backspace). Press it again at home, and it brings her **back to exactly where she was**, or straight to the
-market, the practice ground or the farm. She lets go of whatever she was doing, even in the middle of a fight.
+market, the station, the practice ground or the farm. She lets go of whatever she was doing, even in the middle of a fight.
 
 ## The digital clock
 
@@ -256,6 +271,21 @@ her shirts, and the pieces that only this brand makes. They hang in the wardrobe
 New in the dressing room, and free: a jersey, high-tops, a beret, bear ears, a unicorn horn, square glasses and cat eyes, and five more
 ready outfits. Eight more **hairstyles**: high ponytail, side plait, half up, space buns, crown plait, big curls, many little plaits and a
 pixie cut, new hair colours, and **coloured strands** in any of them.
+
+## The train and the three cities
+
+The **station** lies in the far meadow, in the south-western corner of the woods; the home button goes there, too (*To the station*). When somebody is
+waiting, the train comes out of its tunnel. A ticket costs four rupees, and the way back is included. On the way she sits at the window
+and looks out, or arrives right away. Sisters on the platform are asked whether they want to come along, and then sit opposite each other. The cities
+can be visited at any time, also before level 2.
+
+- **Pelican Bay,** the town by the sea: a beach, a pier, sailing boats, gulls that like ice cream, a bakery, a tea room, a bookshop, and the lighthouse.
+- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, a cinema with a film that is different every
+  time, an arcade where lights want to be followed, a fashion house, and a **big wheel** she can ride.
+- **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, cocoa, and ice to skate on, in summer, too.
+
+**People live there.** They walk about on rounds of their own, wave, and have something to say to anybody who says hello. At
+night the lamps and the windows are lit. The small map shows the city she is in, and hints and golden paws work there as well.
 
 ## The practice ground
 
