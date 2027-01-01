@@ -119,9 +119,9 @@ A phone can also be played upright: choose **Play upright instead** when it asks
 Press **ENTER** on the title screen to open the **dressing room**. Choose **Emy, Vilda or Athena**, then dress her as
 you like. Drag her to turn her round; the picture moves closer to whatever is being chosen.
 
-- **Outfits.** Twelve ready to wear (forest ranger, rainy day, little fox, woodland fairy, baby dragon…), four pegs per
+- **Outfits.** Seventeen ready to wear (forest ranger, rainy day, little fox, woodland fairy, baby dragon…), four pegs per
   girl for outfits of her own, *Surprise me!*, and *As on the first day*, which brings back what she came in.
-- **Hair.** Ten styles from long and wavy to plaits, bunches and buns, three lengths, a fringe, any colour, dipped tips.
+- **Hair.** Eighteen styles from long and wavy to plaits, bunches, buns and big curls, three lengths, a fringe, any colour, dipped tips.
 - **Face.** Nine face paints, glasses, eye colour, freckles, skin, or an uploaded photo (it never leaves the machine).
 - **Clothes.** Hoodie, jumper, T-shirt, shirt, rain jacket or dress; shorts, skirts, tutu, leggings, trousers or
   dungarees; eight kinds of shoes and socks to go with them. Twenty dyes or any colour at all, twelve woven patterns in
@@ -208,12 +208,23 @@ North of the house, around the big clock. People stroll from stall to stall, and
   *Toys* in the bar with the dances, takes them out. Sisters see them, too.
 - **Selma's wool:** wool, a spinning wheel, and somebody who buys eggs, milk and vegetables from the farm.
 - **Bruna the smith:** sharpens weapons, sells arrows, and builds the giant shield.
-- **Pip's stall for pets.**
+- **Pip's stall for pets:** see the next chapter.
 
 **The lemonade stand** beside it is how she earns the money. Customers come and say what they would like: how many lemons, how much
 honey, and later ice, strawberries and mint. Their wish hangs over their heads as a picture. The better and quicker it is mixed,
 the bigger the tip; eight glasses a day are about 40 rupees. In winter it is hot lemonade. A sister can **help at the stand**: then
 both earn the same.
+
+## A pet of her own
+
+At Pip's stall on the market every girl makes her own pet. The first one is a present. Ten kinds to begin with: a little Poochkin, a
+cat, a bunny, a fox, a bear cub, a dragon, a unicorn, a hedgehog, a panda and a tiger cub. Then everything can be changed: two colours and
+the pattern, a short, curly or long coat, ears, tail, extras such as wings or a horn, the colour of the eyes, the size, and what it
+wears round its neck. **Surprise me** rolls the dice. And it gets a **name**, which she writes herself.
+
+From then on it runs along with her, sleeps when she rests, and sits on her back when she swims or rides. It knows seven **tricks**,
+likes to be stroked, digs up things now and then, and can be told to wait. Sisters see each other's pets, with their tricks. Each
+girl keeps hers on her own device. Poochkin is not jealous. Well, a little.
 
 ## The giant shield
 
@@ -227,6 +238,24 @@ Shear the **sheep** (the wool grows again in three minutes) or comb the **goat**
 what it shall be, choose the colours, and knit what she calls, *knit one* or *purl one*: a very long scarf, leg warmers, woolly
 slippers, a lamb hat with ears, a poncho with fringes, or a waistcoat like a cloud. What is finished hangs in the wardrobe for all
 three, for good.
+
+## Clothes with a name
+
+Selma also sells clothes by six brands, all of them invented for this game. Whoever buys one (12 to 18 rupees) gets its **logo** for
+her shirts, and the pieces that only this brand makes. They hang in the wardrobe for all three, for good.
+
+| Brand | What it is like | Only here |
+|---|---|---|
+| **Moonhare** | for everybody who dreams in the daytime | track trousers, headphones |
+| **Puddlejoy** | for jumping into things | a bucket hat |
+| **Ziggybolt** | faster than their own shadow | trainers that light up at every step |
+| **Acornia** | from the woods, for the woods | cargo trousers with pockets |
+| **Sparklefish** | it glitters, and it does not apologise | flares |
+| **Grumblebear** | warm, soft, and only a little bit grumpy | a college jacket, a puffer waistcoat |
+
+New in the dressing room, and free: a jersey, high-tops, a beret, bear ears, a unicorn horn, square glasses and cat eyes, and five more
+ready outfits. Eight more **hairstyles**: high ponytail, side plait, half up, space buns, crown plait, big curls, many little plaits and a
+pixie cut, new hair colours, and **coloured strands** in any of them.
 
 ## The practice ground
 
