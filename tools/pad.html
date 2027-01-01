@@ -43,7 +43,7 @@
   #tBell{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*2.9); }
   #tStar{ right:calc(var(--r) + var(--b)*2.46); bottom:calc(var(--d) + var(--b)*1.96); }
   #tEmo{ right:calc(var(--r) + var(--b)*2.42); bottom:calc(var(--d) + var(--b)*3.0); } #tCreep{ right:calc(var(--r) + var(--b)*1.5); bottom:calc(var(--d) + var(--b)*3.22); } #tCall{ right:calc(var(--r) + var(--b)*3.36); bottom:calc(var(--d) + var(--b)*2.3); }
-  #tBag,#tPause,#tHint{ width:44px; height:44px; top:var(--t); border-radius:12px; } #tHint{ right:calc(var(--r) + 104px); color:#ffd36a; border-color:#e8b84a; } #tRoll.now{ border-color:#ff6a4a; box-shadow:0 0 0 3px rgba(255,106,74,.55), 0 0 24px rgba(255,106,74,.8); } #tPause{ right:var(--r); } #tBag{ right:calc(var(--r) + 52px); }
+  #tHome{ right:calc(var(--r) + 156px); color:#9fe0a8; border-color:#7cc088; } #tBag,#tPause,#tHint,#tHome{ width:44px; height:44px; top:var(--t); border-radius:12px; } #tHint{ right:calc(var(--r) + 104px); color:#ffd36a; border-color:#e8b84a; } #tRoll.now{ border-color:#ff6a4a; box-shadow:0 0 0 3px rgba(255,106,74,.55), 0 0 24px rgba(255,106,74,.8); } #tPause{ right:var(--r); } #tBag{ right:calc(var(--r) + 52px); }
   #tUse{ width:auto; height:auto; min-height:48px; border-radius:24px; padding:6px 22px; left:50%; transform:translateX(-50%); bottom:var(--d); border-color:#e8b84a; background:rgba(70,56,18,.92); max-width:34vw; font-size:16px; line-height:1.15; color:#ffe9a0; }
   #menu{ position:absolute; inset:0; background:#14120b; display:flex; flex-direction:column; gap:8px; padding:var(--t) var(--r) var(--d) var(--l); box-sizing:border-box; }
   #talk{ flex:0 1 auto; max-height:44%; overflow:auto; touch-action:pan-y; line-height:1.35; font-size:15px; } #talk b{ color:#ffd982; display:block; margin-bottom:3px; }
@@ -251,7 +251,7 @@ function hold(b, code){
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { from = null; up(); });
 }
 for (const [id, ic, code, name] of [['tAtk', 'sword', 'KeyZ', 'Strike'], ['tJump', 'jump', 'Space', 'Jump'], ['tEmo', 'face', 'KeyT', 'Dance, sit, wave'], ['tRoll', 'roll', 'KeyX', 'Dodge'], ['tShield', 'shield', 'KeyK', 'Shield'], ['tBow', 'bow', 'KeyR', 'Bow'],
-  ['tLock', 'lock', 'KeyF', 'Lock on'], ['tEat', 'eat', 'KeyG', 'Eat'], ['tStar', 'star', 'KeyQ', 'Starlight'], ['tSwap', 'swap', 'swap', 'Change weapon'], ['tBell', 'song', 'KeyJ', 'Ring the songbell'], ['tCreep', 'creep', 'KeyV', 'Creep'], ['tCall', 'call', 'KeyB', 'Call'], ['tBag', 'bag', 'KeyI', 'Inventory'], ['tPause', 'pause', 'KeyP', 'Pause'], ['tHint', 'hint', 'KeyH', 'A hint'], ['tUse', '', 'KeyE', 'Use']]){
+  ['tLock', 'lock', 'KeyF', 'Lock on'], ['tEat', 'eat', 'KeyG', 'Eat'], ['tStar', 'star', 'KeyQ', 'Starlight'], ['tSwap', 'swap', 'swap', 'Change weapon'], ['tBell', 'song', 'KeyJ', 'Ring the songbell'], ['tCreep', 'creep', 'KeyV', 'Creep'], ['tCall', 'call', 'KeyB', 'Call'], ['tBag', 'bag', 'KeyI', 'Inventory'], ['tPause', 'pause', 'KeyP', 'Pause'], ['tHint', 'hint', 'KeyH', 'A hint'], ['tHome', 'home', 'Backspace', 'Home'], ['tUse', '', 'KeyE', 'Use']]){
   const b = document.createElement('button'); b.id = id; b.className = 'tb hidden'; b.setAttribute('aria-label', name); b.innerHTML = ic ? '<svg viewBox="0 0 48 48">' + TICON[ic] + '</svg><i></i>' : '<span></span>'; hold(b, code); $id('keys').appendChild(b);
 }
 const bar = (label, code) => { const b = document.createElement('button'); b.textContent = label; b.dataset.code = code; hold(b, code); $id('bar').appendChild(b); };

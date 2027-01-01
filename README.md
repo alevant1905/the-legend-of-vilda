@@ -38,6 +38,21 @@ her and does her part. So one or two girls can finish the story too, but never b
 is told on storybook pages that are read aloud. Older saved journeys keep working. The code is in the section
 `THE LIGHT WITH THREE HEARTS`.
 
+## Level 2: The Night Train
+
+When the light of the woods is whole again, a whistle blows in the far meadow. **Odile**, the conductor of train number 27, needs
+help: all along her railway the lights have gone out. Only small, dark footprints were left behind.
+
+| Where | What it takes |
+|---|---|
+| **Pelican Bay** | The lens of the lighthouse is broken. Find its six pieces on the beach, the pier and the rocks, blow a new one with Lino in the order he says, and take it to Captain Marla |
+| **Starlight City** | The great star needs four fuses. Four people have them, and Pola from the post office has four parcels for these people. In which order the fuses go into the box is written very big, over the station |
+| **Snowbell** | Three children want to hang three bells on the northern lantern, but the Snoffs throw snowballs at everything that moves. All three fit behind the giant shield; Grandma Signe lends one to whoever has none |
+| **The station on no map** | Somebody very small is hiding here, with a very big shadow. Three lamps have to burn at the same time: each sister lights one, or one girl is quick |
+
+What one sister has done, all of them have done. The tales in between are read aloud, and have pictures of their own. At the end there is a new
+friend, a golden ticket for free journeys, two heart containers and 50 rupees.
+
 ## When it gets tricky: hints
 
 Press **H**, or tap the **?**, at any time. Poochkin has an idea for whatever is going on right now: the story, a puzzle, a fight,
@@ -109,6 +124,7 @@ Safari and turn the phone sideways. **Share → Add to Home Screen** gives it an
 | Small ring / eye / bowl / star / arrows | Lock on / creep / eat / starlight / change weapon |
 | Tap the map | Make it large |
 | Question mark | A hint; tap again to hear more |
+| Little house | Home, and back again |
 | Bag / pause | Inventory and journal / pause, sound, challenge, hints, photo mode |
 
 On-screen controls appear with the first touch and step aside when a keyboard or mouse is used.
@@ -118,9 +134,9 @@ A phone can also be played upright: choose **Play upright instead** when it asks
 Press **ENTER** on the title screen to open the **dressing room**. Choose **Emy, Vilda or Athena**, then dress her as
 you like. Drag her to turn her round; the picture moves closer to whatever is being chosen.
 
-- **Outfits.** Twelve ready to wear (forest ranger, rainy day, little fox, woodland fairy, baby dragon…), four pegs per
+- **Outfits.** Seventeen ready to wear (forest ranger, rainy day, little fox, woodland fairy, baby dragon…), four pegs per
   girl for outfits of her own, *Surprise me!*, and *As on the first day*, which brings back what she came in.
-- **Hair.** Ten styles from long and wavy to plaits, bunches and buns, three lengths, a fringe, any colour, dipped tips.
+- **Hair.** Eighteen styles from long and wavy to plaits, bunches, buns and big curls, three lengths, a fringe, any colour, dipped tips.
 - **Face.** Nine face paints, glasses, eye colour, freckles, skin, or an uploaded photo (it never leaves the machine).
 - **Clothes.** Hoodie, jumper, T-shirt, shirt, rain jacket or dress; shorts, skirts, tutu, leggings, trousers or
   dungarees; eight kinds of shoes and socks to go with them. Twenty dyes or any colour at all, twelve woven patterns in
@@ -185,6 +201,98 @@ and so do a cow with her calf, sheep and a lamb, a goat, a pig with piglets, hen
 - At night the hens sleep in their house, and the others lie down in the grass.
 
 The code is in the section `THE LITTLE FARM`.
+
+## The home button
+
+One press, from anywhere, and she stands in front of her own fireplace: the **little house** on the phone, the tablet and the
+phone controller, or the **delete** key (Backspace). Press it again at home, and it brings her **back to exactly where she was**, or straight to the
+market, the station, the practice ground or the farm. She lets go of whatever she was doing, even in the middle of a fight.
+
+## The digital clock
+
+A real one, with seven glowing strokes for every digit: beside the map, on the market, and on the mantelpiece in the house. It
+shows the time in the woods or the **real time**, in 24 hours or with am and pm, and in six colours. Set it at the market clock, at
+the fireplace, or in the pause menu.
+
+## The market
+
+North of the house, around the big clock. People stroll from stall to stall, and like to be said hello to.
+
+- **Mina's sweets:** toffee apples, pretzels, candy floss, ice cream (in winter: roasted almonds), and a bag for everybody.
+- **Old Jorgen's toys:** a balloon, a pinwheel that turns faster the faster she runs, soap bubbles and a kite. The key **8**, or
+  *Toys* in the bar with the dances, takes them out. Sisters see them, too.
+- **Selma's wool:** wool, a spinning wheel, and somebody who buys eggs, milk and vegetables from the farm.
+- **Bruna the smith:** sharpens weapons, sells arrows, and builds the giant shield.
+- **Pip's stall for pets:** see the next chapter.
+
+**The lemonade stand** beside it is how she earns the money. Customers come and say what they would like: how many lemons, how much
+honey, and later ice, strawberries and mint. Their wish hangs over their heads as a picture. The better and quicker it is mixed,
+the bigger the tip; eight glasses a day are about 40 rupees. In winter it is hot lemonade. A sister can **help at the stand**: then
+both earn the same.
+
+## A pet of her own
+
+At Pip's stall on the market every girl makes her own pet. The first one is a present. Ten kinds to begin with: a little Poochkin, a
+cat, a bunny, a fox, a bear cub, a dragon, a unicorn, a hedgehog, a panda and a tiger cub. Then everything can be changed: two colours and
+the pattern, a short, curly or long coat, ears, tail, extras such as wings or a horn, the colour of the eyes, the size, and what it
+wears round its neck. **Surprise me** rolls the dice. And it gets a **name**, which she writes herself.
+
+From then on it runs along with her, sleeps when she rests, and sits on her back when she swims or rides. It knows seven **tricks**,
+likes to be stroked, digs up things now and then, and can be told to wait. Sisters see each other's pets, with their tricks. Each
+girl keeps hers on her own device. Poochkin is not jealous. Well, a little.
+
+## The giant shield
+
+Made by Bruna, 60 rupees, in six colours. It unfolds like a fan, and there is **room for at least three behind it**: whoever stands
+there is safe, sisters and dog included, and nothing gets through from the front or the sides. Hold the shield button as always. The
+key **9** changes between the giant shield and the small, quick one.
+
+## Clothes from the farm
+
+Shear the **sheep** (the wool grows again in three minutes) or comb the **goat**, and bring the wool to Selma's spinning wheel. Choose
+what it shall be, choose the colours, and knit what she calls, *knit one* or *purl one*: a very long scarf, leg warmers, woolly
+slippers, a lamb hat with ears, a poncho with fringes, or a waistcoat like a cloud. What is finished hangs in the wardrobe for all
+three, for good.
+
+## Clothes with a name
+
+Selma also sells clothes by six brands, all of them invented for this game. Whoever buys one (12 to 18 rupees) gets its **logo** for
+her shirts, and the pieces that only this brand makes. They hang in the wardrobe for all three, for good.
+
+| Brand | What it is like | Only here |
+|---|---|---|
+| **Moonhare** | for everybody who dreams in the daytime | track trousers, headphones |
+| **Puddlejoy** | for jumping into things | a bucket hat |
+| **Ziggybolt** | faster than their own shadow | trainers that light up at every step |
+| **Acornia** | from the woods, for the woods | cargo trousers with pockets |
+| **Sparklefish** | it glitters, and it does not apologise | flares |
+| **Grumblebear** | warm, soft, and only a little bit grumpy | a college jacket, a puffer waistcoat |
+
+New in the dressing room, and free: a jersey, high-tops, a beret, bear ears, a unicorn horn, square glasses and cat eyes, and five more
+ready outfits. Eight more **hairstyles**: high ponytail, side plait, half up, space buns, crown plait, big curls, many little plaits and a
+pixie cut, new hair colours, and **coloured strands** in any of them.
+
+## The train and the three cities
+
+The **station** lies in the far meadow, in the south-western corner of the woods; the home button goes there, too (*To the station*). When somebody is
+waiting, the train comes out of its tunnel. A ticket costs four rupees, and the way back is included. On the way she sits at the window
+and looks out, or arrives right away. Sisters on the platform are asked whether they want to come along, and then sit opposite each other. The cities
+can be visited at any time, also before level 2.
+
+- **Pelican Bay,** the town by the sea: a beach, a pier, sailing boats, gulls that like ice cream, a bakery, a tea room, a bookshop, and the lighthouse.
+- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, a cinema with a film that is different every
+  time, an arcade where lights want to be followed, a fashion house, and a **big wheel** she can ride.
+- **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, cocoa, and ice to skate on, in summer, too.
+
+**People live there.** They walk about on rounds of their own, wave, and have something to say to anybody who says hello. At
+night the lamps and the windows are lit. The small map shows the city she is in, and hints and golden paws work there as well.
+
+## The practice ground
+
+Behind the farm, with straw men, targets, a machine that throws soft balls, and **Juno** with her foam sword. Nobody can lose a heart
+here. **Coach Runa** teaches seven lessons: the strike, three in a row, the whirl, the shield, the roll, the bow (she lends one), and
+a friendly match. For each of them there is a **belt**, from yellow to black. Also: a race against the clock, and matches between
+sisters, first to five.
 
 ## The monsters
 
@@ -379,6 +487,9 @@ on her screen; a few steps away is allowed, and **Let go** ends it. The one who 
 | 1 – 6 | Change weapon |
 | 7 | The monsters' weapons, one after another |
 | I / Tab | Inventory: weapons, trinkets, magic, **satchel**, **journal**, wardrobe |
+| Delete / Backspace | Home, and back again |
+| 8 | The toy bag |
+| 9 | The giant shield or the small one |
 | 0 | The dressing room (at the water it skips a stone) |
 | C | First person, *through her eyes* |
 | / | The songbook: choose the music |
