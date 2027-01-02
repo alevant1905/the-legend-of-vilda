@@ -53,6 +53,17 @@ help: all along her railway the lights have gone out. Only small, dark footprint
 What one sister has done, all of them have done. The tales in between are read aloud, and have pictures of their own. At the end there is a new
 friend, a golden ticket for free journeys, two heart containers and 50 rupees.
 
+### Always clear what comes next
+
+- **One card at the top** says in a few words what to do now: where, which step it is (*Snowbell, step 2 of 2*), and how far it is. Its arrow turns towards the goal.
+- **Golden paws** on the ground lead there, and a pin with a star floats above the goal. On the small map there is a star in the same place.
+- **Whoever asks for help says it aloud,** in one short sentence. The same sentence can be heard again at any time by talking to them once more.
+- **The lens goes ahead:** when something new begins, the picture flies there for a moment and comes back.
+- Things to collect are collected by simply walking up to them, and when something is done, the card says *Well done!*
+- In the ticket hall the city where she is needed has a star and stands first.
+
+Older girls who would rather search for themselves can switch this off in the pause menu: **Show the way: no.**
+
 ## When it gets tricky: hints
 
 Press **H**, or tap the **?**, at any time. Poochkin has an idea for whatever is going on right now: the story, a puzzle, a fight,
@@ -279,10 +290,34 @@ waiting, the train comes out of its tunnel. A ticket costs four rupees, and the 
 and looks out, or arrives right away. Sisters on the platform are asked whether they want to come along, and then sit opposite each other. The cities
 can be visited at any time, also before level 2.
 
-- **Pelican Bay,** the town by the sea: a beach, a pier, sailing boats, gulls that like ice cream, a bakery, a tea room, a bookshop, and the lighthouse.
-- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, a cinema with a film that is different every
-  time, an arcade where lights want to be followed, a fashion house, and a **big wheel** she can ride.
-- **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, cocoa, and ice to skate on, in summer, too.
+- **Pelican Bay,** the town by the sea: a beach, a pier, sailing boats, gulls that like ice cream, and the lighthouse.
+- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, and a **big wheel** she can ride.
+- **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, and ice to skate on, in summer, too.
+
+**Seven houses are open,** and everybody can go in:
+
+| House | What there is to do |
+|---|---|
+| **The bakery** (Pelican Bay) | Decorate a cake: shape, tiers, icing, pattern, edge, and what sits on top. Just for fun, or exactly as somebody has ordered it, for rupees. Her own cake is put on show in front of the shop |
+| **The tea room** (Pelican Bay) | An old piano whose keys have colours and numbers. It teaches three songs |
+| **The bookshop** (Pelican Bay) | The picture game: find six pairs. An armchair, short stories, and a cat who is asleep |
+| **The cinema** (Starlight City) | Three films, played by cuddly toys and read aloud: *The star who was afraid of the dark*, *Sir Poochkin and the stolen crown*, *The bear who could not sleep*. Sisters in the cinema watch together |
+| **The arcade** (Starlight City) | *Falling stars*, *Snoff! Snoff!*, *Run, Poochkin!* and *Follow the lights*, and a claw with eight cuddly toys to collect |
+| **The fashion house** (Starlight City) | New clothes, and the fashion show: she walks down the catwalk in what she is wearing, and strikes a pose when the ring fits |
+| **The cocoa hut** (Snowbell) | Mix a cocoa of her own, and warm her feet by the fire |
+
+**And in the streets** there are
+
+- **the lighthouse** of Pelican Bay: turn the light at night, and guide six ships home,
+- **the sandcastle** on the beach, built the way she likes; it stays until she builds a new one,
+- **the jump from the roof** of a tower in Starlight City, with a big umbrella, past fourteen stars, onto the target,
+- **the little red car:** drive four people to where they want to go,
+- **the big fir** of Snowbell: choose the lights, the baubles, the garland and the top,
+- **stars on the ice:** who collects twelve of them fastest?
+
+**What can we do here?** is written on a board at every station. It lists everything in that city; tap something, and the golden paws lead there.
+Everything gives a **stamp**, and a full card wins 25 rupees and a heart container. Every door has its name above it, and the small map shows little pictures.
+What one sister builds or wins a stamp for, all of them have.
 
 **People live there.** They walk about on rounds of their own, wave, and have something to say to anybody who says hello. At
 night the lamps and the windows are lit. The small map shows the city she is in, and hints and golden paws work there as well.
