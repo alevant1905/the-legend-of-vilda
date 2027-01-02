@@ -290,10 +290,34 @@ waiting, the train comes out of its tunnel. A ticket costs four rupees, and the 
 and looks out, or arrives right away. Sisters on the platform are asked whether they want to come along, and then sit opposite each other. The cities
 can be visited at any time, also before level 2.
 
-- **Pelican Bay,** the town by the sea: a beach, a pier, sailing boats, gulls that like ice cream, a bakery, a tea room, a bookshop, and the lighthouse.
-- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, a cinema with a film that is different every
-  time, an arcade where lights want to be followed, a fashion house, and a **big wheel** she can ride.
-- **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, cocoa, and ice to skate on, in summer, too.
+- **Pelican Bay,** the town by the sea: a beach, a pier, sailing boats, gulls that like ice cream, and the lighthouse.
+- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, and a **big wheel** she can ride.
+- **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, and ice to skate on, in summer, too.
+
+**Seven houses are open,** and everybody can go in:
+
+| House | What there is to do |
+|---|---|
+| **The bakery** (Pelican Bay) | Decorate a cake: shape, tiers, icing, pattern, edge, and what sits on top. Just for fun, or exactly as somebody has ordered it, for rupees. Her own cake is put on show in front of the shop |
+| **The tea room** (Pelican Bay) | An old piano whose keys have colours and numbers. It teaches three songs |
+| **The bookshop** (Pelican Bay) | The picture game: find six pairs. An armchair, short stories, and a cat who is asleep |
+| **The cinema** (Starlight City) | Three films, played by cuddly toys and read aloud: *The star who was afraid of the dark*, *Sir Poochkin and the stolen crown*, *The bear who could not sleep*. Sisters in the cinema watch together |
+| **The arcade** (Starlight City) | *Falling stars*, *Snoff! Snoff!*, *Run, Poochkin!* and *Follow the lights*, and a claw with eight cuddly toys to collect |
+| **The fashion house** (Starlight City) | New clothes, and the fashion show: she walks down the catwalk in what she is wearing, and strikes a pose when the ring fits |
+| **The cocoa hut** (Snowbell) | Mix a cocoa of her own, and warm her feet by the fire |
+
+**And in the streets** there are
+
+- **the lighthouse** of Pelican Bay: turn the light at night, and guide six ships home,
+- **the sandcastle** on the beach, built the way she likes; it stays until she builds a new one,
+- **the jump from the roof** of a tower in Starlight City, with a big umbrella, past fourteen stars, onto the target,
+- **the little red car:** drive four people to where they want to go,
+- **the big fir** of Snowbell: choose the lights, the baubles, the garland and the top,
+- **stars on the ice:** who collects twelve of them fastest?
+
+**What can we do here?** is written on a board at every station. It lists everything in that city; tap something, and the golden paws lead there.
+Everything gives a **stamp**, and a full card wins 25 rupees and a heart container. Every door has its name above it, and the small map shows little pictures.
+What one sister builds or wins a stamp for, all of them have.
 
 **People live there.** They walk about on rounds of their own, wave, and have something to say to anybody who says hello. At
 night the lamps and the windows are lit. The small map shows the city she is in, and hints and golden paws work there as well.
