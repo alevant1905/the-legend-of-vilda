@@ -45,7 +45,7 @@ help: all along her railway the lights have gone out. Only small, dark footprint
 
 | Where | What it takes |
 |---|---|
-| **Pelican Bay** | The lens of the lighthouse is broken, and its glass lies in six pieces. Three lie on the beach. One is under an old boat that only two can lift, one at the bottom by the pier (one winds the crane, one holds the rope), and one has Gustav the gull, who always flies to a post where nobody is. Then Lino needs three helpers at his furnace, and the new lens has to go up the lighthouse: one winds, two hold it steady |
+| **Pelican Bay** | The lens of the lighthouse is broken, and its glass lies in six pieces. Two lie on the beach. One is at home with Grandma Rosa: one of her five cats is asleep on it, somewhere in a cupboard or a basket. One is under an old boat that only two can lift, one at the bottom by the pier (one winds the crane, one holds the rope), and one has Gustav the gull, who always flies to a post where nobody is. Then Lino needs three helpers at the furnace in his workshop, and the new lens has to go up the lighthouse: one winds, two hold it steady |
 | **Starlight City** | The great star has gone out. Four people have its fuses, and each of them is waiting for a parcel: one girl drives the little red car, another throws the parcels from the back seat. Whoever prefers to walk, walks. The order of the fuses is written very big over the station. And then the tower needs power: three bicycles, and floor by floor the light climbs up to the star |
 | **Snowbell** | Three children sit on a sledge with three bells, and the Snoffs throw snowballs from all sides. One girl pulls and looks after the front, two walk beside it with their giant shields, and a snowball back makes a Snoff giggle. At the lantern there are three ropes, and the three bells have to ring at the same moment |
 | **The station on no map** | Somebody very small is hiding here, with a very big shadow. Three lamps have to burn at the same time, and a lamp burns only while somebody stands beside it. Then the little one wants to go home with them, but walks only where there is light: one goes ahead with a light, the next overtakes her, all the way to the train |
@@ -307,7 +307,42 @@ can be visited at any time, also before level 2.
 - **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, and a **big wheel** she can ride.
 - **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, and ice to skate on, in summer, too.
 
-**Seven houses are open,** and everybody can go in:
+### Every door opens
+
+All the houses, shops and towers of the three cities can be entered: **34 rooms,** each of them furnished in its own way, with somebody at home. When
+somebody comes close, the door swings open. Inside there are wooden floors, rugs, stoves and lamps, and the windows look out on the street, the sea or the
+snow. The people walk about in their rooms, and say hello with voices of their own. In the street, too, somebody goes into a house now and then, and
+comes out again.
+
+**Nearly everything can be touched:** sit down on the sofa or at the table, jump on the beds (whoever presses in the right moment flies up to the lamp), look into cupboards,
+chests, drawers and baskets, water the plants, feed the fish, spin the globe, warm up by the fire, switch the lamps on and off. The radio plays, and
+everybody in the room dances. In 27 houses a little **glass mouse** is hidden.
+
+**Things that are best done together:**
+
+| Where | What there is to do |
+|---|---|
+| **Nonna Lucia’s kitchen** (Pelican Bay) | One fans the fire, one stirs, one salts: a soup for everybody |
+| **The painter’s studio** (Pelican Bay) | One big sheet of paper, and all of them paint on it at the same time, each on her own screen. The pictures hang on the wall afterwards |
+| **The Jansens’ house** (Pelican Bay), **the Bergs’ house** (Snowbell) | Hide and seek: eyes shut, and then look into everything. Somebody is giggling somewhere |
+| **The fire station** (Starlight City) | Put out a burning wooden house: one pumps, one aims, one holds the ladder. And slide down the pole |
+| **The toy factory** (Starlight City) | One saws, one paints, one packs, and the belt runs |
+| **The music hall** (Starlight City) | Drums, cello and trumpet: the band plays when all three are in time |
+| **The museum** (Starlight City) | Brunhilda the dinosaur has lost six bones. They have to be found and carried back, one at a time |
+| **The post office** (Starlight City) | Twenty-four letters for three cities, sorted by everybody who is there |
+| **The village school** (Snowbell) | Draw on the blackboard together; and four questions from Miss Linnea |
+
+**And for one alone:** blow a vase in Lino’s workshop, look for five cats at Grandma Rosa’s, dig up a treasure on the beach with an old map from the captain’s cabin,
+grow flowers at Mr. Moss’s, start the little train at the twins’, be a doctor in the teddy hospital, set the clocks at the clockmaker’s (and learn to read one), decorate
+a gingerbread house, brush three sledge dogs, and choose skates that leave sparks on the ice.
+
+**From above** one can see everything: up the stairs of the lighthouse, or by lift to the top of the Star Tower and the roof of the Grand Hotel. Through the
+telescope she looks for what the card names; and when a sister is down in the city, she can be found, too.
+
+**Good neighbours:** in ten houses somebody needs something that somebody else has. Ask “Can we help with anything?”, and the card shows where to fetch it, and where
+to take it.
+
+These seven have been open for longer:
 
 | House | What there is to do |
 |---|---|
@@ -329,8 +364,8 @@ can be visited at any time, also before level 2.
 - **stars on the ice:** who collects twelve of them fastest?
 
 **What can we do here?** is written on a board at every station. It lists everything in that city; tap something, and the golden paws lead there.
-Everything gives a **stamp**, and a full card wins 25 rupees and a heart container. Every door has its name above it, and the small map shows little pictures.
-What one sister builds or wins a stamp for, all of them have.
+Everything gives a **stamp**. There are two cards in every city, one for the streets and one for what is behind the doors, and each full card wins 25 rupees and a heart container. Every door has its name above it, and the small map shows little pictures.
+What one sister builds, finds or wins a stamp for, all of them have.
 
 **People live there.** They walk about on rounds of their own, blink, wave, and have something to say to anybody who says hello. No two look alike. At
 dusk one window after the other lights up, and whoever comes close can look in: there are curtains, pictures, bookshelves and sofas behind the glass,
