@@ -304,8 +304,30 @@ and looks out, or arrives right away. Sisters on the platform are asked whether 
 can be visited at any time, also before level 2.
 
 - **Pelican Bay,** the town by the sea: a beach, a pier, sailing boats, gulls that like ice cream, and the lighthouse.
-- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, and a **big wheel** she can ride.
+- **Starlight City,** the city that never sleeps: towers with lit windows, cars that stop for everybody, a **big wheel** whose gondolas carry her up over the roofs, and a **Grand Hotel** where she can stay the night.
 - **Snowbell,** the village in the mountains: wooden houses, a huge fir with lights, a giant snowman, and ice to skate on, in summer, too.
+
+### The big wheel
+
+Ten painted gondolas hang on a wheel of steel lattice in the park of Starlight City. It costs nothing. She steps onto the platform, a gondola comes round,
+and she takes a seat. **Sisters sit side by side:** the gondola waits until everybody is in (or until somebody says *Off we go!*). It carries them up over the
+roofs, **stops at the very top,** and brings them down again; whoever likes stays in for another round. On the way she turns the view as she pleases, or
+looks out over the edge herself: *Can you find the fountain? The fire station? The train?* The gondola can be rocked, too. In the evening the wheel is full of
+lamps, and when somebody is at the top, fireworks go up over the city.
+
+### A night at the Grand Hotel Comet
+
+The hotel stands on the western street of Starlight City: a red canopy, a red carpet, and HOTEL in lights from top to bottom. Monsieur Alfonse at the desk has a **key**
+for the three of them, and the **lift** goes to every floor:
+
+- **Room 7,** all their own: a bed for each girl in her own colour, a bathtub full of bubbles, a television with three programmes, a wardrobe to change clothes, and a telephone for
+  **room service.** A little later somebody knocks, and under the silver lid there are pancakes, an ice cream sundae, or a surprise.
+- **Sleep until morning:** she lies down under the quilt, and when all the sisters are in bed, the night goes by. All hearts are mended, and everybody has had a dream.
+- **The breakfast room:** a buffet with everything from waffles to something for Poochkin, and a stove to **flip pancakes** at: when they are golden, and not a moment later.
+- **The swimming pool** on the twelfth floor: jump in, swim among the rubber ducks, come down the **water slide,** and race Nils across and back.
+- **The roof,** with the telescope.
+
+One key is enough for all of them, the lift says who is on which floor, and whoever is hand in hand with a sister follows her from floor to floor.
 
 ### Every door opens
 
@@ -336,7 +358,7 @@ everybody in the room dances. In 27 houses a little **glass mouse** is hidden.
 grow flowers at Mr. Moss’s, start the little train at the twins’, be a doctor in the teddy hospital, set the clocks at the clockmaker’s (and learn to read one), decorate
 a gingerbread house, brush three sledge dogs, and choose skates that leave sparks on the ice.
 
-**From above** one can see everything: up the stairs of the lighthouse, or by lift to the top of the Star Tower and the roof of the Grand Hotel. Through the
+**From above** one can see everything: up the stairs of the lighthouse, or by lift to the top of the Star Tower and, from any floor, to the roof of the Grand Hotel. Through the
 telescope she looks for what the card names; and when a sister is down in the city, she can be found, too.
 
 **Good neighbours:** in ten houses somebody needs something that somebody else has. Ask “Can we help with anything?”, and the card shows where to fetch it, and where
@@ -359,7 +381,8 @@ These seven have been open for longer:
 - **the lighthouse** of Pelican Bay: turn the light at night, and guide six ships home,
 - **the sandcastle** on the beach, built the way she likes; it stays until she builds a new one,
 - **the jump from the roof** of a tower in Starlight City, with a big umbrella, past fourteen stars, onto the target,
-- **the little red car:** drive four people to where they want to go,
+- **the little red car:** drive four people to where they want to go. The view follows behind the car: up is ahead, left and right steer, down brakes and goes back. The car
+  has a body as solid as it looks: it slides along walls, goes round trees, lamps and benches, and never through a house; people step aside,
 - **the big fir** of Snowbell: choose the lights, the baubles, the garland and the top,
 - **stars on the ice:** who collects twelve of them fastest?
 
@@ -367,10 +390,15 @@ These seven have been open for longer:
 Everything gives a **stamp**. There are two cards in every city, one for the streets and one for what is behind the doors, and each full card wins 25 rupees and a heart container. Every door has its name above it, and the small map shows little pictures.
 What one sister builds, finds or wins a stamp for, all of them have.
 
-**People live there.** They walk about on rounds of their own, blink, wave, and have something to say to anybody who says hello. No two look alike. At
-dusk one window after the other lights up, and whoever comes close can look in: there are curtains, pictures, bookshelves and sofas behind the glass,
-desks in the offices, full shelves in the shops, and now and then somebody at home. Brick and plaster, setts and asphalt, roof tiles and sand, real
-leaves on the trees in the streets and real needles on the firs of Snowbell, and mountains all around it. Rain leaves puddles, and in winter
+**People live there.** They walk about on rounds of their own, blink, wave, and have something to say to anybody who says hello. No two look alike; children have the
+proportions of children, and grown-ups those of grown-ups.
+
+**The cities are built of photographs:** brick, plaster, sandstone, setts, paving, asphalt, roof tiles and sand are scans of real surfaces. Windows are set back into their walls, with
+sills, lintels and keystones; there are balconies with flower boxes, fire escapes, cornices, shutters, and washing on a line between the houses. In every **shop window** lies
+what the shop sells: cakes on stands and fresh loaves, coloured glass, teapots, books, dresses on figures, parcels and a post horn, film posters, arcade machines, teddy bears, a cello. On
+the pavements there are hydrants, bins, letter boxes, bicycles, manhole covers and tubs of flowers. At dusk one window after the other lights up, the shop windows shine out
+into the street, the neon signs colour the walls around them, and the cars switch on their lamps. Whoever comes close can look into the rooms: there are curtains, pictures, bookshelves
+and sofas behind the glass, and now and then somebody at home. Real leaves on the trees in the streets, real needles on the firs of Snowbell, and mountains all around it. Rain leaves puddles, and in winter
 there is snow on the roofs. The picture looks around walls and pillars, and never through them. The small map shows the city she is in, and hints and golden paws work there as well.
 
 ## The practice ground
@@ -674,6 +702,7 @@ without one it is only written.
 | | |
 |---|---|
 | Ground, bark, rock, wood, thatch, castle stone | Photo scans by [Poly Haven](https://polyhaven.com), CC0: forrest_ground_01, forest_leaves_02, forest_leaves_03, forest_ground_04, bark_brown_02, pine_bark, mossy_rock, rock_boulder_dry, rough_wood, ganges_river_pebbles, reed_roof_04, castle_wall_slates |
+| The walls, streets, roofs and floors of the cities | Photo scans by [Poly Haven](https://polyhaven.com), CC0: brick_wall_006, painted_plaster_wall, white_sandstone_bricks_03, cobblestone_square, asphalt_04, concrete_pavement_02, clay_roof_tiles_02, grey_roof_tiles_02, coast_sand_01, herringbone_parquet, marble_01, concrete_wall_008 |
 | Leaves | Photographed leaves by [ambientCG](https://ambientcg.com), CC0, set along twigs for this game, and the twigs put together to whole boughs when it opens, so that a leaf is no longer than a finger; for autumn every twig is dyed a colour of its own, for spring the boughs carry blossom: beech, hornbeam, hazel, oak, maple, fir, chervil, geranium, ivy; and the grass tufts, reeds and meadow flowers |
 | Sky | kloofendal_48d_partly_cloudy_puresky by Poly Haven, CC0 |
 
@@ -774,7 +803,7 @@ French horn and xylophone are from [tonejs-instruments](https://github.com/nbros
     cattails build a natural multi-layer woods instead of bare tiles.
   - Device-pixel-resolution buffers (crisp on high-DPI displays), cool/warm rim lighting,
     screen-space vignette, fog and an animated water shader.
-- **Scanned materials**: twelve surfaces with colour, relief and height, and four sheets of leaf twigs, in WebGL 2 texture arrays
+- **Scanned materials**: twenty-four surfaces with colour, relief and height (twelve of the woods, twelve of the cities), and four sheets of leaf twigs, in WebGL 2 texture arrays
   (`MATS`). A map of the woods (`splat`) says how much path, leaf shade, shore and shelter there is at every spot, and the materials
   creep into each other through their own relief, so nothing ends at the edge of a tile. The land, the pond and everybody alive
   have a light model each: `LAND_MAIN`, `WATER_MAIN`, `CHAR_MAIN`. Where there is no WebGL 2 the older, painted look is used
