@@ -53,6 +53,17 @@ help: all along her railway the lights have gone out. Only small, dark footprint
 What one sister has done, all of them have done. The tales in between are read aloud, and have pictures of their own. At the end there is a new
 friend, a golden ticket for free journeys, two heart containers and 50 rupees.
 
+### Always clear what comes next
+
+- **One card at the top** says in a few words what to do now: where, which step it is (*Snowbell, step 2 of 2*), and how far it is. Its arrow turns towards the goal.
+- **Golden paws** on the ground lead there, and a pin with a star floats above the goal. On the small map there is a star in the same place.
+- **Whoever asks for help says it aloud,** in one short sentence. The same sentence can be heard again at any time by talking to them once more.
+- **The lens goes ahead:** when something new begins, the picture flies there for a moment and comes back.
+- Things to collect are collected by simply walking up to them, and when something is done, the card says *Well done!*
+- In the ticket hall the city where she is needed has a star and stands first.
+
+Older girls who would rather search for themselves can switch this off in the pause menu: **Show the way: no.**
+
 ## When it gets tricky: hints
 
 Press **H**, or tap the **?**, at any time. Poochkin has an idea for whatever is going on right now: the story, a puzzle, a fight,
