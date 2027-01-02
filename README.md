@@ -45,20 +45,33 @@ help: all along her railway the lights have gone out. Only small, dark footprint
 
 | Where | What it takes |
 |---|---|
-| **Pelican Bay** | The lens of the lighthouse is broken. Find its six pieces on the beach, the pier and the rocks, blow a new one with Lino in the order he says, and take it to Captain Marla |
-| **Starlight City** | The great star needs four fuses. Four people have them, and Pola from the post office has four parcels for these people. In which order the fuses go into the box is written very big, over the station |
-| **Snowbell** | Three children want to hang three bells on the northern lantern, but the Snoffs throw snowballs at everything that moves. All three fit behind the giant shield; Grandma Signe lends one to whoever has none |
-| **The station on no map** | Somebody very small is hiding here, with a very big shadow. Three lamps have to burn at the same time: each sister lights one, or one girl is quick |
+| **Pelican Bay** | The lens of the lighthouse is broken, and its glass lies in six pieces. Three lie on the beach. One is under an old boat that only two can lift, one at the bottom by the pier (one winds the crane, one holds the rope), and one has Gustav the gull, who always flies to a post where nobody is. Then Lino needs three helpers at his furnace, and the new lens has to go up the lighthouse: one winds, two hold it steady |
+| **Starlight City** | The great star has gone out. Four people have its fuses, and each of them is waiting for a parcel: one girl drives the little red car, another throws the parcels from the back seat. Whoever prefers to walk, walks. The order of the fuses is written very big over the station. And then the tower needs power: three bicycles, and floor by floor the light climbs up to the star |
+| **Snowbell** | Three children sit on a sledge with three bells, and the Snoffs throw snowballs from all sides. One girl pulls and looks after the front, two walk beside it with their giant shields, and a snowball back makes a Snoff giggle. At the lantern there are three ropes, and the three bells have to ring at the same moment |
+| **The station on no map** | Somebody very small is hiding here, with a very big shadow. Three lamps have to burn at the same time, and a lamp burns only while somebody stands beside it. Then the little one wants to go home with them, but walks only where there is light: one goes ahead with a light, the next overtakes her, all the way to the train |
+
+### Only together, and never stuck
+
+As in the woods, **every place needs a girl.** With three sisters there are three pairs of hands, with two there is one more pair, and a girl who plays alone
+has the **lights of her sisters**: they take the places that are free, and hold still until she has done her part. They ride along in the car, pedal,
+pull at the ropes, and carry a shield. Every task shows who is where, and how each of them is doing.
+
+What has to be done is easy to learn: **tap in time**, **hold and let go**, or **keep it in the middle**, until the marker is in the green. Nobody can lose. In the longer
+tasks everybody changes places twice, so that each of them has done everything once.
+
+Whenever a light goes on again, the whole town watches: the beam of the lighthouse wanders over the sea, the star lights up the towers, and northern lights
+dance over the mountains. And who has finished can ask Odile to **play level 2 once more** from the beginning.
 
 What one sister has done, all of them have done. The tales in between are read aloud, and have pictures of their own. At the end there is a new
 friend, a golden ticket for free journeys, two heart containers and 50 rupees.
 
 ### Always clear what comes next
 
-- **One card at the top** says in a few words what to do now: where, which step it is (*Snowbell, step 2 of 2*), and how far it is. Its arrow turns towards the goal.
+- **One card at the top** says in a few words what to do now: where, which step it is (*Snowbell, step 2 of 3*), and how far it is. Its arrow turns towards the goal.
 - **Golden paws** on the ground lead there, and a pin with a star floats above the goal. On the small map there is a star in the same place.
 - **Whoever asks for help says it aloud,** in one short sentence. The same sentence can be heard again at any time by talking to them once more.
 - **The lens goes ahead:** when something new begins, the picture flies there for a moment and comes back.
+- Where three pairs of hands are needed, a golden ring shows each place that is still free, and the card counts them.
 - Things to collect are collected by simply walking up to them, and when something is done, the card says *Well done!*
 - In the ticket hall the city where she is needed has a star and stands first.
 
@@ -319,8 +332,11 @@ can be visited at any time, also before level 2.
 Everything gives a **stamp**, and a full card wins 25 rupees and a heart container. Every door has its name above it, and the small map shows little pictures.
 What one sister builds or wins a stamp for, all of them have.
 
-**People live there.** They walk about on rounds of their own, wave, and have something to say to anybody who says hello. At
-night the lamps and the windows are lit. The small map shows the city she is in, and hints and golden paws work there as well.
+**People live there.** They walk about on rounds of their own, blink, wave, and have something to say to anybody who says hello. No two look alike. At
+dusk one window after the other lights up, and whoever comes close can look in: there are curtains, pictures, bookshelves and sofas behind the glass,
+desks in the offices, full shelves in the shops, and now and then somebody at home. Brick and plaster, setts and asphalt, roof tiles and sand, real
+leaves on the trees in the streets and real needles on the firs of Snowbell, and mountains all around it. Rain leaves puddles, and in winter
+there is snow on the roofs. The picture looks around walls and pillars, and never through them. The small map shows the city she is in, and hints and golden paws work there as well.
 
 ## The practice ground
 
